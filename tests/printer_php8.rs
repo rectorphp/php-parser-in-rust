@@ -6,7 +6,6 @@ use common::*;
 use php_parser::version::Version;
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_root() {
     let src = r#" <div>Hello</div> 
 	<?php
@@ -16,7 +15,6 @@ fn test_parse_and_print_php8_root() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_identifier() {
     let src = r#"<? ;
 	/* Foo */
@@ -26,7 +24,6 @@ fn test_parse_and_print_php8_identifier() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_parameter_tmp() {
     let src = r#"<?php
 	function foo ( foo & ... $foo = null ) {}"#;
@@ -34,7 +31,6 @@ fn test_parse_and_print_php8_parameter_tmp() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_parameter() {
     let src = r#"<?php
 	function & foo (
@@ -47,7 +43,6 @@ fn test_parse_and_print_php8_parameter() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_nullable() {
     let src = r#"<?php
 	function & foo ( ? int $a ) {
@@ -57,7 +52,6 @@ fn test_parse_and_print_php8_nullable() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_argument() {
     let src = r#"<?php
 	foo ( $a , $b
@@ -67,7 +61,6 @@ fn test_parse_and_print_php8_argument() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_attributes() {
     let src = r#"<?php
 	#[ FooAttribute , BarAttribute ( $arg ) , ]
@@ -76,7 +69,6 @@ fn test_parse_and_print_php8_attributes() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_names() {
     let src = r#"<?php
 	foo ( ) ;
@@ -87,7 +79,6 @@ fn test_parse_and_print_php8_names() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_magic_constant() {
     let src = r#"<?php
 	__CLASS__     ;
@@ -103,7 +94,6 @@ fn test_parse_and_print_php8_magic_constant() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_number() {
     let src = r#"<?php
 	// LNumber
@@ -131,7 +121,6 @@ fn test_parse_and_print_php8_number() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_string() {
     let src = r#"<?php
 	'Hello' ;
@@ -141,7 +130,6 @@ fn test_parse_and_print_php8_string() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_heredoc() {
     let src = r#"<?php
 	foo(<<<EAP
@@ -166,14 +154,12 @@ EAP;
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_inline_heredoc() {
     let src = "<?php\nfoo(<<<EOT\n  x\n  EOT, 1);\nfoo(<<<EOT\n  x\n  EOT)->bar();\n";
     assert_eq!(parse_and_print(src, Version::new(7, 4)), src);
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_assign() {
     let src = r#"<?php
 	$a = $b ;
@@ -196,7 +182,6 @@ fn test_parse_and_print_php8_assign() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_binary() {
     let src = r#"<?php
 	$a & $b ;
@@ -232,7 +217,6 @@ fn test_parse_and_print_php8_binary() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_cast() {
     let src = r#"<?php
 	(  array     ) $a ;
@@ -252,7 +236,6 @@ fn test_parse_and_print_php8_cast() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_array_dim_fetch() {
     let src = r#"<?php
 	FOO [ ] ;
@@ -270,7 +253,6 @@ fn test_parse_and_print_php8_array_dim_fetch() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_array_item() {
     let src = r#"<?php
 	$foo = [
@@ -284,7 +266,6 @@ fn test_parse_and_print_php8_array_item() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_array() {
     let src = r#"<?php
 	array ( /* empty array */ ) ;
@@ -294,7 +275,6 @@ fn test_parse_and_print_php8_array() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_bitwise_not() {
     let src = r#"<?php
 	~ $var ;
@@ -303,7 +283,6 @@ fn test_parse_and_print_php8_bitwise_not() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_boolean_not() {
     let src = r#"<?php
 	! $var ;
@@ -312,7 +291,6 @@ fn test_parse_and_print_php8_boolean_not() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_class_const_fetch() {
     let src = r#"<?php
 	$var :: CONST ;
@@ -321,7 +299,6 @@ fn test_parse_and_print_php8_class_const_fetch() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_clone() {
     let src = r#"<?php
 	clone $var ;
@@ -330,7 +307,6 @@ fn test_parse_and_print_php8_clone() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_closure_use() {
     let src = r#"<?php
 	$a = function ( ) use ( $a , & $b ) {
@@ -341,7 +317,6 @@ fn test_parse_and_print_php8_closure_use() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_closure() {
     let src = r#"<?php
 	$a  = static function & ( ) : void {
@@ -352,7 +327,6 @@ fn test_parse_and_print_php8_closure() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_arrow_function() {
     let src = r#"<?php
 	$a = static fn & ( $b ) : void => $c ;
@@ -382,7 +356,6 @@ fn test_parse_and_print_php8_attributed_arrow_function() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_const_fetch() {
     let src = r#"<?php
 	null ;
@@ -391,7 +364,6 @@ fn test_parse_and_print_php8_const_fetch() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_empty() {
     let src = r#"<?php
 	empty ( $a ) ;"#;
@@ -399,7 +371,6 @@ fn test_parse_and_print_php8_empty() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_error_suppress() {
     let src = r#"<?php
 	@ foo ( ) ;
@@ -408,7 +379,6 @@ fn test_parse_and_print_php8_error_suppress() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_eval() {
     let src = r#"<?php
 	eval ( " " ) ;
@@ -417,7 +387,6 @@ fn test_parse_and_print_php8_eval() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_exit() {
     let src = r#"<?php
 	exit ;
@@ -433,7 +402,6 @@ fn test_parse_and_print_php8_exit() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_function_call() {
     let src = r#"<?php
 	foo ( ) ;
@@ -443,7 +411,6 @@ fn test_parse_and_print_php8_function_call() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_include() {
     let src = r#"<?php
 	include 'foo' ;
@@ -452,7 +419,6 @@ fn test_parse_and_print_php8_include() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_instance_of() {
     let src = r#"<?php
 	$a instanceof Foo ;"#;
@@ -460,7 +426,6 @@ fn test_parse_and_print_php8_instance_of() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_isset() {
     let src = r#"<?php
 	isset ( $a , $b [ 2 ] , ) ;"#;
@@ -468,7 +433,6 @@ fn test_parse_and_print_php8_isset() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_list() {
     let src = r#"<?php
 	list( , $var , ) = $b ;"#;
@@ -476,7 +440,6 @@ fn test_parse_and_print_php8_list() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_method_call() {
     let src = r#"<?php
 	$a -> bar ( $arg , ) ;"#;
@@ -484,7 +447,6 @@ fn test_parse_and_print_php8_method_call() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_new() {
     let src = r#"<?php
 
@@ -510,7 +472,6 @@ fn test_parse_and_print_php8_new_readonly_anonymous() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_inc_dec() {
     let src = r#"<?php
 	++ $a ;
@@ -521,7 +482,6 @@ fn test_parse_and_print_php8_inc_dec() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_print() {
     let src = r#"<?php
 	print $a ;
@@ -530,7 +490,6 @@ fn test_parse_and_print_php8_print() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_property_fetch() {
     let src = r#"<?php
 	$a -> b ;"#;
@@ -538,7 +497,6 @@ fn test_parse_and_print_php8_property_fetch() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_reference() {
     let src = r#"<?php
 	$a = & $b ;
@@ -556,7 +514,6 @@ fn test_parse_and_print_php8_reference() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_require() {
     let src = r#"<?php
 	require __DIR__ . '/folder' ;
@@ -565,14 +522,12 @@ fn test_parse_and_print_php8_require() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_shell_exec() {
     let src = "<?php ` {$v} cmd ` ; ";
     assert_eq!(parse_and_print(src, Version::new(7, 4)), src);
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_short_array() {
     let src = r#"<?php
 	$a = [ ] ;
@@ -586,7 +541,6 @@ fn test_parse_and_print_php8_short_array() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_short_list() {
     let src = r#"<?php
 	[ 
@@ -598,7 +552,6 @@ fn test_parse_and_print_php8_short_list() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_static_call() {
     let src = r#"<?php
 	Foo :: bar ( $a , $b ) ;"#;
@@ -606,7 +559,6 @@ fn test_parse_and_print_php8_static_call() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_static_property_fetch() {
     let src = r#"<?php
 	Foo :: $bar ;"#;
@@ -614,7 +566,6 @@ fn test_parse_and_print_php8_static_property_fetch() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_ternary() {
     let src = r#"<?php
 	$a ? $b : $c ;
@@ -623,7 +574,6 @@ fn test_parse_and_print_php8_ternary() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_unary() {
     let src = r#"<?php
 	- $a ;
@@ -632,7 +582,6 @@ fn test_parse_and_print_php8_unary() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_variable() {
     let src = r#"<?php
 	$ /* variable variable comment */ $var ; "#;
@@ -640,7 +589,6 @@ fn test_parse_and_print_php8_variable() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_yield() {
     let src = r#"<?php
 	yield $a ;
@@ -650,7 +598,6 @@ fn test_parse_and_print_php8_yield() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_alt_if() {
     let src = r#"<?php
 	if ( 1 ) :
@@ -665,7 +612,6 @@ fn test_parse_and_print_php8_alt_if() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_alt_for() {
     let src = r#"<?php
 	for ( $a ; $b ; $c ) :
@@ -677,7 +623,6 @@ fn test_parse_and_print_php8_alt_for() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_alt_foreach() {
     let src = r#"<?php
 	foreach ( $a as $k => & $v ) :
@@ -687,7 +632,6 @@ fn test_parse_and_print_php8_alt_foreach() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_alt_switch() {
     let src = r#"<?php
 
@@ -714,7 +658,6 @@ fn test_parse_and_print_php8_alt_switch() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_alt_while() {
     let src = r#"<?php
 
@@ -725,7 +668,6 @@ fn test_parse_and_print_php8_alt_while() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_break() {
     let src = r#"<?php
 
@@ -737,7 +679,6 @@ fn test_parse_and_print_php8_break() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_class_method() {
     let src = r#"<?php
 	class Foo {
@@ -755,7 +696,6 @@ fn test_parse_and_print_php8_class_method() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_class() {
     let src = r#"<?php
 	abstract final class Foo extends Bar implements Baz , Quuz {
@@ -769,7 +709,6 @@ fn test_parse_and_print_php8_class() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_class_const_list() {
     let src = r#"<?php
 	class Foo {
@@ -779,7 +718,6 @@ fn test_parse_and_print_php8_class_const_list() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_const_list() {
     let src = r#"<?php
 	const FOO = 1 , BAR = 2 ;
@@ -788,7 +726,6 @@ fn test_parse_and_print_php8_const_list() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_continue() {
     let src = r#"<?php
 
@@ -800,7 +737,6 @@ fn test_parse_and_print_php8_continue() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_declare() {
     let src = r#"<?php
 	declare ( FOO = 'bar' , BAR = "foo" ) ;
@@ -816,7 +752,6 @@ fn test_parse_and_print_php8_declare() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_do_while() {
     let src = r#"<?php
 	do {
@@ -827,7 +762,6 @@ fn test_parse_and_print_php8_do_while() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_echo() {
     let src = r#"<?php
 	echo '' ;
@@ -843,7 +777,6 @@ fn test_parse_and_print_php8_echo() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_if_expression() {
     let src = r#"<?php
 	$a ; "#;
@@ -851,7 +784,6 @@ fn test_parse_and_print_php8_if_expression() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_for() {
     let src = r#"<?php
 	for ( $i = 0 ; $i < 3 ; $i ++ ) 
@@ -864,7 +796,6 @@ fn test_parse_and_print_php8_for() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_foreach() {
     let src = r#"<?php
 	foreach ( $a as $k => & $v ) {
@@ -874,7 +805,6 @@ fn test_parse_and_print_php8_foreach() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_function() {
     let src = r#"<?php
 	function & foo ( ) : void {
@@ -884,7 +814,6 @@ fn test_parse_and_print_php8_function() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_global() {
     let src = r#"<?php
 	global $a , $b ;"#;
@@ -892,7 +821,6 @@ fn test_parse_and_print_php8_global() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_goto() {
     let src = r#"<?php
 	goto Foo ;"#;
@@ -900,7 +828,6 @@ fn test_parse_and_print_php8_goto() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_group_use() {
     let src = r#"<?php
 	use function Foo \ { Bar as Baz , Quuz , } ;
@@ -911,7 +838,6 @@ fn test_parse_and_print_php8_group_use() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_halt_compiler() {
     let src = r#"<?php
 	__halt_compiler ( ) ;
@@ -921,7 +847,6 @@ fn test_parse_and_print_php8_halt_compiler() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_if_else_if_else() {
     let src = r#"<?php
 	if ( 1 ) ;
@@ -934,7 +859,6 @@ fn test_parse_and_print_php8_if_else_if_else() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_inline_html() {
     let src = r#"<?php
 	$a;?>test<? "#;
@@ -942,7 +866,6 @@ fn test_parse_and_print_php8_inline_html() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_shebang() {
     let src = r#"#!/usr/bin/env php
 	<?php
@@ -951,7 +874,6 @@ fn test_parse_and_print_php8_shebang() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_interface() {
     let src = r#"<?php
 	interface Foo extends Bar , Baz {
@@ -961,7 +883,6 @@ fn test_parse_and_print_php8_interface() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_goto_label() {
     let src = r#"<?php
 	Foo : $b ; "#;
@@ -969,7 +890,6 @@ fn test_parse_and_print_php8_goto_label() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_namespace() {
     let src = r#"<?php
 	namespace Foo \ Bar ; 
@@ -984,14 +904,12 @@ fn test_parse_and_print_php8_namespace() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_nop() {
     let src = "<?php ";
     assert_eq!(parse_and_print(src, Version::new(7, 4)), src);
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_property_list() {
     let src = r#"<?php
 	class Foo {
@@ -1004,7 +922,6 @@ fn test_parse_and_print_php8_property_list() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_return() {
     let src = r#"<?php
 	class Foo {
@@ -1028,7 +945,6 @@ fn test_parse_and_print_php8_return() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_static_var() {
     let src = r#"<?php
 	static $a , $b = foo ( ) ;
@@ -1037,7 +953,6 @@ fn test_parse_and_print_php8_static_var() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_stmt_list() {
     let src = r#"<?php
 	{
@@ -1048,7 +963,6 @@ fn test_parse_and_print_php8_stmt_list() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_switch() {
     let src = r#"<?php
 
@@ -1064,7 +978,6 @@ fn test_parse_and_print_php8_switch() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_throw() {
     let src = r#"<?php
 	throw new \ Exception ( "msg" ) ;"#;
@@ -1072,7 +985,6 @@ fn test_parse_and_print_php8_throw() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_trait_use() {
     let src = r#"<?php
 	class foo {
@@ -1090,7 +1002,6 @@ fn test_parse_and_print_php8_trait_use() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_trait() {
     let src = r#"<?php
 	trait foo {
@@ -1100,7 +1011,6 @@ fn test_parse_and_print_php8_trait() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_try_catch_finally() {
     let src = r#"<?php
 
@@ -1115,7 +1025,6 @@ fn test_parse_and_print_php8_try_catch_finally() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_unset() {
     let src = r#"<?php
 	unset ( $a ) ;
@@ -1124,7 +1033,6 @@ fn test_parse_and_print_php8_unset() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_use_list() {
     let src = r#"<?php
 	use Foo ;
@@ -1136,7 +1044,6 @@ fn test_parse_and_print_php8_use_list() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_while() {
     let src = r#"<?php
 	while ( $a ) echo '' ;
@@ -1147,7 +1054,6 @@ fn test_parse_and_print_php8_while() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_parentheses() {
     let src = r#"<?php
 	$b = (($a));
@@ -1166,7 +1072,6 @@ fn test_parse_and_print_php8_parentheses() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_complex_string1() {
     let src = r#"<?php
 	// "test $foo" ;
@@ -1182,7 +1087,6 @@ fn test_parse_and_print_php8_complex_string1() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_complex_string2() {
     let src = r#"<?php
 	"test ${ foo }" ;
@@ -1200,7 +1104,6 @@ fn test_parse_and_print_php8_complex_string2() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_complex_string3() {
     let src = r#"<?php
 	"test ${foo}" ;
@@ -1221,7 +1124,6 @@ fn test_parse_and_print_php8_complex_string3() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_complex_string4() {
     let src = r#"<?php
 	"test {$foo }" ;
@@ -1295,7 +1197,6 @@ fn test_parse_and_print_php8_property_hooks() {
 
 /// Port of Go's `Example_php8` (which, like the Go helper `parsePHP8`, uses the PHP 7.4 grammar).
 #[test]
-#[ignore = "needs parser"]
 fn example_php8() {
     let src = "<?php
 
