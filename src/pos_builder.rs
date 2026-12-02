@@ -1,4 +1,3 @@
-#![allow(dead_code)]
 //! Position helpers the parsers use to span nodes over tokens and children,
 //! a port of the Go `internal/position` builder including its `-1` fallbacks.
 
