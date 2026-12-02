@@ -4,19 +4,21 @@ A PHP parser written in Rust, a port of [rectorphp/php-parser-in-go](https://git
 
 ## Benchmark
 
-Parsing the full Laravel framework (`src/` + Composer `vendor/`, 18157 files) as PHP 8.3 on 4 cores, average wall-clock over 5 runs, in CI:
+Parsing the full Laravel framework (`src/` + Composer `vendor/`, 18157 files) on 4 cores, average over 5 runs, in CI:
 
-| Parser | Avg (5 runs) | Peak mem |
-|:-------|-------------:|---------:|
-| Rust | 820 ms | 176 MB |
-| Go | 1776 ms | 4428 MB |
+| Parser | Avg | Peak mem |
+|:-------|----:|---------:|
+| php-parser-in-rust | 1186 ms | 153 MB |
+| [php-parser-in-go](https://github.com/rectorphp/php-parser-in-go) | 2557 ms | 4428 MB |
+| [mago-syntax](https://crates.io/crates/mago-syntax) | 536 ms | 151 MB |
 
-The Go benchmark runs with the GC disabled, which explains most of its memory. CI reruns this on every push and every 12 hours, see the **Summary** of the Benchmark workflow.
+- The Go benchmark runs with the GC disabled, which explains most of its memory.
+- mago-syntax allocates each tree in an arena and builds its own CST; it has no PHP version setting. The others parse as PHP 8.3 into the Go AST.
+
+CI reruns this on every push and every 12 hours, see the **Summary** of the Benchmark workflow. Run it locally on any corpus:
 
 ```bash
-cargo build --release --bin benchmark
-./target/release/benchmark ./laravel
-# parsed 18157 files in 820 ms
+bench/compare.sh ./laravel
 ```
 
 ## Usage
