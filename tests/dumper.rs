@@ -1,0 +1,56 @@
+use std::borrow::Cow;
+
+use php_parser::ast::*;
+use php_parser::position::Position;
+use php_parser::token::{Token, TokenId};
+use php_parser::visitor::dumper::Dumper;
+
+#[test]
+fn dumper_root() {
+    let node: Node<'_> = Root {
+        position: Some(Position::new(1, 2, 3, 4)),
+        stmts: Some(vec![StmtNop::default().into()]),
+        end_tkn: Some(Token {
+            free_floating: Some(vec![Token {
+                id: TokenId::T_WHITESPACE,
+                value: Some(Cow::Borrowed(b" ")),
+                position: Some(Position::new(1, 2, 3, 4)),
+                ..Default::default()
+            }]),
+            ..Default::default()
+        }),
+        ..Default::default()
+    }
+    .into();
+
+    let actual = Dumper::new().with_tokens().with_positions().dump(&node);
+
+    let expected = r#"&ast.Root{
+	Position: &position.Position{
+		StartLine: 1,
+		EndLine:   2,
+		StartPos:  3,
+		EndPos:    4,
+	},
+	Stmts: []ast.Vertex{
+		&ast.StmtNop{
+		},
+	},
+	EndTkn: &token.Token{
+		FreeFloating: []*token.Token{
+			{
+				ID: token.T_WHITESPACE,
+				Value: []byte(" "),
+				Position: &position.Position{
+					StartLine: 1,
+					EndLine:   2,
+					StartPos:  3,
+					EndPos:    4,
+				},
+			},
+		},
+	},
+},
+"#;
+    assert_eq!(expected, actual);
+}
