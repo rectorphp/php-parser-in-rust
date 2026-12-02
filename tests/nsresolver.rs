@@ -853,7 +853,6 @@ function run(Nullable $a, Mixedness $b): Never\\Type {}
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn resolve_mixed_and_never_as_class_outside_type_position() {
     let resolved_names = resolve_type_names(
         "<?php
