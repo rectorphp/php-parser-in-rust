@@ -100,6 +100,11 @@ fn tokdump() {
     let var = |name: &str| std::env::var(name).unwrap_or_else(|_| panic!("{name} is not set"));
     let (kind, version) = (var("TOKDUMP_KIND"), var("TOKDUMP_VERSION"));
     let list = std::fs::read_to_string(var("TOKDUMP_LIST")).expect("file list");
+    // cases the Go lexer never finishes, listed to avoid leaking spinning threads
+    let hangs = std::env::var("TOKDUMP_HANGS")
+        .map(|file| std::fs::read_to_string(file).expect("hang list"))
+        .unwrap_or_default();
+    let hangs: std::collections::HashSet<&str> = hangs.lines().collect();
     std::panic::set_hook(Box::new(|_| {}));
     let mut out = String::new();
     for file in list.lines() {
@@ -120,6 +125,10 @@ fn tokdump() {
             cases.push((file.to_string(), raw));
         }
         for (path, data) in cases {
+            if hangs.contains(path.as_str()) {
+                let _ = writeln!(out, "== {kind} {version} {path}\nHANG");
+                continue;
+            }
             let (sender, receiver) = std::sync::mpsc::channel();
             let (path_owned, kind_owned, version_owned) =
                 (path.clone(), kind.clone(), version.clone());
