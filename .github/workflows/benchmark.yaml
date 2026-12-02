@@ -16,6 +16,10 @@ jobs:
             - uses: actions/checkout@v4
             - uses: dtolnay/rust-toolchain@stable
             - uses: Swatinem/rust-cache@v2
+              with:
+                  workspaces: |
+                      .
+                      bench/mago
             - uses: actions/setup-go@v5
               with:
                   go-version: "1.26.6"
@@ -29,43 +33,12 @@ jobs:
                   rm -rf laravel/tests
                   find laravel/vendor -depth -type d -name tests -exec rm -rf {} +
 
-            - name: Build Rust and Go benchmarks
+            - name: Run benchmark (php-parser-in-rust vs php-parser-in-go vs mago-syntax)
               run: |
-                  cargo build --release --bin benchmark
-                  cp target/release/benchmark benchmark-rust
-                  git clone --depth 1 https://github.com/rectorphp/php-parser-in-go go-parser
-                  (cd go-parser && go build -o ../benchmark-go ./benchmark)
-
-            - name: Run benchmark (timed + memory)
-              run: |
-                  # average wall-clock over 5 runs
-                  bench() {
-                    total=0
-                    for i in $(seq 1 5); do
-                      start=$(date +%s%3N)
-                      "$@" > /dev/null
-                      end=$(date +%s%3N)
-                      total=$((total + end - start))
-                    done
-                    echo $((total / 5))
-                  }
-                  # peak resident set size (MB) of a single run
-                  mem() {
-                    /usr/bin/time -v "$@" 2>mem.log > /dev/null
-                    awk '/Maximum resident set size/{printf "%d", $NF/1024}' mem.log
-                  }
-                  files=$(./benchmark-rust laravel | awk '{print $2}')
-                  rust_ms=$(bench ./benchmark-rust laravel)
-                  rust_mb=$(mem ./benchmark-rust laravel)
-                  go_ms=$(bench ./benchmark-go laravel)
-                  go_mb=$(mem ./benchmark-go laravel)
                   {
                     echo "## Corpus benchmark"
                     echo ""
-                    echo "Parsing the full Laravel framework (\`src/\` + Composer \`vendor/\`, $files files) on $(nproc) cores, average wall-clock over 5 runs."
+                    echo "Parsing the full Laravel framework (\`src/\` + Composer \`vendor/\`)."
                     echo ""
-                    echo "| Parser | Avg (5 runs) | Peak mem |"
-                    echo "|:-------|-------------:|---------:|"
-                    echo "| Rust | $rust_ms ms | $rust_mb MB |"
-                    echo "| Go | $go_ms ms | $go_mb MB |"
+                    bench/compare.sh laravel 5
                   } | tee -a "$GITHUB_STEP_SUMMARY"
