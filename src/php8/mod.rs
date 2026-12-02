@@ -1,3 +1,5 @@
+pub(crate) mod lexer;
+
 use crate::parser::ParseResult;
 use crate::version::Version;
 

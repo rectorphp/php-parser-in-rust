@@ -108,3 +108,6 @@ pub(crate) fn optional_list_tokens(
         Some(_) => make(list_start(list), token_end(end)),
     }
 }
+
+#[cfg(test)]
+mod tests;
