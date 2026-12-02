@@ -1,4 +1,5 @@
 mod dumper_nodes;
+mod isprint_tables;
 mod visitor_trait;
 
 pub mod classresolver;

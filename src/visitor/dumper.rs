@@ -188,25 +188,30 @@ fn decode_rune(bytes: &[u8]) -> (Option<char>, usize) {
     }
 }
 
-/// Approximation of Go's `strconv.IsPrint` for the characters PHP sources use.
+/// Go's `strconv.IsPrint`.
 fn is_go_printable(c: char) -> bool {
-    let code = c as u32;
-    if code < 0x20 || code == 0x7f {
+    use super::isprint_tables::*;
+    let r = c as u32;
+    if r <= 0xff {
+        return (0x20..=0x7e).contains(&r) || ((0xa1..=0xff).contains(&r) && r != 0xad);
+    }
+    if r < 0x10000 {
+        let rr = r as u16;
+        let i = IS_PRINT16.partition_point(|&x| x < rr);
+        if i >= IS_PRINT16.len() || rr < IS_PRINT16[i & !1] || IS_PRINT16[i | 1] < rr {
+            return false;
+        }
+        let j = IS_NOT_PRINT16.partition_point(|&x| x < rr);
+        return j >= IS_NOT_PRINT16.len() || IS_NOT_PRINT16[j] != rr;
+    }
+    let i = IS_PRINT32.partition_point(|&x| x < r);
+    if i >= IS_PRINT32.len() || r < IS_PRINT32[i & !1] || IS_PRINT32[i | 1] < r {
         return false;
     }
-    if (0x80..0xa0).contains(&code) || code == 0xad {
-        return false;
+    if r >= 0x20000 {
+        return true;
     }
-    // separators and format characters Go treats as non-printable
-    if matches!(code, 0x2028 | 0x2029 | 0x200b..=0x200f | 0x202a..=0x202e | 0x2060..=0x2064 | 0xfeff | 0xfff9..=0xfffb)
-    {
-        return false;
-    }
-    if (0xd800..0xe000).contains(&code) || (0xe000..0xf900).contains(&code) {
-        return false;
-    }
-    if (0xf0000..).contains(&code) || code == 0xfffe || code == 0xffff {
-        return false;
-    }
-    !matches!(code, 0x2000..=0x200a | 0x3000 | 0x1680 | 0xa0)
+    let rr = (r - 0x10000) as u16;
+    let j = IS_NOT_PRINT32.partition_point(|&x| x < rr);
+    j >= IS_NOT_PRINT32.len() || IS_NOT_PRINT32[j] != rr
 }
