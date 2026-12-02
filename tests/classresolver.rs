@@ -127,7 +127,6 @@ fn registry_hand_built_inherited_method() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn registry_own_method() {
     with_registry(
         "<?php
@@ -145,7 +144,6 @@ class Calculator
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn registry_inherited_method() {
     with_registry(
         "<?php
@@ -165,7 +163,6 @@ class Child extends Base {}",
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn registry_ambiguous_name() {
     with_registry(
         "<?php
@@ -188,7 +185,6 @@ class Ledger
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn registry_unknown_method() {
     with_registry(
         "<?php
@@ -210,7 +206,6 @@ class Calculator
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn registry_namespaced_inheritance() {
     let mut base_root = parse_root(
         "<?php
@@ -243,7 +238,6 @@ class RoomController extends Controller {}",
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn registry_inherits_visible_method_protected() {
     with_registry(
         "<?php
@@ -263,7 +257,6 @@ class Child extends Base {}",
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn registry_inherits_visible_method_private_imposes_no_constraint() {
     with_registry(
         "<?php
@@ -283,7 +276,6 @@ class Child extends Base {}",
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn registry_inherits_visible_method_unknown_ancestor() {
     with_registry(
         "<?php
@@ -299,7 +291,6 @@ class Child extends \\Vendor\\Base {}",
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn registry_inherits_visible_property_protected() {
     with_registry(
         "<?php
@@ -319,7 +310,6 @@ class Child extends Base {}",
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn registry_inherits_visible_property_private_imposes_no_constraint() {
     with_registry(
         "<?php
@@ -339,7 +329,6 @@ class Child extends Base {}",
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn registry_inherits_visible_property_unknown_ancestor() {
     with_registry(
         "<?php
@@ -411,7 +400,6 @@ class Base
 $extension = new class extends Base {};";
 
 #[test]
-#[ignore = "needs parser"]
 fn registry_descendant_declares_method_direct_child() {
     with_registry(BASE_WITH_CHILD_OVERRIDE, |registry| {
         assert_eq!(
@@ -422,7 +410,6 @@ fn registry_descendant_declares_method_direct_child() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn registry_descendant_declares_method_grandchild() {
     with_registry(
         "<?php
@@ -447,7 +434,6 @@ class Leaf extends Middle
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn registry_descendant_declares_method_unrelated_name() {
     with_registry(BASE_WITH_UNRELATED_CHILD, |registry| {
         assert_eq!(
@@ -458,7 +444,6 @@ fn registry_descendant_declares_method_unrelated_name() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn registry_descendant_declares_method_unknown_class() {
     with_registry(BASE_ONLY, |registry| {
         assert_eq!(
@@ -469,7 +454,6 @@ fn registry_descendant_declares_method_unknown_class() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn registry_descendant_declares_method_anonymous_child() {
     with_registry(BASE_WITH_ANONYMOUS_CHILD, |registry| {
         assert_eq!(
@@ -480,7 +464,6 @@ fn registry_descendant_declares_method_anonymous_child() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn registry_descendant_declares_method_cyclic_extends() {
     with_registry(
         "<?php
@@ -497,7 +480,6 @@ class Second extends First {}",
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn registry_descendant_overrides_direct_child() {
     with_registry(BASE_WITH_CHILD_OVERRIDE, |registry| {
         let overrides = registry.descendant_overrides("Base", "setFilters");
@@ -506,7 +488,6 @@ fn registry_descendant_overrides_direct_child() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn registry_descendant_overrides_unrelated_name() {
     with_registry(BASE_WITH_UNRELATED_CHILD, |registry| {
         let overrides = registry.descendant_overrides("Base", "setFilters");
@@ -517,7 +498,6 @@ fn registry_descendant_overrides_unrelated_name() {
 /// A variadic override is unrecorded in the parameter map, so
 /// descendant_declares_method misses it; descendant_overrides keeps the node.
 #[test]
-#[ignore = "needs parser"]
 fn registry_descendant_overrides_variadic() {
     with_registry(
         "<?php
@@ -538,7 +518,6 @@ class Child extends Base
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn registry_descendant_overrides_unknown_class() {
     with_registry(BASE_ONLY, |registry| {
         assert!(
@@ -550,7 +529,6 @@ fn registry_descendant_overrides_unknown_class() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn registry_descendant_overrides_anonymous_child() {
     with_registry(BASE_WITH_ANONYMOUS_CHILD, |registry| {
         assert!(
@@ -562,7 +540,6 @@ fn registry_descendant_overrides_anonymous_child() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn registry_is_subtype_of() {
     with_registry(
         "<?php
@@ -625,7 +602,6 @@ class Plain {}",
 
 /// A name declared twice cannot be climbed through.
 #[test]
-#[ignore = "needs parser"]
 fn registry_is_subtype_of_stops_at_ambiguous_name() {
     with_registry(
         "<?php
@@ -640,7 +616,6 @@ class Child extends Base {}",
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn registry_interface_is_no_extended_class() {
     with_registry(
         "<?php
@@ -653,7 +628,6 @@ class Service implements ChildInterface {}",
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn registry_uses_trait_declaring_property() {
     with_registry(
         "<?php
@@ -672,7 +646,6 @@ class Service
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn registry_uses_trait_declaring_property_nested() {
     with_registry(
         "<?php
@@ -695,7 +668,6 @@ class Service
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn registry_uses_trait_declaring_property_no_property() {
     with_registry(
         "<?php
@@ -714,7 +686,6 @@ class Service
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn registry_has_unresolved_trait_reference() {
     with_registry(
         "<?php
@@ -729,7 +700,6 @@ class Service
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn registry_has_unresolved_trait_reference_resolved() {
     with_registry(
         "<?php
@@ -803,7 +773,6 @@ class VendorClass
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn registry_method_reading_func_get_args() {
     with_registry(
         "<?php
@@ -840,7 +809,6 @@ class ChildLogger extends Logger {}",
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn registry_descendant_declares_method_reading_func_get_args() {
     with_registry(
         "<?php
