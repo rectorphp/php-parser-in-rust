@@ -7,7 +7,9 @@ use php_parser::visitor::dumper::Dumper;
 use php_parser::{Config, meta, version::Version};
 
 fn run(kind: &str) {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures").join(kind);
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures")
+        .join(kind);
     let mut sources: Vec<_> = std::fs::read_dir(&dir)
         .unwrap()
         .map(|entry| entry.unwrap().path())
@@ -20,7 +22,11 @@ fn run(kind: &str) {
         let source = std::fs::read(source_path).unwrap();
         let expected_dump = std::fs::read_to_string(source_path.with_extension("dump")).unwrap();
         let expected_meta = std::fs::read_to_string(source_path.with_extension("meta")).unwrap();
-        let version_string = expected_meta.lines().next().unwrap().trim_start_matches("version: ");
+        let version_string = expected_meta
+            .lines()
+            .next()
+            .unwrap()
+            .trim_start_matches("version: ");
         let version = if version_string == "nil" {
             None
         } else {
@@ -35,14 +41,23 @@ fn run(kind: &str) {
             };
             (dump, meta::render(version_string, &result.errors))
         });
-        let name = source_path.file_name().unwrap().to_string_lossy().into_owned();
+        let name = source_path
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .into_owned();
         match outcome {
             Err(_) => failures.push(format!("{name}: panicked")),
             Ok((dump, meta)) => {
                 if dump != expected_dump {
-                    failures.push(format!("{name}: dump differs {}", first_difference(&expected_dump, &dump)));
+                    failures.push(format!(
+                        "{name}: dump differs {}",
+                        first_difference(&expected_dump, &dump)
+                    ));
                 } else if meta != expected_meta {
-                    failures.push(format!("{name}: errors differ\n--- expected\n{expected_meta}--- actual\n{meta}"));
+                    failures.push(format!(
+                        "{name}: errors differ\n--- expected\n{expected_meta}--- actual\n{meta}"
+                    ));
                 }
             }
         }
@@ -60,10 +75,19 @@ fn run(kind: &str) {
 fn first_difference(expected: &str, actual: &str) -> String {
     for (index, (left, right)) in expected.lines().zip(actual.lines()).enumerate() {
         if left != right {
-            return format!("at line {}: expected `{}`, got `{}`", index + 1, left.trim(), right.trim());
+            return format!(
+                "at line {}: expected `{}`, got `{}`",
+                index + 1,
+                left.trim(),
+                right.trim()
+            );
         }
     }
-    format!("in length: expected {} lines, got {}", expected.lines().count(), actual.lines().count())
+    format!(
+        "in length: expected {} lines, got {}",
+        expected.lines().count(),
+        actual.lines().count()
+    )
 }
 
 #[test]

@@ -44,7 +44,13 @@ fn dump_file(path: &str, out_dir: &Path, version: Version, version_string: &str)
             return;
         }
     };
-    let result = php_parser::parse(&source, Config { version: Some(version) }).expect("supported version");
+    let result = php_parser::parse(
+        &source,
+        Config {
+            version: Some(version),
+        },
+    )
+    .expect("supported version");
     let dump = match &result.root {
         Some(root) => Dumper::new().with_tokens().with_positions().dump(root),
         None => "<nil>\n".to_string(),
@@ -52,5 +58,9 @@ fn dump_file(path: &str, out_dir: &Path, version: Version, version_string: &str)
     let target = out_dir.join(path);
     std::fs::create_dir_all(target.parent().unwrap()).unwrap();
     std::fs::write(format!("{}.dump", target.display()), dump).unwrap();
-    std::fs::write(format!("{}.meta", target.display()), meta::render(version_string, &result.errors)).unwrap();
+    std::fs::write(
+        format!("{}.meta", target.display()),
+        meta::render(version_string, &result.errors),
+    )
+    .unwrap();
 }

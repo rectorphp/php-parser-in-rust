@@ -19,7 +19,11 @@ pub fn render(version: &str, errors: &[Error]) -> String {
                 pos.end_pos,
                 crate::visitor::dumper::go_quote(error.msg.as_bytes())
             ),
-            None => writeln!(out, "error: nil {}", crate::visitor::dumper::go_quote(error.msg.as_bytes())),
+            None => writeln!(
+                out,
+                "error: nil {}",
+                crate::visitor::dumper::go_quote(error.msg.as_bytes())
+            ),
         }
         .unwrap();
     }

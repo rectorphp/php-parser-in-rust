@@ -78,7 +78,10 @@ impl Dumper {
             self.print(self.indent, &format!("ID: token.{},\n", token.id.name()));
         }
         if let Some(value) = &token.value {
-            self.print(self.indent, &format!("Value: []byte({}),\n", go_quote(value)));
+            self.print(
+                self.indent,
+                &format!("Value: []byte({}),\n", go_quote(value)),
+            );
         }
         self.dump_position(token.position.as_ref());
         self.dump_token_list("FreeFloating", token.free_floating.as_ref());
@@ -111,9 +114,15 @@ impl Dumper {
         let Some(position) = position else { return };
         self.print(self.indent, "Position: &position.Position{\n");
         self.indent += 1;
-        self.print(self.indent, &format!("StartLine: {},\n", position.start_line));
+        self.print(
+            self.indent,
+            &format!("StartLine: {},\n", position.start_line),
+        );
         self.print(self.indent, &format!("EndLine:   {},\n", position.end_line));
-        self.print(self.indent, &format!("StartPos:  {},\n", position.start_pos));
+        self.print(
+            self.indent,
+            &format!("StartPos:  {},\n", position.start_pos),
+        );
         self.print(self.indent, &format!("EndPos:    {},\n", position.end_pos));
         self.indent -= 1;
         self.print(self.indent, "},\n");
@@ -121,7 +130,10 @@ impl Dumper {
 
     pub(crate) fn dump_value(&mut self, key: &str, value: Option<&Bytes<'_>>) {
         let Some(value) = value else { return };
-        self.print(self.indent, &format!("{key}: []byte({}),\n", go_quote(value)));
+        self.print(
+            self.indent,
+            &format!("{key}: []byte({}),\n", go_quote(value)),
+        );
     }
 }
 
@@ -186,7 +198,8 @@ fn is_go_printable(c: char) -> bool {
         return false;
     }
     // separators and format characters Go treats as non-printable
-    if matches!(code, 0x2028 | 0x2029 | 0x200b..=0x200f | 0x202a..=0x202e | 0x2060..=0x2064 | 0xfeff | 0xfff9..=0xfffb) {
+    if matches!(code, 0x2028 | 0x2029 | 0x200b..=0x200f | 0x202a..=0x202e | 0x2060..=0x2064 | 0xfeff | 0xfff9..=0xfffb)
+    {
         return false;
     }
     if (0xd800..0xe000).contains(&code) || (0xe000..0xf900).contains(&code) {

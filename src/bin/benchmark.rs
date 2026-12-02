@@ -34,7 +34,9 @@ fn parse_all(files: &[PathBuf], config: Config) -> usize {
                 loop {
                     let index = next.fetch_add(1, Ordering::Relaxed);
                     let Some(path) = files.get(index) else { break };
-                    let Ok(content) = std::fs::read(path) else { continue };
+                    let Ok(content) = std::fs::read(path) else {
+                        continue;
+                    };
                     // broken fixtures return errors; the parse work is what we time
                     let result = php_parser::parse(&content, config);
                     std::hint::black_box(&result);
@@ -48,9 +50,13 @@ fn parse_all(files: &[PathBuf], config: Config) -> usize {
 }
 
 fn collect_php_files(dir: &Path, files: &mut Vec<PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
     for entry in entries.flatten() {
-        let Ok(file_type) = entry.file_type() else { continue };
+        let Ok(file_type) = entry.file_type() else {
+            continue;
+        };
         let path = entry.path();
         if file_type.is_dir() {
             collect_php_files(&path, files);

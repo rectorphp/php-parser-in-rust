@@ -1,3 +1,4 @@
+#![allow(dead_code)]
 //! Position helpers the parsers use to span nodes over tokens and children,
 //! a port of the Go `internal/position` builder including its `-1` fallbacks.
 
@@ -89,11 +90,17 @@ pub(crate) fn token_node_list(token: &Token<'_>, list: Option<&[Node<'_>]>) -> O
     make(token_start(token), list_end(list))
 }
 
-pub(crate) fn node_node_list(node: Option<&Node<'_>>, list: Option<&[Node<'_>]>) -> Option<Position> {
+pub(crate) fn node_node_list(
+    node: Option<&Node<'_>>,
+    list: Option<&[Node<'_>]>,
+) -> Option<Position> {
     make(node_start(node), list_end(list))
 }
 
-pub(crate) fn node_list_node(list: Option<&[Node<'_>]>, node: Option<&Node<'_>>) -> Option<Position> {
+pub(crate) fn node_list_node(
+    list: Option<&[Node<'_>]>,
+    node: Option<&Node<'_>>,
+) -> Option<Position> {
     make(list_start(list), node_end(node))
 }
 

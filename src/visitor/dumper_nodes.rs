@@ -177,7 +177,10 @@ impl Dumper {
                 self.dump_vertex("Extends", n.extends.as_ref());
                 self.dump_token("ImplementsTkn", n.implements_tkn.as_ref());
                 self.dump_vertex_list("Implements", n.implements.as_ref());
-                self.dump_token_list("ImplementsSeparatorTkns", n.implements_separator_tkns.as_ref());
+                self.dump_token_list(
+                    "ImplementsSeparatorTkns",
+                    n.implements_separator_tkns.as_ref(),
+                );
                 self.dump_token("OpenCurlyBracketTkn", n.open_curly_bracket_tkn.as_ref());
                 self.dump_vertex_list("Stmts", n.stmts.as_ref());
                 self.dump_token("CloseCurlyBracketTkn", n.close_curly_bracket_tkn.as_ref());
@@ -473,7 +476,10 @@ impl Dumper {
                 self.dump_vertex("Type", n.r#type.as_ref());
                 self.dump_token("ImplementsTkn", n.implements_tkn.as_ref());
                 self.dump_vertex_list("Implements", n.implements.as_ref());
-                self.dump_token_list("ImplementsSeparatorTkns", n.implements_separator_tkns.as_ref());
+                self.dump_token_list(
+                    "ImplementsSeparatorTkns",
+                    n.implements_separator_tkns.as_ref(),
+                );
                 self.dump_token("OpenCurlyBracketTkn", n.open_curly_bracket_tkn.as_ref());
                 self.dump_vertex_list("Stmts", n.stmts.as_ref());
                 self.dump_token("CloseCurlyBracketTkn", n.close_curly_bracket_tkn.as_ref());
@@ -899,7 +905,10 @@ impl Dumper {
                 self.dump_token("UseOpenParenthesisTkn", n.use_open_parenthesis_tkn.as_ref());
                 self.dump_vertex_list("Uses", n.uses.as_ref());
                 self.dump_token_list("UseSeparatorTkns", n.use_separator_tkns.as_ref());
-                self.dump_token("UseCloseParenthesisTkn", n.use_close_parenthesis_tkn.as_ref());
+                self.dump_token(
+                    "UseCloseParenthesisTkn",
+                    n.use_close_parenthesis_tkn.as_ref(),
+                );
                 self.dump_token("ColonTkn", n.colon_tkn.as_ref());
                 self.dump_vertex("ReturnType", n.return_type.as_ref());
                 self.dump_token("OpenCurlyBracketTkn", n.open_curly_bracket_tkn.as_ref());
@@ -1822,7 +1831,10 @@ impl Dumper {
                 self.print(0, "&ast.ScalarEncapsedStringVar{\n");
                 self.indent += 1;
                 self.dump_position(n.position.as_ref());
-                self.dump_token("DollarOpenCurlyBracketTkn", n.dollar_open_curly_bracket_tkn.as_ref());
+                self.dump_token(
+                    "DollarOpenCurlyBracketTkn",
+                    n.dollar_open_curly_bracket_tkn.as_ref(),
+                );
                 self.dump_vertex("Name", n.name.as_ref());
                 self.dump_token("OpenSquareBracketTkn", n.open_square_bracket_tkn.as_ref());
                 self.dump_vertex("Dim", n.dim.as_ref());

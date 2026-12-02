@@ -11,6 +11,7 @@ pub use nodes::*;
 /// Metadata assigned to a node after parsing, such as a resolved type. The map
 /// is allocated lazily, so a node that never gets one costs a single word.
 #[derive(Default)]
+#[allow(clippy::box_collection)]
 pub struct Attributes(Option<Box<HashMap<String, Box<dyn Any>>>>);
 
 impl Attributes {
