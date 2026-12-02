@@ -727,7 +727,6 @@ fn parse_resolved<'a>(source: &'a [u8], version: Version) -> Node<'a> {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn resolve_attribute_name() {
     let root = parse_resolved(
         b"<?php
@@ -772,7 +771,6 @@ fn resolve_type_names(source: &str, version: Version) -> Vec<String> {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn do_not_resolve_builtin_type_in_param() {
     let resolved_names = resolve_type_names(
         "<?php
@@ -785,7 +783,6 @@ function run(null $a, false $b, true $c, mixed $d) {}
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn do_not_resolve_builtin_type_in_return() {
     let resolved_names = resolve_type_names(
         "<?php
@@ -805,7 +802,6 @@ function fifth(): never {}
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn do_not_resolve_builtin_type_in_property() {
     let resolved_names = resolve_type_names(
         "<?php
@@ -824,7 +820,6 @@ final class Holder
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn do_not_resolve_builtin_type_in_union_and_nullable() {
     let resolved_names = resolve_type_names(
         "<?php
@@ -843,7 +838,6 @@ final class Holder
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn resolve_class_named_like_builtin_type() {
     let resolved_names = resolve_type_names(
         "<?php

@@ -4667,7 +4667,6 @@ fn format_heredoc(src: &str) -> String {
 
 // A nowdoc stays one: as a heredoc, PHP would interpolate its body.
 #[test]
-#[ignore = "needs parser"]
 fn test_formatter_keeps_nowdoc() {
     let actual = format_heredoc("<?php $a = <<<'TXT'\nval $x \\t end\nTXT;\n");
     assert_eq!(actual, "$a = <<<'TXT'\nval $x \\t end\nTXT;\n");
@@ -4676,7 +4675,6 @@ fn test_formatter_keeps_nowdoc() {
 // A heredoc keeps its label, and takes another where its body holds a line
 // that would end it: here EOT.
 #[test]
-#[ignore = "needs parser"]
 fn test_formatter_keeps_heredoc_label() {
     let actual = format_heredoc("<?php $a = <<<TXT\nEOT; x\nTXT;\n$b = <<<TXT\nTXT1\nTXT;\n");
     assert_eq!(
@@ -4688,7 +4686,6 @@ fn test_formatter_keeps_heredoc_label() {
 // Before PHP 7.3 nothing but a semicolon may follow a heredoc's closing
 // label on its line.
 #[test]
-#[ignore = "needs parser"]
 fn test_formatter_heredoc_argument_ends_line() {
     let actual = format_heredoc("<?php echo strtoupper(<<<EOT\nabc\nEOT\n), 1;");
     assert_eq!(actual, "echo strtoupper(<<<EOT\nabc\nEOT\n), 1;");
@@ -4699,7 +4696,6 @@ fn test_formatter_heredoc_argument_ends_line() {
 // A file of comments alone is formatted as its output is: one open tag, the
 // comments after it.
 #[test]
-#[ignore = "needs parser"]
 fn test_formatter_open_tag_without_statements() {
     for src in [
         "<?php\n#comment\n",
@@ -4727,7 +4723,6 @@ fn test_formatter_open_tag_without_statements() {
 // A file whose statements a visitor removed, with the open tag they held, is
 // formatted as a file of its comments alone.
 #[test]
-#[ignore = "needs parser"]
 fn test_formatter_open_tag_of_removed_statements() {
     let config = php_parser::Config {
         version: Some(php_parser::version::Version::new(8, 4)),

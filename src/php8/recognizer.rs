@@ -107,7 +107,7 @@ fn error_message(state: i32, look_ahead: i32) -> String {
     let mut tok = TOKSTART;
     while ((tok - 1) as usize) < TOKNAMES.len() {
         let n = base + tok;
-        if n >= 0 && n < LAST && CHK[act(n) as usize] as i32 == tok {
+        if (0..LAST).contains(&n) && CHK[act(n) as usize] as i32 == tok {
             if expected.len() == 4 {
                 return res;
             }

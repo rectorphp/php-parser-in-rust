@@ -41,7 +41,8 @@ pub(super) fn push_sep<'a>(seps: &mut Option<Vec<Token<'a>>>, sep: Token<'a>) {
 impl<'a> Parser<'a> {
     /// `top_statement` or `inner_statement`.
     pub(super) fn statement_in_list(&mut self, top: bool) -> PResult<Node<'a>> {
-        match { self.kind } {
+        let kind = self.kind;
+        match kind {
             TokenId::T_HALT_COMPILER => {
                 let halt = self.bump();
                 let open = self.expect(LPAREN)?;
@@ -59,7 +60,8 @@ impl<'a> Parser<'a> {
             }
             TokenId::T_ATTRIBUTE => {
                 let attrs = self.attributes()?;
-                match { self.kind } {
+                let kind = self.kind;
+                match kind {
                     TokenId::T_FUNCTION if self.is_function_declaration() => {
                         self.function_declaration(Some(attrs))
                     }
@@ -115,7 +117,8 @@ impl<'a> Parser<'a> {
 
     /// The `statement` nonterminal.
     pub(super) fn statement(&mut self) -> PResult<Node<'a>> {
-        match { self.kind } {
+        let kind = self.kind;
+        match kind {
             LBRACE => {
                 let open = self.bump();
                 let mut stmts = Vec::new();
@@ -457,7 +460,7 @@ impl<'a> Parser<'a> {
             let (open, cond, close) = self.paren_expr()?;
             let stmt = self.statement()?;
             let start = node.position.unwrap_or_default();
-            let end = stmt.position().unwrap_or_else(|| minus_one());
+            let end = stmt.position().unwrap_or_else(minus_one);
             node.position = Some(crate::position::Position::new(
                 start.start_line,
                 end.end_line,
@@ -481,7 +484,7 @@ impl<'a> Parser<'a> {
             let else_tkn = self.bump();
             let stmt = self.statement()?;
             let start = node.position.unwrap_or_default();
-            let end = stmt.position().unwrap_or_else(|| minus_one());
+            let end = stmt.position().unwrap_or_else(minus_one);
             node.position = Some(crate::position::Position::new(
                 start.start_line,
                 end.end_line,
@@ -967,10 +970,7 @@ impl<'a> Parser<'a> {
                 push_sep(&mut seps, pipe);
                 types.push(self.name()?);
             }
-            let var = match self.eat(TokenId::T_VARIABLE) {
-                Some(var) => Some(Self::variable_node(var)),
-                None => None,
-            };
+            let var = self.eat(TokenId::T_VARIABLE).map(Self::variable_node);
             let close = self.expect(RPAREN)?;
             let open_curly = self.expect(LBRACE)?;
             let mut stmts = Vec::new();

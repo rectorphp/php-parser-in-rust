@@ -48,7 +48,7 @@ const PREC_CLONE: u8 = 31;
 enum Assoc {
     Left,
     Right,
-    NonAssoc,
+    Nonassoc,
 }
 
 /// Precedence and associativity of an infix operator.
@@ -70,16 +70,16 @@ fn infix(kind: TokenId) -> Option<(u8, Assoc)> {
         | TokenId::T_IS_NOT_EQUAL
         | TokenId::T_IS_IDENTICAL
         | TokenId::T_IS_NOT_IDENTICAL
-        | TokenId::T_SPACESHIP => (PREC_EQUALITY, NonAssoc),
+        | TokenId::T_SPACESHIP => (PREC_EQUALITY, Nonassoc),
         LT | GT | TokenId::T_IS_SMALLER_OR_EQUAL | TokenId::T_IS_GREATER_OR_EQUAL => {
-            (PREC_COMPARISON, NonAssoc)
+            (PREC_COMPARISON, Nonassoc)
         }
         TokenId::T_PIPE => (PREC_PIPE, Left),
         DOT => (PREC_CONCAT, Left),
         TokenId::T_SL | TokenId::T_SR => (PREC_SHIFT, Left),
         PLUS | MINUS => (PREC_ADDITIVE, Left),
         STAR | SLASH | PERCENT => (PREC_MULTIPLICATIVE, Left),
-        TokenId::T_INSTANCEOF => (PREC_INSTANCEOF, NonAssoc),
+        TokenId::T_INSTANCEOF => (PREC_INSTANCEOF, Nonassoc),
         TokenId::T_POW => (PREC_POW, Right),
         _ => return None,
     })
@@ -232,7 +232,7 @@ impl<'a> Parser<'a> {
             if prec == ctx {
                 match assoc {
                     Assoc::Left => return Ok(left),
-                    Assoc::NonAssoc => return self.error(),
+                    Assoc::Nonassoc => return self.error(),
                     Assoc::Right => {}
                 }
             }
@@ -326,7 +326,8 @@ impl<'a> Parser<'a> {
 
     /// Prefix operators and operands.
     fn unary(&mut self) -> PResult<Node<'a>> {
-        match { self.kind } {
+        let kind = self.kind;
+        match kind {
             PLUS => {
                 let tok = self.bump();
                 let expr = self.expr_bp(PREC_UNARY)?;
@@ -1466,7 +1467,8 @@ impl<'a> Parser<'a> {
     }
 
     fn argument(&mut self) -> PResult<Node<'a>> {
-        match { self.kind } {
+        let kind = self.kind;
+        match kind {
             TokenId::T_ELLIPSIS => {
                 let ellipsis = self.bump();
                 if is_expr_start(self.kind) {

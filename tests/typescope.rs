@@ -40,7 +40,6 @@ fn assign_expr<'n, 'a>(assign: &'n ExprAssign<'a>) -> &'n Node<'a> {
 /// What resolve_type adds over resolve_value: the declared type of a
 /// `$this->property` fetch, declared on its own or promoted in the constructor.
 #[test]
-#[ignore = "needs parser"]
 fn resolve_type_property() {
     let cases: &[(&str, &str, Option<&str>)] = &[
         (
@@ -166,7 +165,6 @@ class OrderService
 /// resolve_value keeps inferring from exactly what it did before the property
 /// lookup existed.
 #[test]
-#[ignore = "needs parser"]
 fn resolve_value_leaves_properties_alone() {
     with_class_and_assign(
         "<?php
@@ -191,7 +189,6 @@ class OrderService
 /// A builtin with a single, unconditional scalar return resolves to it; a
 /// function that can return false in-band is left unresolved.
 #[test]
-#[ignore = "needs parser"]
 fn resolve_value_builtin_call() {
     let cases: &[(&str, &str, Option<&str>)] = &[
         (
@@ -253,7 +250,6 @@ fn resolve_value_builtin_call() {
 
 /// A value that may be null is not certainly anything.
 #[test]
-#[ignore = "needs parser"]
 fn is_nullable_declaration() {
     let cases: &[(&str, &str, bool)] = &[
         (
@@ -322,7 +318,6 @@ class OrderService
 /// `$this->method()` resolves to a single declared return type; a missing,
 /// union or non-$this return is left alone, a nullable keeps its inner type.
 #[test]
-#[ignore = "needs parser"]
 fn resolve_type_method_return() {
     let cases: &[(&str, &str, Option<&str>)] = &[
         (

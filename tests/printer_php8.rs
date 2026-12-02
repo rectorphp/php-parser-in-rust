@@ -361,7 +361,6 @@ fn test_parse_and_print_php8_arrow_function() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_attributed_closure() {
     let src = r#"<?php
 	$a  = /* c */ #[ Foo ] #[ Bar ( 1 ) ] static function & ( ) : void {
@@ -372,7 +371,6 @@ fn test_parse_and_print_php8_attributed_closure() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_attributed_arrow_function() {
     let src = r#"<?php
 	$a = #[ Foo ]
@@ -499,7 +497,6 @@ fn test_parse_and_print_php8_new() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_new_readonly_anonymous() {
     let src = r#"<?php
 
@@ -1234,7 +1231,6 @@ fn test_parse_and_print_php8_complex_string4() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_match() {
     let src = r#"<?php
 	$a = match ( $x ) {
@@ -1248,7 +1244,6 @@ fn test_parse_and_print_php8_match() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_constructor_promotion() {
     let src = r#"<?php
 	class Point {
@@ -1262,7 +1257,6 @@ fn test_parse_and_print_php8_constructor_promotion() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_named_arguments() {
     let src = r#"<?php
 	foo ( name : $a , value : 1 ) ;
@@ -1272,7 +1266,6 @@ fn test_parse_and_print_php8_named_arguments() {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn test_parse_and_print_php8_property_hooks() {
     let src = r#"<?php
 	abstract class A {

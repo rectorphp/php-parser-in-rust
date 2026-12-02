@@ -355,7 +355,6 @@ class Child extends \\Vendor\\Base {}",
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn registry_inherits_visible_property_promoted() {
     with_registry_version(
         "<?php
@@ -749,7 +748,6 @@ class Service
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn registry_collect_traits_resolves_reference() {
     let mut class_root = parse_root(
         "<?php
@@ -780,7 +778,6 @@ trait HasCache
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn registry_collect_traits_skips_classes() {
     let mut root = parse_root(
         "<?php

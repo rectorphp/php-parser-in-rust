@@ -33,7 +33,6 @@ fn with_first_class(source: &str, check: impl FnOnce(&Node<'_>)) {
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn get_doc_comment_of_class() {
     with_first_class(
         "<?php
@@ -53,7 +52,6 @@ final class Foo
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn get_doc_comment_with_attribute() {
     with_first_class(
         "<?php
@@ -70,7 +68,6 @@ final class Bar
 }
 
 #[test]
-#[ignore = "needs parser"]
 fn get_doc_comment_none() {
     with_first_class(
         "<?php
