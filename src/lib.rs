@@ -7,6 +7,7 @@ pub mod meta;
 pub mod parser;
 pub mod position;
 pub mod token;
+pub mod typescope;
 pub mod version;
 pub mod visitor;
 
