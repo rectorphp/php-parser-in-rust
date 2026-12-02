@@ -55,7 +55,8 @@ fn dump_file(path: &str, out_dir: &Path, version: Version, version_string: &str)
         Some(root) => Dumper::new().with_tokens().with_positions().dump(root),
         None => "<nil>\n".to_string(),
     };
-    let target = out_dir.join(path);
+    // keep absolute inputs under out_dir, like Go's filepath.Join
+    let target = out_dir.join(path.trim_start_matches('/'));
     std::fs::create_dir_all(target.parent().unwrap()).unwrap();
     std::fs::write(format!("{}.dump", target.display()), dump).unwrap();
     std::fs::write(

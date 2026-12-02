@@ -188,25 +188,18 @@ fn decode_rune(bytes: &[u8]) -> (Option<char>, usize) {
     }
 }
 
-/// Approximation of Go's `strconv.IsPrint` for the characters PHP sources use.
+/// Port of Go's `strconv.IsPrint`.
 fn is_go_printable(c: char) -> bool {
     let code = c as u32;
-    if code < 0x20 || code == 0x7f {
-        return false;
-    }
-    if (0x80..0xa0).contains(&code) || code == 0xad {
-        return false;
-    }
-    // separators and format characters Go treats as non-printable
-    if matches!(code, 0x2028 | 0x2029 | 0x200b..=0x200f | 0x202a..=0x202e | 0x2060..=0x2064 | 0xfeff | 0xfff9..=0xfffb)
-    {
-        return false;
-    }
-    if (0xd800..0xe000).contains(&code) || (0xe000..0xf900).contains(&code) {
-        return false;
-    }
-    if (0xf0000..).contains(&code) || code == 0xfffe || code == 0xffff {
-        return false;
-    }
-    !matches!(code, 0x2000..=0x200a | 0x3000 | 0x1680 | 0xa0)
+    super::go_printable::PRINTABLE
+        .binary_search_by(|&(start, end)| {
+            if end < code {
+                std::cmp::Ordering::Less
+            } else if start > code {
+                std::cmp::Ordering::Greater
+            } else {
+                std::cmp::Ordering::Equal
+            }
+        })
+        .is_ok()
 }
