@@ -24,13 +24,13 @@ fn test_formatter_root() {
 fn test_formatter_root_trailing_open_tag() {
     let mut node = n!(Root {
         stmts: Some(list![n!(StmtNop {})]),
-        end_tkn: Some(Token {
+        end_tkn: Some(arena().alloc(Token {
             free_floating: Some(ff![
                 tid(TokenId::T_OPEN_TAG, "<?php\n"),
                 tid(TokenId::T_COMMENT, "// trailing"),
             ]),
             ..Default::default()
-        }),
+        })),
     });
     node.accept(&mut Formatter::new(arena()));
     let expected = r#"<?php
@@ -64,7 +64,7 @@ fn test_formatter_parameter() {
 #[test]
 fn test_formatter_parameter_ref() {
     let mut node = n!(Parameter {
-        ampersand_tkn: Some(Token::default()),
+        ampersand_tkn: Some(arena().alloc(Token::default())),
         var: Some(n!(ExprVariable {
             name: Some(n!(Identifier { value: b("$var") }))
         })),
@@ -77,7 +77,7 @@ fn test_formatter_parameter_ref() {
 #[test]
 fn test_formatter_parameter_variadic() {
     let mut node = n!(Parameter {
-        variadic_tkn: Some(Token::default()),
+        variadic_tkn: Some(arena().alloc(Token::default())),
         var: Some(n!(ExprVariable {
             name: Some(n!(Identifier { value: b("$var") }))
         })),
@@ -138,7 +138,7 @@ fn test_formatter_argument() {
 #[test]
 fn test_formatter_argument_ref() {
     let mut node = n!(Argument {
-        ampersand_tkn: Some(Token::default()),
+        ampersand_tkn: Some(arena().alloc(Token::default())),
         expr: Some(n!(ExprVariable {
             name: Some(n!(Identifier { value: b("$var") }))
         })),
@@ -151,7 +151,7 @@ fn test_formatter_argument_ref() {
 #[test]
 fn test_formatter_argument_variadic() {
     let mut node = n!(Argument {
-        variadic_tkn: Some(Token::default()),
+        variadic_tkn: Some(arena().alloc(Token::default())),
         expr: Some(n!(ExprVariable {
             name: Some(n!(Identifier { value: b("$var") }))
         })),
@@ -423,7 +423,7 @@ fn test_formatter_class_method_modifier() {
 #[test]
 fn test_formatter_class_method_ref() {
     let mut node = n!(StmtClassMethod {
-        ampersand_tkn: Some(Token::default()),
+        ampersand_tkn: Some(arena().alloc(Token::default())),
         name: Some(n!(Identifier { value: b("foo") })),
         stmt: Some(n!(StmtStmtList {
             stmts: Some(list![n!(StmtNop {})])
@@ -797,7 +797,7 @@ fn test_formatter_stmt_foreach_reference() {
         expr: Some(n!(ExprVariable {
             name: Some(n!(Identifier { value: b("$foo") }))
         })),
-        ampersand_tkn: Some(Token::default()),
+        ampersand_tkn: Some(arena().alloc(Token::default())),
         var: Some(n!(ExprVariable {
             name: Some(n!(Identifier { value: b("$val") }))
         })),
@@ -863,7 +863,7 @@ fn test_formatter_stmt_function() {
 #[test]
 fn test_formatter_stmt_function_ref() {
     let mut node = n!(StmtFunction {
-        ampersand_tkn: Some(Token::default()),
+        ampersand_tkn: Some(arena().alloc(Token::default())),
         name: Some(n!(Identifier { value: b("foo") })),
         stmts: Some(list![n!(StmtNop {})]),
     });
@@ -2056,7 +2056,7 @@ fn test_formatter_expr_array_item_key() {
 #[test]
 fn test_formatter_expr_array_item_variadic() {
     let mut node = n!(ExprArrayItem {
-        ellipsis_tkn: Some(Token::default()),
+        ellipsis_tkn: Some(arena().alloc(Token::default())),
         val: Some(n!(ExprVariable {
             name: Some(n!(Identifier { value: b("$foo") }))
         })),
@@ -2089,7 +2089,7 @@ fn test_formatter_expr_arrow_function() {
 #[test]
 fn test_formatter_expr_arrow_function_ref() {
     let mut node = n!(ExprArrowFunction {
-        ampersand_tkn: Some(Token::default()),
+        ampersand_tkn: Some(arena().alloc(Token::default())),
         expr: Some(n!(ExprVariable {
             name: Some(n!(Identifier { value: b("$foo") }))
         })),
@@ -2290,7 +2290,7 @@ fn test_formatter_expr_closure() {
 #[test]
 fn test_formatter_expr_closure_ref() {
     let mut node = n!(ExprClosure {
-        ampersand_tkn: Some(Token::default()),
+        ampersand_tkn: Some(arena().alloc(Token::default())),
         stmts: Some(list![n!(StmtNop {})]),
     });
     node.accept(
@@ -2424,7 +2424,7 @@ fn test_formatter_expr_closure_use() {
 #[test]
 fn test_formatter_expr_closure_use_reference() {
     let mut node = n!(ExprClosureUse {
-        ampersand_tkn: Some(Token::default()),
+        ampersand_tkn: Some(arena().alloc(Token::default())),
         var: Some(n!(ExprVariable {
             name: Some(n!(Identifier { value: b("$a") }))
         })),
@@ -2553,7 +2553,7 @@ fn test_formatter_expr_function_call_first_class_callable() {
             parts: Some(list![n!(NamePart { value: b("foo") })])
         })),
         args: Some(list![n!(Argument {
-            variadic_tkn: Some(Token::default())
+            variadic_tkn: Some(arena().alloc(Token::default()))
         })]),
     });
     node.accept(

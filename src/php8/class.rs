@@ -14,10 +14,10 @@ use super::*;
 #[derive(Default)]
 pub(super) struct ArgList<'a> {
     pub(super) position: Option<Position>,
-    pub(super) open: Option<Token<'a>>,
+    pub(super) open: Option<&'a Token<'a>>,
     pub(super) args: Option<Vec<'a, Node<'a>>>,
-    pub(super) seps: Option<Vec<'a, Token<'a>>>,
-    pub(super) close: Option<Token<'a>>,
+    pub(super) seps: Option<Vec<'a, &'a Token<'a>>>,
+    pub(super) close: Option<&'a Token<'a>>,
 }
 
 impl<'a> ArgList<'a> {
@@ -34,7 +34,7 @@ impl<'a> ArgList<'a> {
 /// Go `ReturnType` helper node.
 #[derive(Default)]
 pub(super) struct ReturnType<'a> {
-    pub(super) colon: Option<Token<'a>>,
+    pub(super) colon: Option<&'a Token<'a>>,
     pub(super) ty: Option<Node<'a>>,
 }
 
@@ -42,7 +42,7 @@ pub(super) struct ReturnType<'a> {
 struct TraitMethodRef<'a> {
     position: Option<Position>,
     r#trait: Option<Node<'a>>,
-    double_colon: Option<Token<'a>>,
+    double_colon: Option<&'a Token<'a>>,
     method: Option<Node<'a>>,
 }
 
@@ -83,7 +83,7 @@ impl<'a> Parser<'a> {
             let close = self.expect(RBRACKET)?;
             groups.push(
                 AttributeGroup {
-                    position: pos::tokens(&open, &close),
+                    position: pos::tokens(open, close),
                     open_attribute_tkn: Some(open),
                     attrs: list.items,
                     separator_tkns: list.seps,
@@ -140,7 +140,7 @@ impl<'a> Parser<'a> {
 
     /// `returns_ref`.
     #[inline]
-    pub(super) fn returns_ref(&mut self) -> Option<Token<'a>> {
+    pub(super) fn returns_ref(&mut self) -> Option<&'a Token<'a>> {
         match self.kind {
             AMP | TokenId::T_AMPERSAND_NOT_FOLLOWED_BY_VAR_OR_VARARG => Some(self.bump()),
             _ => None,
@@ -163,7 +163,7 @@ impl<'a> Parser<'a> {
         self.stmt_list(&mut stmts, TERM_RBRACE, false, false)?;
         let close_curly = self.expect(RBRACE)?;
         Ok(StmtFunction {
-            position: pos::tokens(&function, &close_curly),
+            position: pos::tokens(function, close_curly),
             attr_groups: attrs,
             function_tkn: Some(function),
             ampersand_tkn: amp,
@@ -249,7 +249,7 @@ impl<'a> Parser<'a> {
         let amp = self.eat(AMP);
         let variadic = self.eat(TokenId::T_ELLIPSIS);
         let var = self.expect(TokenId::T_VARIABLE)?;
-        let var_pos = pos::token(&var);
+        let var_pos = pos::token(var);
         let (equal, default) = match self.eat(EQ) {
             Some(equal) => (Some(equal), Some(self.expr()?)),
             None => (None, None),
@@ -260,7 +260,7 @@ impl<'a> Parser<'a> {
         };
         param.position = match (&mods, &default) {
             (Some(mods), Some(default)) => pos::node_list_node(Some(mods), Some(default)),
-            (Some(mods), None) => pos::node_list_token(Some(mods), &var),
+            (Some(mods), None) => pos::node_list_token(Some(mods), var),
             (None, Some(default)) => {
                 if let Some(ty) = &ty {
                     pos::nodes(Some(ty), Some(default))
@@ -269,16 +269,16 @@ impl<'a> Parser<'a> {
                 } else if let Some(variadic) = &variadic {
                     pos::token_node(variadic, Some(default))
                 } else {
-                    pos::token_node(&var, Some(default))
+                    pos::token_node(var, Some(default))
                 }
             }
             (None, None) => {
                 if let Some(ty) = &ty {
-                    pos::node_token(Some(ty), &var)
+                    pos::node_token(Some(ty), var)
                 } else if let Some(amp) = &amp {
-                    pos::tokens(amp, &var)
+                    pos::tokens(amp, var)
                 } else if let Some(variadic) = &variadic {
-                    pos::tokens(variadic, &var)
+                    pos::tokens(variadic, var)
                 } else {
                     var_pos
                 }
@@ -288,7 +288,7 @@ impl<'a> Parser<'a> {
             let open = self.bump();
             let hooks = self.property_hook_list()?;
             let close = self.expect(RBRACE)?;
-            param.position = pos::node_list_token(mods.as_deref(), &close);
+            param.position = pos::node_list_token(mods.as_deref(), close);
             param.open_curly_bracket_tkn = Some(open);
             param.hooks = Some(hooks);
             param.close_curly_bracket_tkn = Some(close);
@@ -322,7 +322,7 @@ impl<'a> Parser<'a> {
                 let question = self.bump();
                 let ty = self.simple_type()?;
                 Ok(Nullable {
-                    position: pos::token_node(&question, Some(&ty)),
+                    position: pos::token_node(question, Some(&ty)),
                     question_tkn: Some(question),
                     expr: Some(ty),
                     ..Default::default()
@@ -378,7 +378,7 @@ impl<'a> Parser<'a> {
         }
         let mut node = self.intersection_type(first)?;
         let close = self.expect(RPAREN)?;
-        node.position = pos::tokens(&open, &close);
+        node.position = pos::tokens(open, close);
         node.open_parenthesis_tkn = Some(open);
         node.close_parenthesis_tkn = Some(close);
         Ok(node.node(self.arena))
@@ -442,7 +442,7 @@ impl<'a> Parser<'a> {
     }
 
     /// `'{' class_statement_list '}'`.
-    fn class_body(&mut self) -> PResult<(Token<'a>, Vec<'a, Node<'a>>, Token<'a>)> {
+    fn class_body(&mut self) -> PResult<(&'a Token<'a>, Vec<'a, Node<'a>>, &'a Token<'a>)> {
         let open = self.expect(LBRACE)?;
         let mut stmts = Vec::new_in(self.arena);
         while !self.at(RBRACE) {
@@ -466,7 +466,7 @@ impl<'a> Parser<'a> {
         };
         self.class_extends_implements(&mut class)?;
         let (open, stmts, close) = self.class_body()?;
-        class.position = pos::optional_list_tokens(mods.as_deref(), &class_tkn, &close);
+        class.position = pos::optional_list_tokens(mods.as_deref(), class_tkn, close);
         class.modifiers = mods;
         class.class_tkn = Some(class_tkn);
         class.open_curly_bracket_tkn = Some(open);
@@ -490,8 +490,8 @@ impl<'a> Parser<'a> {
         self.class_extends_implements(&mut class)?;
         let (open, stmts, close) = self.class_body()?;
         class.position = match &mods {
-            Some(_) => pos::optional_list_tokens(mods.as_deref(), &class_tkn, &close),
-            None => pos::tokens(&class_tkn, &close),
+            Some(_) => pos::optional_list_tokens(mods.as_deref(), class_tkn, close),
+            None => pos::tokens(class_tkn, close),
         };
         class.modifiers = mods;
         class.class_tkn = Some(class_tkn);
@@ -509,7 +509,7 @@ impl<'a> Parser<'a> {
         let name = self.expect(TokenId::T_STRING)?;
         let (open, stmts, close) = self.class_body()?;
         Ok(StmtTrait {
-            position: pos::tokens(&trait_tkn, &close),
+            position: pos::tokens(trait_tkn, close),
             attr_groups: attrs,
             trait_tkn: Some(trait_tkn),
             name: Some(Self::ident(self.arena, name)),
@@ -539,7 +539,7 @@ impl<'a> Parser<'a> {
             node.extends_separator_tkns = list.seps;
         }
         let (open, stmts, close) = self.class_body()?;
-        node.position = pos::tokens(&interface_tkn, &close);
+        node.position = pos::tokens(interface_tkn, close);
         node.interface_tkn = Some(interface_tkn);
         node.open_curly_bracket_tkn = Some(open);
         node.stmts = Some(stmts);
@@ -569,7 +569,7 @@ impl<'a> Parser<'a> {
             node.implements_separator_tkns = list.seps;
         }
         let (open, stmts, close) = self.class_body()?;
-        node.position = pos::tokens(&enum_tkn, &close);
+        node.position = pos::tokens(enum_tkn, close);
         node.enum_tkn = Some(enum_tkn);
         node.open_curly_bracket_tkn = Some(open);
         node.stmts = Some(stmts);
@@ -589,7 +589,7 @@ impl<'a> Parser<'a> {
     }
 
     /// `identifier`: T_STRING or a semi-reserved keyword.
-    pub(super) fn identifier(&mut self) -> PResult<Token<'a>> {
+    pub(super) fn identifier(&mut self) -> PResult<&'a Token<'a>> {
         if is_identifier(self.kind) {
             Ok(self.bump())
         } else {
@@ -647,7 +647,7 @@ impl<'a> Parser<'a> {
             node.expr = Some(self.expr()?);
         }
         let semi = self.expect(SEMI)?;
-        node.position = pos::tokens(&case_tkn, &semi);
+        node.position = pos::tokens(case_tkn, semi);
         node.case_tkn = Some(case_tkn);
         node.semi_colon_tkn = Some(semi);
         Ok(node.node(self.arena))
@@ -656,7 +656,7 @@ impl<'a> Parser<'a> {
     /// `property` declarator: `T_VARIABLE ['=' expr]`.
     fn property_decl(&mut self) -> PResult<Node<'a>> {
         let var = self.expect(TokenId::T_VARIABLE)?;
-        let var_pos = pos::token(&var);
+        let var_pos = pos::token(var);
         let var_node = Self::variable_node(self.arena, var);
         if let Some(equal) = self.eat(EQ) {
             let expr = self.expr()?;
@@ -696,7 +696,7 @@ impl<'a> Parser<'a> {
             let hooks = self.property_hook_list()?;
             let close = self.expect(RBRACE)?;
             return Ok(StmtPropertyList {
-                position: pos::node_list_token(Some(&mods), &close),
+                position: pos::node_list_token(Some(&mods), close),
                 modifiers: Some(mods),
                 r#type: ty,
                 props: Some(bumpalo::vec![in self.arena; first]),
@@ -714,7 +714,7 @@ impl<'a> Parser<'a> {
         }
         let semi = self.expect(SEMI)?;
         Ok(StmtPropertyList {
-            position: pos::node_list_token(Some(&mods), &semi),
+            position: pos::node_list_token(Some(&mods), semi),
             modifiers: Some(mods),
             r#type: ty,
             props: list.items,
@@ -739,7 +739,7 @@ impl<'a> Parser<'a> {
         }
         let semi = self.expect(SEMI)?;
         Ok(StmtClassConstList {
-            position: pos::optional_list_tokens(mods.as_deref(), &const_tkn, &semi),
+            position: pos::optional_list_tokens(mods.as_deref(), const_tkn, semi),
             modifiers: mods,
             const_tkn: Some(const_tkn),
             r#type: ty,
@@ -756,7 +756,7 @@ impl<'a> Parser<'a> {
         let equal = self.expect(EQ)?;
         let expr = self.expr()?;
         Ok(StmtConstant {
-            position: pos::token_node(&name, Some(&expr)),
+            position: pos::token_node(name, Some(&expr)),
             name: Some(Self::ident(self.arena, name)),
             equal_tkn: Some(equal),
             expr: Some(expr),
@@ -777,7 +777,7 @@ impl<'a> Parser<'a> {
             SEMI => {
                 let semi = self.bump();
                 StmtNop {
-                    position: pos::token(&semi),
+                    position: pos::token(semi),
                     semi_colon_tkn: Some(semi),
                     ..Default::default()
                 }
@@ -789,7 +789,7 @@ impl<'a> Parser<'a> {
                 self.stmt_list(&mut stmts, TERM_RBRACE, false, false)?;
                 let close = self.expect(RBRACE)?;
                 StmtStmtList {
-                    position: pos::tokens(&open, &close),
+                    position: pos::tokens(open, close),
                     open_curly_bracket_tkn: Some(open),
                     stmts: Some(stmts),
                     close_curly_bracket_tkn: Some(close),
@@ -801,7 +801,7 @@ impl<'a> Parser<'a> {
         };
         let position = match &mods {
             Some(mods) => pos::node_list_node(Some(mods), Some(&body)),
-            None => pos::token_node(&function, Some(&body)),
+            None => pos::token_node(function, Some(&body)),
         };
         Ok(StmtClassMethod {
             position,
@@ -856,7 +856,7 @@ impl<'a> Parser<'a> {
             SEMI => {
                 let semi = self.bump();
                 PropertyHook {
-                    position: pos::token(&semi),
+                    position: pos::token(semi),
                     semi_colon_tkn: Some(semi),
                     ..Default::default()
                 }
@@ -867,10 +867,10 @@ impl<'a> Parser<'a> {
                 self.stmt_list(&mut stmts, TERM_RBRACE, false, false)?;
                 let close = self.expect(RBRACE)?;
                 PropertyHook {
-                    position: pos::tokens(&open, &close),
+                    position: pos::tokens(open, close),
                     stmt: Some(
                         StmtStmtList {
-                            position: pos::tokens(&open, &close),
+                            position: pos::tokens(open, close),
                             open_curly_bracket_tkn: Some(open),
                             stmts: Some(stmts),
                             close_curly_bracket_tkn: Some(close),
@@ -886,7 +886,7 @@ impl<'a> Parser<'a> {
                 let expr = self.expr()?;
                 let semi = self.expect(SEMI)?;
                 PropertyHook {
-                    position: pos::tokens(&arrow, &semi),
+                    position: pos::tokens(arrow, semi),
                     double_arrow_tkn: Some(arrow),
                     expr: Some(expr),
                     semi_colon_tkn: Some(semi),
@@ -901,7 +901,7 @@ impl<'a> Parser<'a> {
         } else if let Some(amp) = &amp {
             pos::token_node(amp, Some(&body))
         } else {
-            pos::token_node(&name, Some(&body))
+            pos::token_node(name, Some(&body))
         };
         hook.modifiers = mods;
         hook.ampersand_tkn = amp;
@@ -928,7 +928,7 @@ impl<'a> Parser<'a> {
         let end = match self.kind {
             SEMI => {
                 let semi = self.bump();
-                let position = pos::token(&semi);
+                let position = pos::token(semi);
                 node.semi_colon_tkn = Some(semi);
                 position
             }
@@ -942,7 +942,7 @@ impl<'a> Parser<'a> {
                         .push(adaptation);
                 }
                 let close = self.bump();
-                let position = pos::tokens(&open, &close);
+                let position = pos::tokens(open, close);
                 node.open_curly_bracket_tkn = Some(open);
                 node.adaptations = adaptations;
                 node.close_curly_bracket_tkn = Some(close);
@@ -950,7 +950,7 @@ impl<'a> Parser<'a> {
             }
             _ => return self.error(),
         };
-        node.position = pos::token_node(&use_tkn, Some(&span(self.arena, end)));
+        node.position = pos::token_node(use_tkn, Some(&span(self.arena, end)));
         node.use_tkn = Some(use_tkn);
         Ok(node.node(self.arena))
     }
@@ -964,7 +964,7 @@ impl<'a> Parser<'a> {
             let method = self.identifier()?;
             return Ok((
                 TraitMethodRef {
-                    position: pos::node_token(Some(&name), &method),
+                    position: pos::node_token(Some(&name), method),
                     r#trait: Some(name),
                     double_colon: Some(double_colon),
                     method: Some(Self::ident(self.arena, method)),
@@ -975,7 +975,7 @@ impl<'a> Parser<'a> {
         let method = self.identifier()?;
         Ok((
             TraitMethodRef {
-                position: pos::token(&method),
+                position: pos::token(method),
                 r#trait: None,
                 double_colon: None,
                 method: Some(Self::ident(self.arena, method)),
@@ -1015,7 +1015,7 @@ impl<'a> Parser<'a> {
                     let modifier = Self::ident(self.arena, self.bump());
                     if is_identifier(self.kind) {
                         let alias = self.bump();
-                        alias_node.position = pos::node_token(Some(&ref_span), &alias);
+                        alias_node.position = pos::node_token(Some(&ref_span), alias);
                         alias_node.alias = Some(Self::ident(self.arena, alias));
                     } else {
                         alias_node.position = pos::nodes(Some(&ref_span), Some(&modifier));
@@ -1023,7 +1023,7 @@ impl<'a> Parser<'a> {
                     alias_node.modifier = Some(modifier);
                 } else if self.kind == TokenId::T_STRING || is_reserved_non_modifier(self.kind) {
                     let alias = self.bump();
-                    alias_node.position = pos::node_token(Some(&ref_span), &alias);
+                    alias_node.position = pos::node_token(Some(&ref_span), alias);
                     alias_node.alias = Some(Self::ident(self.arena, alias));
                 } else {
                     return self.error();

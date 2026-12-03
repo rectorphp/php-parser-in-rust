@@ -53,8 +53,8 @@ pub(super) struct Parser<'a> {
     pub arena: &'a Arena,
     lexer: Lexer<'a>,
     /// Current token.
-    pub tok: Token<'a>,
-    ahead: VecDeque<Token<'a>>,
+    pub tok: &'a Token<'a>,
+    ahead: VecDeque<&'a Token<'a>>,
     pub errors: std::vec::Vec<Error>,
 }
 
@@ -69,8 +69,10 @@ pub(super) fn parse<'a>(
     if parser.id() != EOF {
         return None;
     }
-    let mut end = parser.tok;
-    end.value = None;
+    let end = arena.alloc(Token {
+        value: None,
+        ..*parser.tok
+    });
     Some(ParseResult {
         root: Some(
             Root {
@@ -100,7 +102,7 @@ impl<'a> Parser<'a> {
     }
 
     #[inline]
-    fn lex(&mut self) -> Token<'a> {
+    fn lex(&mut self) -> &'a Token<'a> {
         let token = self.lexer.lex();
         if !self.lexer.errors.is_empty() {
             self.errors.append(&mut self.lexer.errors);
@@ -115,7 +117,7 @@ impl<'a> Parser<'a> {
 
     /// Consume the current token.
     #[inline]
-    pub fn bump(&mut self) -> Token<'a> {
+    pub fn bump(&mut self) -> &'a Token<'a> {
         let next = match self.ahead.pop_front() {
             Some(token) => token,
             None => self.lex(),
@@ -134,7 +136,7 @@ impl<'a> Parser<'a> {
     }
 
     #[inline]
-    pub fn expect(&mut self, id: TokenId) -> R<Token<'a>> {
+    pub fn expect(&mut self, id: TokenId) -> R<&'a Token<'a>> {
         if self.tok.id == id {
             Ok(self.bump())
         } else {
@@ -143,7 +145,7 @@ impl<'a> Parser<'a> {
     }
 
     #[inline]
-    pub fn eat(&mut self, id: TokenId) -> Option<Token<'a>> {
+    pub fn eat(&mut self, id: TokenId) -> Option<&'a Token<'a>> {
         if self.tok.id == id {
             Some(self.bump())
         } else {
@@ -198,7 +200,7 @@ impl<'a> Parser<'a> {
                 let consts = self.const_list()?;
                 let semi = self.expect(SEMI)?;
                 Ok(StmtConstList {
-                    position: toks(&k, &semi),
+                    position: toks(k, semi),
                     const_tkn: Some(k),
                     consts: consts.items,
                     separator_tkns: consts.seps,
@@ -230,7 +232,7 @@ impl<'a> Parser<'a> {
                 let c = self.expect(RPAREN)?;
                 let s = self.expect(SEMI)?;
                 Ok(StmtHaltCompiler {
-                    position: toks(&h, &s),
+                    position: toks(h, s),
                     halt_compiler_tkn: Some(h),
                     open_parenthesis_tkn: Some(o),
                     close_parenthesis_tkn: Some(c),
@@ -252,7 +254,7 @@ impl<'a> Parser<'a> {
                 let stmts = self.inner_statement_list()?;
                 let c = self.expect(RBRACE)?;
                 Ok(StmtStmtList {
-                    position: toks(&o, &c),
+                    position: toks(o, c),
                     open_curly_bracket_tkn: Some(o),
                     stmts,
                     close_curly_bracket_tkn: Some(c),
@@ -271,7 +273,7 @@ impl<'a> Parser<'a> {
                 let c = self.expect(RPAREN)?;
                 let semi = self.expect(SEMI)?;
                 Ok(StmtDo {
-                    position: toks(&d, &semi),
+                    position: toks(d, semi),
                     do_tkn: Some(d),
                     stmt: Some(stmt),
                     while_tkn: Some(w),
@@ -290,7 +292,7 @@ impl<'a> Parser<'a> {
                 let expr = self.optional_expr()?;
                 let semi = self.expect(SEMI)?;
                 Ok(StmtBreak {
-                    position: toks(&k, &semi),
+                    position: toks(k, semi),
                     break_tkn: Some(k),
                     expr,
                     semi_colon_tkn: Some(semi),
@@ -303,7 +305,7 @@ impl<'a> Parser<'a> {
                 let expr = self.optional_expr()?;
                 let semi = self.expect(SEMI)?;
                 Ok(StmtContinue {
-                    position: toks(&k, &semi),
+                    position: toks(k, semi),
                     continue_tkn: Some(k),
                     expr,
                     semi_colon_tkn: Some(semi),
@@ -316,7 +318,7 @@ impl<'a> Parser<'a> {
                 let expr = self.optional_expr()?;
                 let semi = self.expect(SEMI)?;
                 Ok(StmtReturn {
-                    position: toks(&k, &semi),
+                    position: toks(k, semi),
                     return_tkn: Some(k),
                     expr,
                     semi_colon_tkn: Some(semi),
@@ -334,7 +336,7 @@ impl<'a> Parser<'a> {
                 }
                 let semi = self.expect(SEMI)?;
                 Ok(StmtGlobal {
-                    position: toks(&k, &semi),
+                    position: toks(k, semi),
                     global_tkn: Some(k),
                     vars: Some(vars),
                     separator_tkns: seps,
@@ -353,7 +355,7 @@ impl<'a> Parser<'a> {
                 }
                 let semi = self.expect(SEMI)?;
                 Ok(StmtStatic {
-                    position: toks(&k, &semi),
+                    position: toks(k, semi),
                     static_tkn: Some(k),
                     vars: Some(vars),
                     separator_tkns: seps,
@@ -372,7 +374,7 @@ impl<'a> Parser<'a> {
                 }
                 let semi = self.expect(SEMI)?;
                 Ok(StmtEcho {
-                    position: toks(&k, &semi),
+                    position: toks(k, semi),
                     echo_tkn: Some(k),
                     exprs: Some(exprs),
                     separator_tkns: seps,
@@ -397,7 +399,7 @@ impl<'a> Parser<'a> {
                 let c = self.expect(RPAREN)?;
                 let semi = self.expect(SEMI)?;
                 Ok(StmtUnset {
-                    position: toks(&k, &semi),
+                    position: toks(k, semi),
                     unset_tkn: Some(k),
                     open_parenthesis_tkn: Some(o),
                     vars: Some(vars),
@@ -417,7 +419,7 @@ impl<'a> Parser<'a> {
                 let expr = self.expr()?;
                 let semi = self.expect(SEMI)?;
                 Ok(StmtThrow {
-                    position: toks(&k, &semi),
+                    position: toks(k, semi),
                     throw_tkn: Some(k),
                     expr: Some(expr),
                     semi_colon_tkn: Some(semi),
@@ -430,7 +432,7 @@ impl<'a> Parser<'a> {
                 let label = self.expect(TokenId::T_STRING)?;
                 let semi = self.expect(SEMI)?;
                 Ok(StmtGoto {
-                    position: toks(&k, &semi),
+                    position: toks(k, semi),
                     goto_tkn: Some(k),
                     label: Some(ident(self.arena, label)),
                     semi_colon_tkn: Some(semi),
@@ -442,7 +444,7 @@ impl<'a> Parser<'a> {
                 let label = self.bump();
                 let colon = self.bump();
                 Ok(StmtLabel {
-                    position: toks(&label, &colon),
+                    position: toks(label, colon),
                     name: Some(ident(self.arena, label)),
                     colon_tkn: Some(colon),
                     ..Default::default()
@@ -453,7 +455,7 @@ impl<'a> Parser<'a> {
                 let expr = self.expr()?;
                 let semi = self.expect(SEMI)?;
                 Ok(StmtExpression {
-                    position: node_tok(expr.position(), &semi),
+                    position: node_tok(expr.position(), semi),
                     expr: Some(expr),
                     semi_colon_tkn: Some(semi),
                     ..Default::default()
@@ -469,7 +471,7 @@ impl<'a> Parser<'a> {
             let eq = self.bump();
             let expr = self.expr()?;
             Ok(StmtStaticVar {
-                position: tok_node(&v, expr.position()),
+                position: tok_node(v, expr.position()),
                 var: Some(var(self.arena, v)),
                 equal_tkn: Some(eq),
                 expr: Some(expr),
@@ -478,7 +480,7 @@ impl<'a> Parser<'a> {
             .node(self.arena))
         } else {
             Ok(StmtStaticVar {
-                position: tok(&v),
+                position: tok(v),
                 var: Some(var(self.arena, v)),
                 ..Default::default()
             }
@@ -492,7 +494,12 @@ impl<'a> Parser<'a> {
     fn alt_body(
         &mut self,
         end: TokenId,
-    ) -> R<(Token<'a>, Option<Vec<'a, Node<'a>>>, Token<'a>, Token<'a>)> {
+    ) -> R<(
+        &'a Token<'a>,
+        Option<Vec<'a, Node<'a>>>,
+        &'a Token<'a>,
+        &'a Token<'a>,
+    )> {
         let colon = self.bump();
         let stmts = self.inner_statement_list()?;
         let end = self.expect(end)?;
@@ -509,7 +516,7 @@ impl<'a> Parser<'a> {
             let colon = self.bump();
             let stmts = self.inner_statement_list()?;
             let mut stmt = StmtIf {
-                position: tok_list(&k, &stmts),
+                position: tok_list(k, &stmts),
                 if_tkn: Some(k),
                 open_parenthesis_tkn: Some(o),
                 cond: Some(cond),
@@ -529,7 +536,7 @@ impl<'a> Parser<'a> {
                     self.arena,
                     &mut stmt.else_if,
                     StmtElseIf {
-                        position: tok_list(&k, &stmts),
+                        position: tok_list(k, &stmts),
                         else_if_tkn: Some(k),
                         open_parenthesis_tkn: Some(o),
                         cond: Some(cond),
@@ -547,7 +554,7 @@ impl<'a> Parser<'a> {
                 let stmts = self.inner_statement_list()?;
                 stmt.r#else = Some(
                     StmtElse {
-                        position: tok_list(&k, &stmts),
+                        position: tok_list(k, &stmts),
                         else_tkn: Some(k),
                         colon_tkn: Some(colon),
                         stmt: Some(stmt_list(self.arena, stmts)),
@@ -558,14 +565,14 @@ impl<'a> Parser<'a> {
             }
             let end = self.expect(TokenId::T_ENDIF)?;
             let semi = self.expect(SEMI)?;
-            stmt.position = node_tok(stmt.position, &semi);
+            stmt.position = node_tok(stmt.position, semi);
             stmt.end_if_tkn = Some(end);
             stmt.semi_colon_tkn = Some(semi);
             return Ok(stmt.node(self.arena));
         }
         let body = self.statement()?;
         let mut stmt = StmtIf {
-            position: tok_node(&k, body.position()),
+            position: tok_node(k, body.position()),
             if_tkn: Some(k),
             open_parenthesis_tkn: Some(o),
             cond: Some(cond),
@@ -584,7 +591,7 @@ impl<'a> Parser<'a> {
                 self.arena,
                 &mut stmt.else_if,
                 StmtElseIf {
-                    position: tok_node(&k, end),
+                    position: tok_node(k, end),
                     else_if_tkn: Some(k),
                     open_parenthesis_tkn: Some(o),
                     cond: Some(cond),
@@ -602,7 +609,7 @@ impl<'a> Parser<'a> {
             let end = body.position();
             stmt.r#else = Some(
                 StmtElse {
-                    position: tok_node(&k, end),
+                    position: tok_node(k, end),
                     else_tkn: Some(k),
                     stmt: Some(body),
                     ..Default::default()
@@ -629,7 +636,7 @@ impl<'a> Parser<'a> {
         let k = stmt.while_tkn.as_ref().unwrap();
         if self.id() == COLON {
             let (colon, stmts, end, semi) = self.alt_body(TokenId::T_ENDWHILE)?;
-            stmt.position = toks(k, &semi);
+            stmt.position = toks(k, semi);
             stmt.colon_tkn = Some(colon);
             stmt.stmt = Some(stmt_list(self.arena, stmts));
             stmt.end_while_tkn = Some(end);
@@ -681,14 +688,14 @@ impl<'a> Parser<'a> {
         };
         if self.id() == COLON {
             let (colon, stmts, end, semi) = self.alt_body(TokenId::T_ENDFOR)?;
-            stmt.position = toks(&k, &semi);
+            stmt.position = toks(k, semi);
             stmt.colon_tkn = Some(colon);
             stmt.stmt = Some(stmt_list(self.arena, stmts));
             stmt.end_for_tkn = Some(end);
             stmt.semi_colon_tkn = Some(semi);
         } else {
             let body = self.statement()?;
-            stmt.position = tok_node(&k, body.position());
+            stmt.position = tok_node(k, body.position());
             stmt.stmt = Some(body);
         }
         stmt.for_tkn = Some(k);
@@ -712,7 +719,7 @@ impl<'a> Parser<'a> {
                 stmt.case_separator_tkn = self.eat(SEMI);
                 stmt.cases = self.case_list()?;
                 let close = self.expect(RBRACE)?;
-                stmt.position = toks(&k, &close);
+                stmt.position = toks(k, close);
                 stmt.open_curly_bracket_tkn = Some(open);
                 stmt.close_curly_bracket_tkn = Some(close);
             }
@@ -722,7 +729,7 @@ impl<'a> Parser<'a> {
                 stmt.cases = self.case_list()?;
                 let end = self.expect(TokenId::T_ENDSWITCH)?;
                 let semi = self.expect(SEMI)?;
-                stmt.position = toks(&k, &semi);
+                stmt.position = toks(k, semi);
                 stmt.colon_tkn = Some(colon);
                 stmt.end_switch_tkn = Some(end);
                 stmt.semi_colon_tkn = Some(semi);
@@ -746,7 +753,7 @@ impl<'a> Parser<'a> {
                         self.arena,
                         &mut cases,
                         StmtCase {
-                            position: tok_list(&k, &stmts),
+                            position: tok_list(k, &stmts),
                             case_tkn: Some(k),
                             cond: Some(cond),
                             case_separator_tkn: Some(sep),
@@ -764,7 +771,7 @@ impl<'a> Parser<'a> {
                         self.arena,
                         &mut cases,
                         StmtDefault {
-                            position: tok_list(&k, &stmts),
+                            position: tok_list(k, &stmts),
                             default_tkn: Some(k),
                             case_separator_tkn: Some(sep),
                             stmts,
@@ -779,7 +786,7 @@ impl<'a> Parser<'a> {
     }
 
     #[inline]
-    fn case_separator(&mut self) -> R<Token<'a>> {
+    fn case_separator(&mut self) -> R<&'a Token<'a>> {
         match self.id() {
             COLON | SEMI => Ok(self.bump()),
             _ => Err(Fail),
@@ -814,14 +821,14 @@ impl<'a> Parser<'a> {
         stmt.close_parenthesis_tkn = Some(self.expect(RPAREN)?);
         if self.id() == COLON {
             let (colon, stmts, end, semi) = self.alt_body(TokenId::T_ENDFOREACH)?;
-            stmt.position = toks(&k, &semi);
+            stmt.position = toks(k, semi);
             stmt.colon_tkn = Some(colon);
             stmt.stmt = Some(stmt_list(self.arena, stmts));
             stmt.end_foreach_tkn = Some(end);
             stmt.semi_colon_tkn = Some(semi);
         } else {
             let body = self.statement()?;
-            stmt.position = tok_node(&k, body.position());
+            stmt.position = tok_node(k, body.position());
             stmt.stmt = Some(body);
         }
         stmt.foreach_tkn = Some(k);
@@ -829,7 +836,7 @@ impl<'a> Parser<'a> {
     }
 
     /// `foreach_variable`: `(ampersand, target, is a plain variable)`.
-    fn foreach_variable(&mut self) -> R<(Option<Token<'a>>, Node<'a>, bool)> {
+    fn foreach_variable(&mut self) -> R<(Option<&'a Token<'a>>, Node<'a>, bool)> {
         match self.id() {
             AMP => {
                 let amp = self.bump();
@@ -874,14 +881,14 @@ impl<'a> Parser<'a> {
         };
         if self.id() == COLON {
             let (colon, stmts, end, semi) = self.alt_body(TokenId::T_ENDDECLARE)?;
-            stmt.position = toks(&k, &semi);
+            stmt.position = toks(k, semi);
             stmt.colon_tkn = Some(colon);
             stmt.stmt = Some(stmt_list(self.arena, stmts));
             stmt.end_declare_tkn = Some(end);
             stmt.semi_colon_tkn = Some(semi);
         } else {
             let body = self.statement()?;
-            stmt.position = tok_node(&k, body.position());
+            stmt.position = tok_node(k, body.position());
             stmt.stmt = Some(body);
         }
         stmt.declare_tkn = Some(k);
@@ -910,7 +917,7 @@ impl<'a> Parser<'a> {
             let ccb = self.expect(RBRACE)?;
             catches.push(
                 StmtCatch {
-                    position: toks(&ck, &ccb),
+                    position: toks(ck, ccb),
                     catch_tkn: Some(ck),
                     open_parenthesis_tkn: Some(co),
                     types: Some(types),
@@ -933,7 +940,7 @@ impl<'a> Parser<'a> {
             let fc = self.expect(RBRACE)?;
             Some(
                 StmtFinally {
-                    position: toks(&fk, &fc),
+                    position: toks(fk, fc),
                     finally_tkn: Some(fk),
                     open_curly_bracket_tkn: Some(fo),
                     stmts: body,
@@ -946,9 +953,9 @@ impl<'a> Parser<'a> {
             None
         };
         let position = if finally.is_some() {
-            tok_node(&k, np(&finally))
+            tok_node(k, np(&finally))
         } else {
-            tok_list(&k, &catches)
+            tok_list(k, &catches)
         };
         Ok(StmtTry {
             position,
@@ -984,7 +991,7 @@ impl<'a> Parser<'a> {
         let eq = self.expect(EQ)?;
         let expr = self.expr()?;
         Ok(StmtConstant {
-            position: tok_node(&name, expr.position()),
+            position: tok_node(name, expr.position()),
             name: Some(ident(self.arena, name)),
             equal_tkn: Some(eq),
             expr: Some(expr),
@@ -1002,7 +1009,7 @@ impl<'a> Parser<'a> {
             let stmts = self.top_statement_list(true)?;
             let c = self.expect(RBRACE)?;
             return Ok(StmtNamespace {
-                position: toks(&k, &c),
+                position: toks(k, c),
                 ns_tkn: Some(k),
                 open_curly_bracket_tkn: Some(o),
                 stmts,
@@ -1019,14 +1026,14 @@ impl<'a> Parser<'a> {
         match self.id() {
             SEMI => {
                 let semi = self.bump();
-                stmt.position = toks(&k, &semi);
+                stmt.position = toks(k, semi);
                 stmt.semi_colon_tkn = Some(semi);
             }
             LBRACE => {
                 let o = self.bump();
                 stmt.stmts = self.top_statement_list(true)?;
                 let c = self.expect(RBRACE)?;
-                stmt.position = toks(&k, &c);
+                stmt.position = toks(k, c);
                 stmt.open_curly_bracket_tkn = Some(o);
                 stmt.close_curly_bracket_tkn = Some(c);
             }
@@ -1065,7 +1072,7 @@ impl<'a> Parser<'a> {
             let close = self.expect(RBRACE)?;
             let semi = self.expect(SEMI)?;
             return Ok(StmtGroupUseList {
-                position: toks(&u, &semi),
+                position: toks(u, semi),
                 use_tkn: Some(u),
                 r#type: ty,
                 leading_ns_separator_tkn: lead,
@@ -1099,7 +1106,7 @@ impl<'a> Parser<'a> {
         }
         let semi = self.expect(SEMI)?;
         Ok(StmtUseList {
-            position: toks(&u, &semi),
+            position: toks(u, semi),
             use_tkn: Some(u),
             r#type: ty,
             uses: uses.items,
@@ -1131,7 +1138,7 @@ impl<'a> Parser<'a> {
             let as_tkn = self.bump();
             let alias = self.expect(TokenId::T_STRING)?;
             return Ok(StmtUse {
-                position: list_tok(&parts.items, &alias),
+                position: list_tok(&parts.items, alias),
                 r#use: Some(name(self.arena, parts)),
                 as_tkn: Some(as_tkn),
                 alias: Some(ident(self.arena, alias)),
@@ -1173,7 +1180,7 @@ impl<'a> Parser<'a> {
                 let sep = self.expect(TokenId::T_NS_SEPARATOR)?;
                 let parts = self.namespace_name(false)?;
                 Ok(NameRelative {
-                    position: tok_list(&ns, &parts.items),
+                    position: tok_list(ns, &parts.items),
                     ns_tkn: Some(ns),
                     ns_separator_tkn: Some(sep),
                     parts: parts.items,
@@ -1186,7 +1193,7 @@ impl<'a> Parser<'a> {
                 let sep = self.bump();
                 let parts = self.namespace_name(false)?;
                 Ok(NameFullyQualified {
-                    position: tok_list(&sep, &parts.items),
+                    position: tok_list(sep, &parts.items),
                     ns_separator_tkn: Some(sep),
                     parts: parts.items,
                     separator_tkns: parts.seps,
@@ -1211,7 +1218,7 @@ impl<'a> Parser<'a> {
 
     /// `identifier`: `T_STRING` or a semi-reserved keyword.
     #[inline]
-    pub fn identifier(&mut self) -> R<Token<'a>> {
+    pub fn identifier(&mut self) -> R<&'a Token<'a>> {
         if self.id() == TokenId::T_STRING || is_semi_reserved(self.id()) {
             Ok(self.bump())
         } else {
@@ -1221,10 +1228,10 @@ impl<'a> Parser<'a> {
 }
 
 /// `use_declaration: T_NS_SEPARATOR unprefixed_use_declaration`.
-fn with_ns_separator<'a>(sep: Token<'a>, decl: Node<'a>) -> Node<'a> {
+fn with_ns_separator<'a>(sep: &'a Token<'a>, decl: Node<'a>) -> Node<'a> {
     match decl {
         Node::StmtUse(decl) => {
-            decl.position = tok_node(&sep, decl.position);
+            decl.position = tok_node(sep, decl.position);
             decl.ns_separator_tkn = Some(sep);
             Node::StmtUse(decl)
         }

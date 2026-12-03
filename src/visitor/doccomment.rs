@@ -24,20 +24,16 @@ fn leading_tokens<'n, 'a>(node: &'n Node<'a>) -> Vec<&'n Token<'a>> {
         Node::StmtClass(n) => collect_leading(
             n.attr_groups.as_deref(),
             n.modifiers.as_deref(),
-            n.class_tkn.as_ref(),
+            n.class_tkn,
         ),
-        Node::StmtInterface(n) => {
-            collect_leading(n.attr_groups.as_deref(), None, n.interface_tkn.as_ref())
-        }
-        Node::StmtTrait(n) => collect_leading(n.attr_groups.as_deref(), None, n.trait_tkn.as_ref()),
-        Node::StmtEnum(n) => collect_leading(n.attr_groups.as_deref(), None, n.enum_tkn.as_ref()),
-        Node::StmtFunction(n) => {
-            collect_leading(n.attr_groups.as_deref(), None, n.function_tkn.as_ref())
-        }
+        Node::StmtInterface(n) => collect_leading(n.attr_groups.as_deref(), None, n.interface_tkn),
+        Node::StmtTrait(n) => collect_leading(n.attr_groups.as_deref(), None, n.trait_tkn),
+        Node::StmtEnum(n) => collect_leading(n.attr_groups.as_deref(), None, n.enum_tkn),
+        Node::StmtFunction(n) => collect_leading(n.attr_groups.as_deref(), None, n.function_tkn),
         Node::StmtClassMethod(n) => collect_leading(
             n.attr_groups.as_deref(),
             n.modifiers.as_deref(),
-            n.function_tkn.as_ref(),
+            n.function_tkn,
         ),
         Node::StmtPropertyList(n) => {
             collect_leading(n.attr_groups.as_deref(), n.modifiers.as_deref(), None)
@@ -45,7 +41,7 @@ fn leading_tokens<'n, 'a>(node: &'n Node<'a>) -> Vec<&'n Token<'a>> {
         Node::StmtClassConstList(n) => collect_leading(
             n.attr_groups.as_deref(),
             n.modifiers.as_deref(),
-            n.const_tkn.as_ref(),
+            n.const_tkn,
         ),
         _ => Vec::new(),
     }
@@ -59,12 +55,12 @@ fn collect_leading<'n, 'a>(
     let mut tokens = Vec::new();
     for group in attr_groups.into_iter().flatten() {
         if let Node::AttributeGroup(group) = group {
-            tokens.extend(group.open_attribute_tkn.as_ref());
+            tokens.extend(group.open_attribute_tkn);
         }
     }
     for modifier in modifiers.into_iter().flatten() {
         if let Node::Identifier(identifier) = modifier {
-            tokens.extend(identifier.identifier_tkn.as_ref());
+            tokens.extend(identifier.identifier_tkn);
         }
     }
     tokens.extend(keyword);

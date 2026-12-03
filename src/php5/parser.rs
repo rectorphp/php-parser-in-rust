@@ -54,7 +54,7 @@ pub(super) type PResult<T> = Result<T, SyntaxError>;
 #[derive(Default)]
 pub(super) struct SepList<'a> {
     pub items: Option<Vec<'a, Node<'a>>>,
-    pub seps: Option<Vec<'a, Token<'a>>>,
+    pub seps: Option<Vec<'a, &'a Token<'a>>>,
 }
 
 impl<'a> SepList<'a> {
@@ -65,7 +65,7 @@ impl<'a> SepList<'a> {
         }
     }
 
-    pub fn push(&mut self, arena: &'a Arena, sep: Token<'a>, node: Node<'a>) {
+    pub fn push(&mut self, arena: &'a Arena, sep: &'a Token<'a>, node: Node<'a>) {
         self.seps
             .get_or_insert_with(|| Vec::new_in(arena))
             .push(sep);
@@ -79,10 +79,10 @@ impl<'a> SepList<'a> {
 #[derive(Default)]
 pub(super) struct ArgList<'a> {
     pub position: Option<Position>,
-    pub open: Option<Token<'a>>,
+    pub open: Option<&'a Token<'a>>,
     pub args: Option<Vec<'a, Node<'a>>>,
-    pub seps: Option<Vec<'a, Token<'a>>>,
-    pub close: Option<Token<'a>>,
+    pub seps: Option<Vec<'a, &'a Token<'a>>>,
+    pub close: Option<&'a Token<'a>>,
 }
 
 /// Span from the start of `start` to the end of `end`, `-1` where absent.
@@ -109,7 +109,7 @@ pub(super) fn last_pos(list: Option<&Vec<'_, Node<'_>>>) -> Option<Position> {
 }
 
 /// Identifier node holding `token`.
-pub(super) fn ident<'a>(arena: &'a Arena, token: Token<'a>) -> Node<'a> {
+pub(super) fn ident<'a>(arena: &'a Arena, token: &'a Token<'a>) -> Node<'a> {
     Identifier {
         position: span(token.position, token.position),
         value: token.value,
@@ -150,7 +150,7 @@ pub(super) struct Parser<'a> {
     pub arena: &'a Arena,
     lexer: Lexer<'a>,
     /// Current lookahead token.
-    pub tok: Token<'a>,
+    pub tok: &'a Token<'a>,
     /// Id of the current token as the grammar sees it: [`SENTINEL`] at a
     /// token where the Go parser detects an error.
     pub cur: TokenId,
@@ -213,7 +213,7 @@ impl<'a> Parser<'a> {
 
     /// Consume the current token.
     #[inline]
-    pub fn bump(&mut self) -> Token<'a> {
+    pub fn bump(&mut self) -> &'a Token<'a> {
         let next = self.lexer.lex();
         let token = std::mem::replace(&mut self.tok, next);
         self.idx += 1;
@@ -226,7 +226,7 @@ impl<'a> Parser<'a> {
 
     /// Consume the current token if it is `id`.
     #[inline]
-    pub fn eat(&mut self, id: TokenId) -> Option<Token<'a>> {
+    pub fn eat(&mut self, id: TokenId) -> Option<&'a Token<'a>> {
         if self.cur == id {
             Some(self.bump())
         } else {
@@ -235,7 +235,7 @@ impl<'a> Parser<'a> {
     }
 
     #[inline]
-    pub fn expect(&mut self, id: TokenId) -> PResult<Token<'a>> {
+    pub fn expect(&mut self, id: TokenId) -> PResult<&'a Token<'a>> {
         if self.cur == id {
             Ok(self.bump())
         } else {

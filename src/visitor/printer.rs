@@ -27,7 +27,7 @@ pub struct Printer<W: Write> {
 }
 
 type Nodes<'a> = Option<crate::ast::Vec<'a, Node<'a>>>;
-type Tokens<'a> = Option<crate::ast::Vec<'a, Token<'a>>>;
+type Tokens<'a> = Option<crate::ast::Vec<'a, &'a Token<'a>>>;
 
 fn is_valid_var_name(c: u8) -> bool {
     c.is_ascii_alphanumeric() || c == b'_' || c >= 0x80
@@ -45,11 +45,11 @@ fn if_not_list(nodes: &Nodes<'_>, value: &'static [u8]) -> Option<&'static [u8]>
     if nodes.is_some() { None } else { Some(value) }
 }
 
-fn if_tok(token: &Option<Token<'_>>, value: &'static [u8]) -> Option<&'static [u8]> {
+fn if_tok(token: &Option<&Token<'_>>, value: &'static [u8]) -> Option<&'static [u8]> {
     token.as_ref().map(|_| value)
 }
 
-fn if_not_tok(token: &Option<Token<'_>>, value: Option<&'static [u8]>) -> Option<&'static [u8]> {
+fn if_not_tok(token: &Option<&Token<'_>>, value: Option<&'static [u8]>) -> Option<&'static [u8]> {
     if token.is_some() { None } else { value }
 }
 
@@ -159,7 +159,7 @@ impl<W: Write> Printer<W> {
     }
 
     /// Token, or `default` when it is missing.
-    fn to(&mut self, token: &Option<Token<'_>>, default: Option<&[u8]>) {
+    fn to(&mut self, token: &Option<&Token<'_>>, default: Option<&[u8]>) {
         match token {
             Some(token) => self.print_token(token),
             None => {
@@ -170,17 +170,17 @@ impl<W: Write> Printer<W> {
         }
     }
 
-    fn t(&mut self, token: &Option<Token<'_>>, default: &[u8]) {
+    fn t(&mut self, token: &Option<&Token<'_>>, default: &[u8]) {
         self.to(token, Some(default));
     }
 
-    fn t0(&mut self, token: &Option<Token<'_>>) {
+    fn t0(&mut self, token: &Option<&Token<'_>>) {
         self.to(token, None);
     }
 
     /// Statement of an alternative-syntax block: a statement list prints
     /// without default braces when the colon token is set.
-    fn alt_stmt(&mut self, stmt: &Option<Node<'_>>, colon: &Option<Token<'_>>) {
+    fn alt_stmt(&mut self, stmt: &Option<Node<'_>>, colon: &Option<&Token<'_>>) {
         if colon.is_some()
             && let Some(Node::StmtStmtList(list)) = stmt
         {
@@ -192,7 +192,7 @@ impl<W: Write> Printer<W> {
         self.node(stmt);
     }
 
-    fn prefix(&mut self, token: &Option<Token<'_>>, default: &[u8], expr: &Option<Node<'_>>) {
+    fn prefix(&mut self, token: &Option<&Token<'_>>, default: &[u8], expr: &Option<Node<'_>>) {
         self.t(token, default);
         self.node(expr);
     }
@@ -200,7 +200,7 @@ impl<W: Write> Printer<W> {
     fn infix(
         &mut self,
         left: &Option<Node<'_>>,
-        token: &Option<Token<'_>>,
+        token: &Option<&Token<'_>>,
         default: &[u8],
         right: &Option<Node<'_>>,
     ) {

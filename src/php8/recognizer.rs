@@ -23,13 +23,13 @@ pub(super) struct Outcome {
 /// Port of the Go `Parser.Lex` wrapper around the lexer.
 struct Input<'a> {
     lexer: Lexer<'a>,
-    peeked: Option<Token<'a>>,
+    peeked: Option<&'a Token<'a>>,
     current: Option<Position>,
     errors: Vec<Error>,
 }
 
 impl<'a> Input<'a> {
-    fn lex_raw(&mut self) -> Token<'a> {
+    fn lex_raw(&mut self) -> &'a Token<'a> {
         let tok = self.lexer.lex();
         self.errors.append(&mut self.lexer.errors);
         tok

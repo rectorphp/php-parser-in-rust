@@ -270,7 +270,7 @@ impl<'a> Parser<'a> {
                 let k = self.bump();
                 if !self.starts_expr() {
                     return Ok(ExprYield {
-                        position: tok(&k),
+                        position: tok(k),
                         yield_tkn: Some(k),
                         ..Default::default()
                     }
@@ -281,7 +281,7 @@ impl<'a> Parser<'a> {
                     let arrow = self.bump();
                     let val = self.expr_bp(ARROW)?;
                     return Ok(ExprYield {
-                        position: tok_node(&k, val.position()),
+                        position: tok_node(k, val.position()),
                         yield_tkn: Some(k),
                         key: Some(v),
                         double_arrow_tkn: Some(arrow),
@@ -291,7 +291,7 @@ impl<'a> Parser<'a> {
                     .node(self.arena));
                 }
                 Ok(ExprYield {
-                    position: tok_node(&k, v.position()),
+                    position: tok_node(k, v.position()),
                     yield_tkn: Some(k),
                     val: Some(v),
                     ..Default::default()
@@ -387,7 +387,7 @@ impl<'a> Parser<'a> {
                     let expr = self.expr()?;
                     let c = self.expect(RBRACE)?;
                     return Ok(ExprVariable {
-                        position: toks(&d, &c),
+                        position: toks(d, c),
                         dollar_tkn: Some(d),
                         open_curly_bracket_tkn: Some(o),
                         name: Some(expr),
@@ -398,7 +398,7 @@ impl<'a> Parser<'a> {
                 }
                 let v = self.simple_variable()?;
                 Ok(ExprVariable {
-                    position: tok_node(&d, v.position()),
+                    position: tok_node(d, v.position()),
                     dollar_tkn: Some(d),
                     name: Some(v),
                     ..Default::default()
@@ -441,11 +441,11 @@ impl<'a> Parser<'a> {
                     let mut f = self.inline_function()?;
                     match &mut f {
                         Node::ExprClosure(c) => {
-                            c.position = tok_node(&k, c.position);
+                            c.position = tok_node(k, c.position);
                             c.static_tkn = Some(k);
                         }
                         Node::ExprArrowFunction(c) => {
-                            c.position = tok_node(&k, c.position);
+                            c.position = tok_node(k, c.position);
                             c.static_tkn = Some(k);
                         }
                         _ => {}
@@ -588,7 +588,7 @@ impl<'a> Parser<'a> {
         let expr = self.expr()?;
         let c = self.expect(RBRACE)?;
         Ok(Brackets {
-            pos: toks(&o, &c),
+            pos: toks(o, c),
             open: o,
             child: Some(expr),
             close: c,
@@ -662,7 +662,7 @@ impl<'a> Parser<'a> {
             }
         }
         let c = self.expect(RPAREN)?;
-        args.pos = toks(&o, &c);
+        args.pos = toks(o, c);
         args.open = Some(o);
         args.close = Some(c);
         Ok(args)
@@ -674,7 +674,7 @@ impl<'a> Parser<'a> {
                 let dots = self.bump();
                 let expr = self.expr()?;
                 Ok(Argument {
-                    position: tok_node(&dots, expr.position()),
+                    position: tok_node(dots, expr.position()),
                     variadic_tkn: Some(dots),
                     expr: Some(expr),
                     ..Default::default()
@@ -685,7 +685,7 @@ impl<'a> Parser<'a> {
                 let amp = self.bump();
                 let v = self.variable()?;
                 Ok(Argument {
-                    position: tok_node(&amp, v.position()),
+                    position: tok_node(amp, v.position()),
                     ampersand_tkn: Some(amp),
                     expr: Some(v),
                     ..Default::default()
@@ -722,7 +722,7 @@ impl<'a> Parser<'a> {
                 let amp = self.bump();
                 let v = self.variable()?;
                 Ok(ExprArrayItem {
-                    position: tok_node(&amp, v.position()),
+                    position: tok_node(amp, v.position()),
                     ampersand_tkn: Some(amp),
                     val: Some(v),
                     ..Default::default()
@@ -733,7 +733,7 @@ impl<'a> Parser<'a> {
                 let dots = self.bump();
                 let v = self.expr()?;
                 Ok(ExprArrayItem {
-                    position: tok_node(&dots, v.position()),
+                    position: tok_node(dots, v.position()),
                     ellipsis_tkn: Some(dots),
                     val: Some(v),
                     ..Default::default()
@@ -746,7 +746,7 @@ impl<'a> Parser<'a> {
                     return self.pair_value(list);
                 };
                 Ok(ExprArrayItem {
-                    position: toks(list_tkn(&list), &end),
+                    position: toks(list_tkn(&list), end),
                     val: Some(list),
                     ..Default::default()
                 }
@@ -761,7 +761,7 @@ impl<'a> Parser<'a> {
 
     /// `list(...)` inside an array pair: the list, and its closing token when
     /// it stands alone; an assignment otherwise.
-    fn pair_list(&mut self) -> R<(Node<'a>, Option<Token<'a>>)> {
+    fn pair_list(&mut self) -> R<(Node<'a>, Option<&'a Token<'a>>)> {
         let k = self.bump();
         let o = self.expect(LPAREN)?;
         let pairs = self.array_pair_list()?;
@@ -861,7 +861,7 @@ impl<'a> Parser<'a> {
                 let parts = self.encaps_list()?;
                 let c = self.expect(DQUOTE)?;
                 Ok(ScalarEncapsed {
-                    position: toks(&o, &c),
+                    position: toks(o, c),
                     open_quote_tkn: Some(o),
                     parts: Some(parts),
                     close_quote_tkn: Some(c),
@@ -880,7 +880,7 @@ impl<'a> Parser<'a> {
                 };
                 let c = self.expect(BACKTICK)?;
                 Ok(ExprShellExec {
-                    position: toks(&o, &c),
+                    position: toks(o, c),
                     open_backtick_tkn: Some(o),
                     parts,
                     close_backtick_tkn: Some(c),
@@ -915,7 +915,7 @@ impl<'a> Parser<'a> {
                 }
                 let c = self.expect(RPAREN)?;
                 Ok(ExprIsset {
-                    position: toks(&k, &c),
+                    position: toks(k, c),
                     isset_tkn: Some(k),
                     open_parenthesis_tkn: Some(o),
                     vars: vars.items,
@@ -931,7 +931,7 @@ impl<'a> Parser<'a> {
                 let expr = self.expr()?;
                 let c = self.expect(RPAREN)?;
                 Ok(ExprEmpty {
-                    position: toks(&k, &c),
+                    position: toks(k, c),
                     empty_tkn: Some(k),
                     open_parenthesis_tkn: Some(o),
                     expr: Some(expr),
@@ -946,7 +946,7 @@ impl<'a> Parser<'a> {
                 let expr = self.expr()?;
                 let c = self.expect(RPAREN)?;
                 Ok(ExprEval {
-                    position: toks(&k, &c),
+                    position: toks(k, c),
                     eval_tkn: Some(k),
                     open_parenthesis_tkn: Some(o),
                     expr: Some(expr),
@@ -965,7 +965,7 @@ impl<'a> Parser<'a> {
         if self.id() == TokenId::T_CLASS {
             let class = self.anonymous_class()?;
             return Ok(ExprNew {
-                position: tok_node(&k, class.position()),
+                position: tok_node(k, class.position()),
                 new_tkn: Some(k),
                 class: Some(class),
                 ..Default::default()
@@ -976,7 +976,7 @@ impl<'a> Parser<'a> {
         if self.id() == LPAREN {
             let args = self.argument_list()?;
             return Ok(ExprNew {
-                position: tok_node(&k, args.pos),
+                position: tok_node(k, args.pos),
                 new_tkn: Some(k),
                 class: Some(class),
                 open_parenthesis_tkn: args.open,
@@ -988,7 +988,7 @@ impl<'a> Parser<'a> {
             .node(self.arena));
         }
         Ok(ExprNew {
-            position: tok_node(&k, class.position()),
+            position: tok_node(k, class.position()),
             new_tkn: Some(k),
             class: Some(class),
             ..Default::default()
@@ -1037,7 +1037,7 @@ impl<'a> Parser<'a> {
                         };
                         let c = self.expect(RBRACKET)?;
                         Ok(ExprArrayDimFetch {
-                            position: toks(&v, &c),
+                            position: toks(v, c),
                             var: Some(var(self.arena, v)),
                             open_bracket_tkn: Some(o),
                             dim: Some(dim),
@@ -1050,7 +1050,7 @@ impl<'a> Parser<'a> {
                         let arrow = self.bump();
                         let p = self.expect(TokenId::T_STRING)?;
                         Ok(ExprPropertyFetch {
-                            position: toks(&v, &p),
+                            position: toks(v, p),
                             var: Some(var(self.arena, v)),
                             object_operator_tkn: Some(arrow),
                             prop: Some(ident(self.arena, p)),
@@ -1071,7 +1071,7 @@ impl<'a> Parser<'a> {
                         let cs = self.expect(RBRACKET)?;
                         let c = self.expect(RBRACE)?;
                         return Ok(ScalarEncapsedStringVar {
-                            position: toks(&o, &os),
+                            position: toks(o, os),
                             dollar_open_curly_bracket_tkn: Some(o),
                             name: Some(ident(self.arena, nm)),
                             open_square_bracket_tkn: Some(os),
@@ -1084,7 +1084,7 @@ impl<'a> Parser<'a> {
                     }
                     let c = self.expect(RBRACE)?;
                     return Ok(ScalarEncapsedStringVar {
-                        position: toks(&o, &c),
+                        position: toks(o, c),
                         dollar_open_curly_bracket_tkn: Some(o),
                         name: Some(ident(self.arena, nm)),
                         close_curly_bracket_tkn: Some(c),
@@ -1095,7 +1095,7 @@ impl<'a> Parser<'a> {
                 let expr = self.expr()?;
                 let c = self.expect(RBRACE)?;
                 Ok(ScalarEncapsedStringVar {
-                    position: toks(&o, &c),
+                    position: toks(o, c),
                     dollar_open_curly_bracket_tkn: Some(o),
                     name: Some(expr),
                     close_curly_bracket_tkn: Some(c),
@@ -1108,7 +1108,7 @@ impl<'a> Parser<'a> {
                 let v = self.variable()?;
                 let c = self.expect(RBRACE)?;
                 Ok(ScalarEncapsedStringBrackets {
-                    position: toks(&o, &c),
+                    position: toks(o, c),
                     open_curly_bracket_tkn: Some(o),
                     var: Some(v),
                     close_curly_bracket_tkn: Some(c),
