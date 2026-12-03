@@ -16,7 +16,8 @@ cp "$root/target/release/benchmark" "$bin/rust"
 cargo build --release --quiet --manifest-path "$root/bench/mago/Cargo.toml"
 cp "$root/bench/mago/target/release/bench-mago" "$bin/mago"
 
-if [ ! -d "$bin/php-parser-in-go" ]; then
+if [ ! -f "$bin/php-parser-in-go/go.mod" ]; then
+    rm -rf "$bin/php-parser-in-go"
     git clone --quiet --depth 1 https://github.com/rectorphp/php-parser-in-go "$bin/php-parser-in-go"
 fi
 (cd "$bin/php-parser-in-go" && go build -o "$bin/go" ./benchmark)

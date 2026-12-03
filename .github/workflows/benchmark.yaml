@@ -34,6 +34,8 @@ jobs:
                   find laravel/vendor -depth -type d -name tests -exec rm -rf {} +
 
             - name: Run benchmark (php-parser-in-rust vs php-parser-in-go vs mago-syntax)
+              # bash with pipefail, so a failing benchmark fails the step
+              shell: bash
               run: |
                   {
                     echo "## Corpus benchmark"
