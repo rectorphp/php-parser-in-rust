@@ -1,22 +1,22 @@
 // Generated from the Go AST definitions; do not edit by hand.
 
-use crate::ast::Attributes;
+use crate::ast::{Arena, Attributes, IntoNode, Vec};
 use crate::position::Position;
 use crate::token::{Bytes, Token};
 
 /// Root node
 #[derive(Debug, Default)]
 pub struct Root<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub stmts: Option<Vec<Node<'a>>>,
+    pub stmts: Option<Vec<'a, Node<'a>>>,
     pub end_tkn: Option<Token<'a>>,
 }
 
 /// Nullable node
 #[derive(Debug, Default)]
 pub struct Nullable<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub question_tkn: Option<Token<'a>>,
     pub expr: Option<Node<'a>>,
@@ -26,10 +26,10 @@ pub struct Nullable<'a> {
 /// separated by `|`.
 #[derive(Debug, Default)]
 pub struct Union<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub types: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub types: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
 }
 
 /// Intersection node holds an intersection type such as `Countable&Traversable`,
@@ -37,21 +37,21 @@ pub struct Union<'a> {
 /// in parentheses, e.g. `(A&B)|C`; the parenthesis tokens are then set.
 #[derive(Debug, Default)]
 pub struct Intersection<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub open_parenthesis_tkn: Option<Token<'a>>,
-    pub types: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub types: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub close_parenthesis_tkn: Option<Token<'a>>,
 }
 
 /// Parameter node
 #[derive(Debug, Default)]
 pub struct Parameter<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub attr_groups: Option<Vec<Node<'a>>>,
-    pub modifiers: Option<Vec<Node<'a>>>,
+    pub attr_groups: Option<Vec<'a, Node<'a>>>,
+    pub modifiers: Option<Vec<'a, Node<'a>>>,
     pub r#type: Option<Node<'a>>,
     pub ampersand_tkn: Option<Token<'a>>,
     pub variadic_tkn: Option<Token<'a>>,
@@ -61,7 +61,7 @@ pub struct Parameter<'a> {
     /// OpenCurlyBracketTkn, Hooks and CloseCurlyBracketTkn hold the property
     /// hooks of a constructor-promoted parameter; Hooks is nil when it has none.
     pub open_curly_bracket_tkn: Option<Token<'a>>,
-    pub hooks: Option<Vec<Node<'a>>>,
+    pub hooks: Option<Vec<'a, Node<'a>>>,
     pub close_curly_bracket_tkn: Option<Token<'a>>,
 }
 
@@ -70,15 +70,15 @@ pub struct Parameter<'a> {
 /// a lone SemiColonTkn for an abstract hook.
 #[derive(Debug, Default)]
 pub struct PropertyHook<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub attr_groups: Option<Vec<Node<'a>>>,
-    pub modifiers: Option<Vec<Node<'a>>>,
+    pub attr_groups: Option<Vec<'a, Node<'a>>>,
+    pub modifiers: Option<Vec<'a, Node<'a>>>,
     pub ampersand_tkn: Option<Token<'a>>,
     pub name: Option<Node<'a>>,
     pub open_parenthesis_tkn: Option<Token<'a>>,
-    pub params: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub params: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub close_parenthesis_tkn: Option<Token<'a>>,
     pub double_arrow_tkn: Option<Token<'a>>,
     pub expr: Option<Node<'a>>,
@@ -89,7 +89,7 @@ pub struct PropertyHook<'a> {
 /// Identifier node
 #[derive(Debug, Default)]
 pub struct Identifier<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub identifier_tkn: Option<Token<'a>>,
     pub value: Option<Bytes<'a>>,
@@ -100,7 +100,7 @@ pub struct Identifier<'a> {
 /// (`?`, `name: ?`, or a bare `...`) has no Expr: PlaceholderTkn or VariadicTkn is set.
 #[derive(Debug, Default)]
 pub struct Argument<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub name: Option<Node<'a>>,
     pub colon_tkn: Option<Token<'a>>,
@@ -113,30 +113,30 @@ pub struct Argument<'a> {
 /// Attribute node
 #[derive(Debug, Default)]
 pub struct Attribute<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub name: Option<Node<'a>>,
     pub open_parenthesis_tkn: Option<Token<'a>>,
-    pub args: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub args: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub close_parenthesis_tkn: Option<Token<'a>>,
 }
 
 /// AttributeGroup node
 #[derive(Debug, Default)]
 pub struct AttributeGroup<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub open_attribute_tkn: Option<Token<'a>>,
-    pub attrs: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub attrs: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub close_attribute_tkn: Option<Token<'a>>,
 }
 
 /// StmtBreak node
 #[derive(Debug, Default)]
 pub struct StmtBreak<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub break_tkn: Option<Token<'a>>,
     pub expr: Option<Node<'a>>,
@@ -146,80 +146,80 @@ pub struct StmtBreak<'a> {
 /// StmtCase node
 #[derive(Debug, Default)]
 pub struct StmtCase<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub case_tkn: Option<Token<'a>>,
     pub cond: Option<Node<'a>>,
     pub case_separator_tkn: Option<Token<'a>>,
-    pub stmts: Option<Vec<Node<'a>>>,
+    pub stmts: Option<Vec<'a, Node<'a>>>,
 }
 
 /// StmtCatch node
 #[derive(Debug, Default)]
 pub struct StmtCatch<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub catch_tkn: Option<Token<'a>>,
     pub open_parenthesis_tkn: Option<Token<'a>>,
-    pub types: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub types: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub var: Option<Node<'a>>,
     pub close_parenthesis_tkn: Option<Token<'a>>,
     pub open_curly_bracket_tkn: Option<Token<'a>>,
-    pub stmts: Option<Vec<Node<'a>>>,
+    pub stmts: Option<Vec<'a, Node<'a>>>,
     pub close_curly_bracket_tkn: Option<Token<'a>>,
 }
 
 /// StmtClass node
 #[derive(Debug, Default)]
 pub struct StmtClass<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub attr_groups: Option<Vec<Node<'a>>>,
-    pub modifiers: Option<Vec<Node<'a>>>,
+    pub attr_groups: Option<Vec<'a, Node<'a>>>,
+    pub modifiers: Option<Vec<'a, Node<'a>>>,
     pub class_tkn: Option<Token<'a>>,
     pub name: Option<Node<'a>>,
     pub open_parenthesis_tkn: Option<Token<'a>>,
-    pub args: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub args: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub close_parenthesis_tkn: Option<Token<'a>>,
     pub extends_tkn: Option<Token<'a>>,
     pub extends: Option<Node<'a>>,
     pub implements_tkn: Option<Token<'a>>,
-    pub implements: Option<Vec<Node<'a>>>,
-    pub implements_separator_tkns: Option<Vec<Token<'a>>>,
+    pub implements: Option<Vec<'a, Node<'a>>>,
+    pub implements_separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub open_curly_bracket_tkn: Option<Token<'a>>,
-    pub stmts: Option<Vec<Node<'a>>>,
+    pub stmts: Option<Vec<'a, Node<'a>>>,
     pub close_curly_bracket_tkn: Option<Token<'a>>,
 }
 
 /// StmtClassConstList node
 #[derive(Debug, Default)]
 pub struct StmtClassConstList<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub attr_groups: Option<Vec<Node<'a>>>,
-    pub modifiers: Option<Vec<Node<'a>>>,
+    pub attr_groups: Option<Vec<'a, Node<'a>>>,
+    pub modifiers: Option<Vec<'a, Node<'a>>>,
     pub const_tkn: Option<Token<'a>>,
     pub r#type: Option<Node<'a>>,
-    pub consts: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub consts: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub semi_colon_tkn: Option<Token<'a>>,
 }
 
 /// StmtClassMethod node
 #[derive(Debug, Default)]
 pub struct StmtClassMethod<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub attr_groups: Option<Vec<Node<'a>>>,
-    pub modifiers: Option<Vec<Node<'a>>>,
+    pub attr_groups: Option<Vec<'a, Node<'a>>>,
+    pub modifiers: Option<Vec<'a, Node<'a>>>,
     pub function_tkn: Option<Token<'a>>,
     pub ampersand_tkn: Option<Token<'a>>,
     pub name: Option<Node<'a>>,
     pub open_parenthesis_tkn: Option<Token<'a>>,
-    pub params: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub params: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub close_parenthesis_tkn: Option<Token<'a>>,
     pub colon_tkn: Option<Token<'a>>,
     pub return_type: Option<Node<'a>>,
@@ -229,18 +229,18 @@ pub struct StmtClassMethod<'a> {
 /// StmtConstList node
 #[derive(Debug, Default)]
 pub struct StmtConstList<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub const_tkn: Option<Token<'a>>,
-    pub consts: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub consts: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub semi_colon_tkn: Option<Token<'a>>,
 }
 
 /// StmtConstant node
 #[derive(Debug, Default)]
 pub struct StmtConstant<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub name: Option<Node<'a>>,
     pub equal_tkn: Option<Token<'a>>,
@@ -250,7 +250,7 @@ pub struct StmtConstant<'a> {
 /// StmtContinue node
 #[derive(Debug, Default)]
 pub struct StmtContinue<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub continue_tkn: Option<Token<'a>>,
     pub expr: Option<Node<'a>>,
@@ -260,12 +260,12 @@ pub struct StmtContinue<'a> {
 /// StmtDeclare node
 #[derive(Debug, Default)]
 pub struct StmtDeclare<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub declare_tkn: Option<Token<'a>>,
     pub open_parenthesis_tkn: Option<Token<'a>>,
-    pub consts: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub consts: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub close_parenthesis_tkn: Option<Token<'a>>,
     pub colon_tkn: Option<Token<'a>>,
     pub stmt: Option<Node<'a>>,
@@ -276,17 +276,17 @@ pub struct StmtDeclare<'a> {
 /// StmtDefault node
 #[derive(Debug, Default)]
 pub struct StmtDefault<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub default_tkn: Option<Token<'a>>,
     pub case_separator_tkn: Option<Token<'a>>,
-    pub stmts: Option<Vec<Node<'a>>>,
+    pub stmts: Option<Vec<'a, Node<'a>>>,
 }
 
 /// StmtDo node
 #[derive(Debug, Default)]
 pub struct StmtDo<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub do_tkn: Option<Token<'a>>,
     pub stmt: Option<Node<'a>>,
@@ -300,18 +300,18 @@ pub struct StmtDo<'a> {
 /// StmtEcho node
 #[derive(Debug, Default)]
 pub struct StmtEcho<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub echo_tkn: Option<Token<'a>>,
-    pub exprs: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub exprs: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub semi_colon_tkn: Option<Token<'a>>,
 }
 
 /// StmtElse node
 #[derive(Debug, Default)]
 pub struct StmtElse<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub else_tkn: Option<Token<'a>>,
     pub colon_tkn: Option<Token<'a>>,
@@ -321,7 +321,7 @@ pub struct StmtElse<'a> {
 /// StmtElseIf node
 #[derive(Debug, Default)]
 pub struct StmtElseIf<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub else_if_tkn: Option<Token<'a>>,
     pub open_parenthesis_tkn: Option<Token<'a>>,
@@ -334,7 +334,7 @@ pub struct StmtElseIf<'a> {
 /// StmtExpression node
 #[derive(Debug, Default)]
 pub struct StmtExpression<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub expr: Option<Node<'a>>,
     pub semi_colon_tkn: Option<Token<'a>>,
@@ -343,29 +343,29 @@ pub struct StmtExpression<'a> {
 /// StmtFinally node
 #[derive(Debug, Default)]
 pub struct StmtFinally<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub finally_tkn: Option<Token<'a>>,
     pub open_curly_bracket_tkn: Option<Token<'a>>,
-    pub stmts: Option<Vec<Node<'a>>>,
+    pub stmts: Option<Vec<'a, Node<'a>>>,
     pub close_curly_bracket_tkn: Option<Token<'a>>,
 }
 
 /// StmtFor node
 #[derive(Debug, Default)]
 pub struct StmtFor<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub for_tkn: Option<Token<'a>>,
     pub open_parenthesis_tkn: Option<Token<'a>>,
-    pub init: Option<Vec<Node<'a>>>,
-    pub init_separator_tkns: Option<Vec<Token<'a>>>,
+    pub init: Option<Vec<'a, Node<'a>>>,
+    pub init_separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub init_semi_colon_tkn: Option<Token<'a>>,
-    pub cond: Option<Vec<Node<'a>>>,
-    pub cond_separator_tkns: Option<Vec<Token<'a>>>,
+    pub cond: Option<Vec<'a, Node<'a>>>,
+    pub cond_separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub cond_semi_colon_tkn: Option<Token<'a>>,
-    pub r#loop: Option<Vec<Node<'a>>>,
-    pub loop_separator_tkns: Option<Vec<Token<'a>>>,
+    pub r#loop: Option<Vec<'a, Node<'a>>>,
+    pub loop_separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub close_parenthesis_tkn: Option<Token<'a>>,
     pub colon_tkn: Option<Token<'a>>,
     pub stmt: Option<Node<'a>>,
@@ -376,7 +376,7 @@ pub struct StmtFor<'a> {
 /// StmtForeach node
 #[derive(Debug, Default)]
 pub struct StmtForeach<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub foreach_tkn: Option<Token<'a>>,
     pub open_parenthesis_tkn: Option<Token<'a>>,
@@ -396,38 +396,38 @@ pub struct StmtForeach<'a> {
 /// StmtFunction node
 #[derive(Debug, Default)]
 pub struct StmtFunction<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub attr_groups: Option<Vec<Node<'a>>>,
+    pub attr_groups: Option<Vec<'a, Node<'a>>>,
     pub function_tkn: Option<Token<'a>>,
     pub ampersand_tkn: Option<Token<'a>>,
     pub name: Option<Node<'a>>,
     pub open_parenthesis_tkn: Option<Token<'a>>,
-    pub params: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub params: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub close_parenthesis_tkn: Option<Token<'a>>,
     pub colon_tkn: Option<Token<'a>>,
     pub return_type: Option<Node<'a>>,
     pub open_curly_bracket_tkn: Option<Token<'a>>,
-    pub stmts: Option<Vec<Node<'a>>>,
+    pub stmts: Option<Vec<'a, Node<'a>>>,
     pub close_curly_bracket_tkn: Option<Token<'a>>,
 }
 
 /// StmtGlobal node
 #[derive(Debug, Default)]
 pub struct StmtGlobal<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub global_tkn: Option<Token<'a>>,
-    pub vars: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub vars: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub semi_colon_tkn: Option<Token<'a>>,
 }
 
 /// StmtGoto node
 #[derive(Debug, Default)]
 pub struct StmtGoto<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub goto_tkn: Option<Token<'a>>,
     pub label: Option<Node<'a>>,
@@ -437,7 +437,7 @@ pub struct StmtGoto<'a> {
 /// StmtHaltCompiler node
 #[derive(Debug, Default)]
 pub struct StmtHaltCompiler<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub halt_compiler_tkn: Option<Token<'a>>,
     pub open_parenthesis_tkn: Option<Token<'a>>,
@@ -448,7 +448,7 @@ pub struct StmtHaltCompiler<'a> {
 /// StmtIf node
 #[derive(Debug, Default)]
 pub struct StmtIf<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub if_tkn: Option<Token<'a>>,
     pub open_parenthesis_tkn: Option<Token<'a>>,
@@ -456,7 +456,7 @@ pub struct StmtIf<'a> {
     pub close_parenthesis_tkn: Option<Token<'a>>,
     pub colon_tkn: Option<Token<'a>>,
     pub stmt: Option<Node<'a>>,
-    pub else_if: Option<Vec<Node<'a>>>,
+    pub else_if: Option<Vec<'a, Node<'a>>>,
     pub r#else: Option<Node<'a>>,
     pub end_if_tkn: Option<Token<'a>>,
     pub semi_colon_tkn: Option<Token<'a>>,
@@ -465,7 +465,7 @@ pub struct StmtIf<'a> {
 /// StmtInlineHtml node
 #[derive(Debug, Default)]
 pub struct StmtInlineHtml<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub inline_html_tkn: Option<Token<'a>>,
     pub value: Option<Bytes<'a>>,
@@ -474,18 +474,18 @@ pub struct StmtInlineHtml<'a> {
 /// StmtEnum node holds an enum declaration, optionally backed by a scalar type.
 #[derive(Debug, Default)]
 pub struct StmtEnum<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub attr_groups: Option<Vec<Node<'a>>>,
+    pub attr_groups: Option<Vec<'a, Node<'a>>>,
     pub enum_tkn: Option<Token<'a>>,
     pub name: Option<Node<'a>>,
     pub colon_tkn: Option<Token<'a>>,
     pub r#type: Option<Node<'a>>,
     pub implements_tkn: Option<Token<'a>>,
-    pub implements: Option<Vec<Node<'a>>>,
-    pub implements_separator_tkns: Option<Vec<Token<'a>>>,
+    pub implements: Option<Vec<'a, Node<'a>>>,
+    pub implements_separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub open_curly_bracket_tkn: Option<Token<'a>>,
-    pub stmts: Option<Vec<Node<'a>>>,
+    pub stmts: Option<Vec<'a, Node<'a>>>,
     pub close_curly_bracket_tkn: Option<Token<'a>>,
 }
 
@@ -493,9 +493,9 @@ pub struct StmtEnum<'a> {
 /// backed.
 #[derive(Debug, Default)]
 pub struct StmtEnumCase<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub attr_groups: Option<Vec<Node<'a>>>,
+    pub attr_groups: Option<Vec<'a, Node<'a>>>,
     pub case_tkn: Option<Token<'a>>,
     pub name: Option<Node<'a>>,
     pub equal_tkn: Option<Token<'a>>,
@@ -506,23 +506,23 @@ pub struct StmtEnumCase<'a> {
 /// StmtInterface node
 #[derive(Debug, Default)]
 pub struct StmtInterface<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub attr_groups: Option<Vec<Node<'a>>>,
+    pub attr_groups: Option<Vec<'a, Node<'a>>>,
     pub interface_tkn: Option<Token<'a>>,
     pub name: Option<Node<'a>>,
     pub extends_tkn: Option<Token<'a>>,
-    pub extends: Option<Vec<Node<'a>>>,
-    pub extends_separator_tkns: Option<Vec<Token<'a>>>,
+    pub extends: Option<Vec<'a, Node<'a>>>,
+    pub extends_separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub open_curly_bracket_tkn: Option<Token<'a>>,
-    pub stmts: Option<Vec<Node<'a>>>,
+    pub stmts: Option<Vec<'a, Node<'a>>>,
     pub close_curly_bracket_tkn: Option<Token<'a>>,
 }
 
 /// StmtLabel node
 #[derive(Debug, Default)]
 pub struct StmtLabel<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub name: Option<Node<'a>>,
     pub colon_tkn: Option<Token<'a>>,
@@ -531,12 +531,12 @@ pub struct StmtLabel<'a> {
 /// StmtNamespace node
 #[derive(Debug, Default)]
 pub struct StmtNamespace<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub ns_tkn: Option<Token<'a>>,
     pub name: Option<Node<'a>>,
     pub open_curly_bracket_tkn: Option<Token<'a>>,
-    pub stmts: Option<Vec<Node<'a>>>,
+    pub stmts: Option<Vec<'a, Node<'a>>>,
     pub close_curly_bracket_tkn: Option<Token<'a>>,
     pub semi_colon_tkn: Option<Token<'a>>,
 }
@@ -544,7 +544,7 @@ pub struct StmtNamespace<'a> {
 /// StmtNop node
 #[derive(Debug, Default)]
 pub struct StmtNop<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub semi_colon_tkn: Option<Token<'a>>,
 }
@@ -552,7 +552,7 @@ pub struct StmtNop<'a> {
 /// StmtProperty node
 #[derive(Debug, Default)]
 pub struct StmtProperty<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
     pub equal_tkn: Option<Token<'a>>,
@@ -562,25 +562,25 @@ pub struct StmtProperty<'a> {
 /// StmtPropertyList node
 #[derive(Debug, Default)]
 pub struct StmtPropertyList<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub attr_groups: Option<Vec<Node<'a>>>,
-    pub modifiers: Option<Vec<Node<'a>>>,
+    pub attr_groups: Option<Vec<'a, Node<'a>>>,
+    pub modifiers: Option<Vec<'a, Node<'a>>>,
     pub r#type: Option<Node<'a>>,
-    pub props: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub props: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub semi_colon_tkn: Option<Token<'a>>,
     /// OpenCurlyBracketTkn, Hooks and CloseCurlyBracketTkn hold the property
     /// hooks; Hooks is nil for a plain property list, which ends in SemiColonTkn.
     pub open_curly_bracket_tkn: Option<Token<'a>>,
-    pub hooks: Option<Vec<Node<'a>>>,
+    pub hooks: Option<Vec<'a, Node<'a>>>,
     pub close_curly_bracket_tkn: Option<Token<'a>>,
 }
 
 /// StmtReturn node
 #[derive(Debug, Default)]
 pub struct StmtReturn<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub return_tkn: Option<Token<'a>>,
     pub expr: Option<Node<'a>>,
@@ -590,18 +590,18 @@ pub struct StmtReturn<'a> {
 /// StmtStatic node
 #[derive(Debug, Default)]
 pub struct StmtStatic<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub static_tkn: Option<Token<'a>>,
-    pub vars: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub vars: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub semi_colon_tkn: Option<Token<'a>>,
 }
 
 /// StmtStaticVar node
 #[derive(Debug, Default)]
 pub struct StmtStaticVar<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
     pub equal_tkn: Option<Token<'a>>,
@@ -611,17 +611,17 @@ pub struct StmtStaticVar<'a> {
 /// StmtStmtList node
 #[derive(Debug, Default)]
 pub struct StmtStmtList<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub open_curly_bracket_tkn: Option<Token<'a>>,
-    pub stmts: Option<Vec<Node<'a>>>,
+    pub stmts: Option<Vec<'a, Node<'a>>>,
     pub close_curly_bracket_tkn: Option<Token<'a>>,
 }
 
 /// StmtSwitch node
 #[derive(Debug, Default)]
 pub struct StmtSwitch<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub switch_tkn: Option<Token<'a>>,
     pub open_parenthesis_tkn: Option<Token<'a>>,
@@ -630,7 +630,7 @@ pub struct StmtSwitch<'a> {
     pub colon_tkn: Option<Token<'a>>,
     pub open_curly_bracket_tkn: Option<Token<'a>>,
     pub case_separator_tkn: Option<Token<'a>>,
-    pub cases: Option<Vec<Node<'a>>>,
+    pub cases: Option<Vec<'a, Node<'a>>>,
     pub close_curly_bracket_tkn: Option<Token<'a>>,
     pub end_switch_tkn: Option<Token<'a>>,
     pub semi_colon_tkn: Option<Token<'a>>,
@@ -639,7 +639,7 @@ pub struct StmtSwitch<'a> {
 /// StmtThrow node
 #[derive(Debug, Default)]
 pub struct StmtThrow<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub throw_tkn: Option<Token<'a>>,
     pub expr: Option<Node<'a>>,
@@ -649,26 +649,26 @@ pub struct StmtThrow<'a> {
 /// StmtTrait node
 #[derive(Debug, Default)]
 pub struct StmtTrait<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub attr_groups: Option<Vec<Node<'a>>>,
+    pub attr_groups: Option<Vec<'a, Node<'a>>>,
     pub trait_tkn: Option<Token<'a>>,
     pub name: Option<Node<'a>>,
     pub open_curly_bracket_tkn: Option<Token<'a>>,
-    pub stmts: Option<Vec<Node<'a>>>,
+    pub stmts: Option<Vec<'a, Node<'a>>>,
     pub close_curly_bracket_tkn: Option<Token<'a>>,
 }
 
 /// StmtTraitUse node
 #[derive(Debug, Default)]
 pub struct StmtTraitUse<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub use_tkn: Option<Token<'a>>,
-    pub traits: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub traits: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub open_curly_bracket_tkn: Option<Token<'a>>,
-    pub adaptations: Option<Vec<Node<'a>>>,
+    pub adaptations: Option<Vec<'a, Node<'a>>>,
     pub close_curly_bracket_tkn: Option<Token<'a>>,
     pub semi_colon_tkn: Option<Token<'a>>,
 }
@@ -676,7 +676,7 @@ pub struct StmtTraitUse<'a> {
 /// StmtTraitUseAlias node
 #[derive(Debug, Default)]
 pub struct StmtTraitUseAlias<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub r#trait: Option<Node<'a>>,
     pub double_colon_tkn: Option<Token<'a>>,
@@ -690,39 +690,39 @@ pub struct StmtTraitUseAlias<'a> {
 /// StmtTraitUsePrecedence node
 #[derive(Debug, Default)]
 pub struct StmtTraitUsePrecedence<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub r#trait: Option<Node<'a>>,
     pub double_colon_tkn: Option<Token<'a>>,
     pub method: Option<Node<'a>>,
     pub insteadof_tkn: Option<Token<'a>>,
-    pub insteadof: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub insteadof: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub semi_colon_tkn: Option<Token<'a>>,
 }
 
 /// StmtTry node
 #[derive(Debug, Default)]
 pub struct StmtTry<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub try_tkn: Option<Token<'a>>,
     pub open_curly_bracket_tkn: Option<Token<'a>>,
-    pub stmts: Option<Vec<Node<'a>>>,
+    pub stmts: Option<Vec<'a, Node<'a>>>,
     pub close_curly_bracket_tkn: Option<Token<'a>>,
-    pub catches: Option<Vec<Node<'a>>>,
+    pub catches: Option<Vec<'a, Node<'a>>>,
     pub finally: Option<Node<'a>>,
 }
 
 /// StmtUnset node
 #[derive(Debug, Default)]
 pub struct StmtUnset<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub unset_tkn: Option<Token<'a>>,
     pub open_parenthesis_tkn: Option<Token<'a>>,
-    pub vars: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub vars: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub close_parenthesis_tkn: Option<Token<'a>>,
     pub semi_colon_tkn: Option<Token<'a>>,
 }
@@ -730,19 +730,19 @@ pub struct StmtUnset<'a> {
 /// StmtUseList node
 #[derive(Debug, Default)]
 pub struct StmtUseList<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub use_tkn: Option<Token<'a>>,
     pub r#type: Option<Node<'a>>,
-    pub uses: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub uses: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub semi_colon_tkn: Option<Token<'a>>,
 }
 
 /// StmtGroupUseList node
 #[derive(Debug, Default)]
 pub struct StmtGroupUseList<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub use_tkn: Option<Token<'a>>,
     pub r#type: Option<Node<'a>>,
@@ -750,8 +750,8 @@ pub struct StmtGroupUseList<'a> {
     pub prefix: Option<Node<'a>>,
     pub ns_separator_tkn: Option<Token<'a>>,
     pub open_curly_bracket_tkn: Option<Token<'a>>,
-    pub uses: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub uses: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub close_curly_bracket_tkn: Option<Token<'a>>,
     pub semi_colon_tkn: Option<Token<'a>>,
 }
@@ -759,7 +759,7 @@ pub struct StmtGroupUseList<'a> {
 /// StmtUse node
 #[derive(Debug, Default)]
 pub struct StmtUse<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub r#type: Option<Node<'a>>,
     pub ns_separator_tkn: Option<Token<'a>>,
@@ -771,7 +771,7 @@ pub struct StmtUse<'a> {
 /// StmtWhile node
 #[derive(Debug, Default)]
 pub struct StmtWhile<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub while_tkn: Option<Token<'a>>,
     pub open_parenthesis_tkn: Option<Token<'a>>,
@@ -786,19 +786,19 @@ pub struct StmtWhile<'a> {
 /// ExprArray node
 #[derive(Debug, Default)]
 pub struct ExprArray<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub array_tkn: Option<Token<'a>>,
     pub open_bracket_tkn: Option<Token<'a>>,
-    pub items: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub items: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub close_bracket_tkn: Option<Token<'a>>,
 }
 
 /// ExprArrayDimFetch node
 #[derive(Debug, Default)]
 pub struct ExprArrayDimFetch<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
     pub open_bracket_tkn: Option<Token<'a>>,
@@ -809,7 +809,7 @@ pub struct ExprArrayDimFetch<'a> {
 /// ExprArrayItem node
 #[derive(Debug, Default)]
 pub struct ExprArrayItem<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub ellipsis_tkn: Option<Token<'a>>,
     pub key: Option<Node<'a>>,
@@ -821,15 +821,15 @@ pub struct ExprArrayItem<'a> {
 /// ExprArrowFunction node
 #[derive(Debug, Default)]
 pub struct ExprArrowFunction<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub attr_groups: Option<Vec<Node<'a>>>,
+    pub attr_groups: Option<Vec<'a, Node<'a>>>,
     pub static_tkn: Option<Token<'a>>,
     pub fn_tkn: Option<Token<'a>>,
     pub ampersand_tkn: Option<Token<'a>>,
     pub open_parenthesis_tkn: Option<Token<'a>>,
-    pub params: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub params: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub close_parenthesis_tkn: Option<Token<'a>>,
     pub colon_tkn: Option<Token<'a>>,
     pub return_type: Option<Node<'a>>,
@@ -839,7 +839,7 @@ pub struct ExprArrowFunction<'a> {
 
 #[derive(Debug, Default)]
 pub struct ExprBrackets<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub open_parenthesis_tkn: Option<Token<'a>>,
     pub expr: Option<Node<'a>>,
@@ -849,7 +849,7 @@ pub struct ExprBrackets<'a> {
 /// ExprBitwiseNot node
 #[derive(Debug, Default)]
 pub struct ExprBitwiseNot<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub tilda_tkn: Option<Token<'a>>,
     pub expr: Option<Node<'a>>,
@@ -858,7 +858,7 @@ pub struct ExprBitwiseNot<'a> {
 /// ExprBooleanNot node
 #[derive(Debug, Default)]
 pub struct ExprBooleanNot<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub exclamation_tkn: Option<Token<'a>>,
     pub expr: Option<Node<'a>>,
@@ -867,7 +867,7 @@ pub struct ExprBooleanNot<'a> {
 /// ExprClassConstFetch node
 #[derive(Debug, Default)]
 pub struct ExprClassConstFetch<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub class: Option<Node<'a>>,
     pub double_colon_tkn: Option<Token<'a>>,
@@ -881,7 +881,7 @@ pub struct ExprClassConstFetch<'a> {
 /// ExprClone node
 #[derive(Debug, Default)]
 pub struct ExprClone<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub clone_tkn: Option<Token<'a>>,
     pub expr: Option<Node<'a>>,
@@ -891,7 +891,7 @@ pub struct ExprClone<'a> {
 /// `$value ?? throw new InvalidArgumentException()`.
 #[derive(Debug, Default)]
 pub struct ExprThrow<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub throw_tkn: Option<Token<'a>>,
     pub expr: Option<Node<'a>>,
@@ -900,32 +900,32 @@ pub struct ExprThrow<'a> {
 /// ExprClosure node
 #[derive(Debug, Default)]
 pub struct ExprClosure<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub attr_groups: Option<Vec<Node<'a>>>,
+    pub attr_groups: Option<Vec<'a, Node<'a>>>,
     pub static_tkn: Option<Token<'a>>,
     pub function_tkn: Option<Token<'a>>,
     pub ampersand_tkn: Option<Token<'a>>,
     pub open_parenthesis_tkn: Option<Token<'a>>,
-    pub params: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub params: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub close_parenthesis_tkn: Option<Token<'a>>,
     pub use_tkn: Option<Token<'a>>,
     pub use_open_parenthesis_tkn: Option<Token<'a>>,
-    pub uses: Option<Vec<Node<'a>>>,
-    pub use_separator_tkns: Option<Vec<Token<'a>>>,
+    pub uses: Option<Vec<'a, Node<'a>>>,
+    pub use_separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub use_close_parenthesis_tkn: Option<Token<'a>>,
     pub colon_tkn: Option<Token<'a>>,
     pub return_type: Option<Node<'a>>,
     pub open_curly_bracket_tkn: Option<Token<'a>>,
-    pub stmts: Option<Vec<Node<'a>>>,
+    pub stmts: Option<Vec<'a, Node<'a>>>,
     pub close_curly_bracket_tkn: Option<Token<'a>>,
 }
 
 /// ExprClosureUse node
 #[derive(Debug, Default)]
 pub struct ExprClosureUse<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub ampersand_tkn: Option<Token<'a>>,
     pub var: Option<Node<'a>>,
@@ -934,7 +934,7 @@ pub struct ExprClosureUse<'a> {
 /// ExprConstFetch node
 #[derive(Debug, Default)]
 pub struct ExprConstFetch<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub r#const: Option<Node<'a>>,
 }
@@ -942,7 +942,7 @@ pub struct ExprConstFetch<'a> {
 /// ExprEmpty node
 #[derive(Debug, Default)]
 pub struct ExprEmpty<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub empty_tkn: Option<Token<'a>>,
     pub open_parenthesis_tkn: Option<Token<'a>>,
@@ -953,7 +953,7 @@ pub struct ExprEmpty<'a> {
 /// ExprErrorSuppress node
 #[derive(Debug, Default)]
 pub struct ExprErrorSuppress<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub at_tkn: Option<Token<'a>>,
     pub expr: Option<Node<'a>>,
@@ -962,7 +962,7 @@ pub struct ExprErrorSuppress<'a> {
 /// ExprEval node
 #[derive(Debug, Default)]
 pub struct ExprEval<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub eval_tkn: Option<Token<'a>>,
     pub open_parenthesis_tkn: Option<Token<'a>>,
@@ -973,7 +973,7 @@ pub struct ExprEval<'a> {
 /// ExprExit node
 #[derive(Debug, Default)]
 pub struct ExprExit<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub exit_tkn: Option<Token<'a>>,
     pub open_parenthesis_tkn: Option<Token<'a>>,
@@ -984,19 +984,19 @@ pub struct ExprExit<'a> {
 /// ExprFunctionCall node
 #[derive(Debug, Default)]
 pub struct ExprFunctionCall<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub function: Option<Node<'a>>,
     pub open_parenthesis_tkn: Option<Token<'a>>,
-    pub args: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub args: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub close_parenthesis_tkn: Option<Token<'a>>,
 }
 
 /// ExprInclude node
 #[derive(Debug, Default)]
 pub struct ExprInclude<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub include_tkn: Option<Token<'a>>,
     pub expr: Option<Node<'a>>,
@@ -1005,7 +1005,7 @@ pub struct ExprInclude<'a> {
 /// ExprIncludeOnce node
 #[derive(Debug, Default)]
 pub struct ExprIncludeOnce<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub include_once_tkn: Option<Token<'a>>,
     pub expr: Option<Node<'a>>,
@@ -1014,7 +1014,7 @@ pub struct ExprIncludeOnce<'a> {
 /// ExprInstanceOf node
 #[derive(Debug, Default)]
 pub struct ExprInstanceOf<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub expr: Option<Node<'a>>,
     pub instance_of_tkn: Option<Token<'a>>,
@@ -1024,31 +1024,31 @@ pub struct ExprInstanceOf<'a> {
 /// ExprIsset node
 #[derive(Debug, Default)]
 pub struct ExprIsset<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub isset_tkn: Option<Token<'a>>,
     pub open_parenthesis_tkn: Option<Token<'a>>,
-    pub vars: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub vars: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub close_parenthesis_tkn: Option<Token<'a>>,
 }
 
 /// ExprList node
 #[derive(Debug, Default)]
 pub struct ExprList<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub list_tkn: Option<Token<'a>>,
     pub open_bracket_tkn: Option<Token<'a>>,
-    pub items: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub items: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub close_bracket_tkn: Option<Token<'a>>,
 }
 
 /// ExprMethodCall node
 #[derive(Debug, Default)]
 pub struct ExprMethodCall<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
     pub object_operator_tkn: Option<Token<'a>>,
@@ -1056,8 +1056,8 @@ pub struct ExprMethodCall<'a> {
     pub method: Option<Node<'a>>,
     pub close_curly_bracket_tkn: Option<Token<'a>>,
     pub open_parenthesis_tkn: Option<Token<'a>>,
-    pub args: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub args: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub close_parenthesis_tkn: Option<Token<'a>>,
 }
 
@@ -1065,7 +1065,7 @@ pub struct ExprMethodCall<'a> {
 /// to null when the object is null.
 #[derive(Debug, Default)]
 pub struct ExprNullsafeMethodCall<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
     pub object_operator_tkn: Option<Token<'a>>,
@@ -1073,8 +1073,8 @@ pub struct ExprNullsafeMethodCall<'a> {
     pub method: Option<Node<'a>>,
     pub close_curly_bracket_tkn: Option<Token<'a>>,
     pub open_parenthesis_tkn: Option<Token<'a>>,
-    pub args: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub args: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub close_parenthesis_tkn: Option<Token<'a>>,
 }
 
@@ -1082,7 +1082,7 @@ pub struct ExprNullsafeMethodCall<'a> {
 /// short-circuits to null when the object is null.
 #[derive(Debug, Default)]
 pub struct ExprNullsafePropertyFetch<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
     pub object_operator_tkn: Option<Token<'a>>,
@@ -1094,20 +1094,20 @@ pub struct ExprNullsafePropertyFetch<'a> {
 /// ExprNew node
 #[derive(Debug, Default)]
 pub struct ExprNew<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub new_tkn: Option<Token<'a>>,
     pub class: Option<Node<'a>>,
     pub open_parenthesis_tkn: Option<Token<'a>>,
-    pub args: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub args: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub close_parenthesis_tkn: Option<Token<'a>>,
 }
 
 /// ExprPostDec node
 #[derive(Debug, Default)]
 pub struct ExprPostDec<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
     pub dec_tkn: Option<Token<'a>>,
@@ -1116,7 +1116,7 @@ pub struct ExprPostDec<'a> {
 /// ExprPostInc node
 #[derive(Debug, Default)]
 pub struct ExprPostInc<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
     pub inc_tkn: Option<Token<'a>>,
@@ -1125,7 +1125,7 @@ pub struct ExprPostInc<'a> {
 /// ExprPreDec node
 #[derive(Debug, Default)]
 pub struct ExprPreDec<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub dec_tkn: Option<Token<'a>>,
     pub var: Option<Node<'a>>,
@@ -1134,7 +1134,7 @@ pub struct ExprPreDec<'a> {
 /// ExprPreInc node
 #[derive(Debug, Default)]
 pub struct ExprPreInc<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub inc_tkn: Option<Token<'a>>,
     pub var: Option<Node<'a>>,
@@ -1143,7 +1143,7 @@ pub struct ExprPreInc<'a> {
 /// ExprPrint node
 #[derive(Debug, Default)]
 pub struct ExprPrint<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub print_tkn: Option<Token<'a>>,
     pub expr: Option<Node<'a>>,
@@ -1152,7 +1152,7 @@ pub struct ExprPrint<'a> {
 /// ExprPropertyFetch node
 #[derive(Debug, Default)]
 pub struct ExprPropertyFetch<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
     pub object_operator_tkn: Option<Token<'a>>,
@@ -1164,7 +1164,7 @@ pub struct ExprPropertyFetch<'a> {
 /// ExprRequire node
 #[derive(Debug, Default)]
 pub struct ExprRequire<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub require_tkn: Option<Token<'a>>,
     pub expr: Option<Node<'a>>,
@@ -1173,7 +1173,7 @@ pub struct ExprRequire<'a> {
 /// ExprRequireOnce node
 #[derive(Debug, Default)]
 pub struct ExprRequireOnce<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub require_once_tkn: Option<Token<'a>>,
     pub expr: Option<Node<'a>>,
@@ -1182,17 +1182,17 @@ pub struct ExprRequireOnce<'a> {
 /// ExprShellExec node
 #[derive(Debug, Default)]
 pub struct ExprShellExec<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub open_backtick_tkn: Option<Token<'a>>,
-    pub parts: Option<Vec<Node<'a>>>,
+    pub parts: Option<Vec<'a, Node<'a>>>,
     pub close_backtick_tkn: Option<Token<'a>>,
 }
 
 /// ExprStaticCall node
 #[derive(Debug, Default)]
 pub struct ExprStaticCall<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub class: Option<Node<'a>>,
     pub double_colon_tkn: Option<Token<'a>>,
@@ -1200,15 +1200,15 @@ pub struct ExprStaticCall<'a> {
     pub call: Option<Node<'a>>,
     pub close_curly_bracket_tkn: Option<Token<'a>>,
     pub open_parenthesis_tkn: Option<Token<'a>>,
-    pub args: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub args: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub close_parenthesis_tkn: Option<Token<'a>>,
 }
 
 /// ExprStaticPropertyFetch node
 #[derive(Debug, Default)]
 pub struct ExprStaticPropertyFetch<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub class: Option<Node<'a>>,
     pub double_colon_tkn: Option<Token<'a>>,
@@ -1218,7 +1218,7 @@ pub struct ExprStaticPropertyFetch<'a> {
 /// ExprTernary node
 #[derive(Debug, Default)]
 pub struct ExprTernary<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub cond: Option<Node<'a>>,
     pub question_tkn: Option<Token<'a>>,
@@ -1230,26 +1230,26 @@ pub struct ExprTernary<'a> {
 /// ExprMatch node
 #[derive(Debug, Default)]
 pub struct ExprMatch<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub match_tkn: Option<Token<'a>>,
     pub open_parenthesis_tkn: Option<Token<'a>>,
     pub expr: Option<Node<'a>>,
     pub close_parenthesis_tkn: Option<Token<'a>>,
     pub open_curly_bracket_tkn: Option<Token<'a>>,
-    pub arms: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub arms: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub close_curly_bracket_tkn: Option<Token<'a>>,
 }
 
 /// MatchArm node
 #[derive(Debug, Default)]
 pub struct MatchArm<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub default_tkn: Option<Token<'a>>,
-    pub exprs: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub exprs: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
     pub double_arrow_tkn: Option<Token<'a>>,
     pub return_expr: Option<Node<'a>>,
 }
@@ -1257,7 +1257,7 @@ pub struct MatchArm<'a> {
 /// ExprUnaryMinus node
 #[derive(Debug, Default)]
 pub struct ExprUnaryMinus<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub minus_tkn: Option<Token<'a>>,
     pub expr: Option<Node<'a>>,
@@ -1266,7 +1266,7 @@ pub struct ExprUnaryMinus<'a> {
 /// ExprUnaryPlus node
 #[derive(Debug, Default)]
 pub struct ExprUnaryPlus<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub plus_tkn: Option<Token<'a>>,
     pub expr: Option<Node<'a>>,
@@ -1275,7 +1275,7 @@ pub struct ExprUnaryPlus<'a> {
 /// ExprVariable node
 #[derive(Debug, Default)]
 pub struct ExprVariable<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub dollar_tkn: Option<Token<'a>>,
     pub open_curly_bracket_tkn: Option<Token<'a>>,
@@ -1286,7 +1286,7 @@ pub struct ExprVariable<'a> {
 /// ExprYield node
 #[derive(Debug, Default)]
 pub struct ExprYield<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub yield_tkn: Option<Token<'a>>,
     pub key: Option<Node<'a>>,
@@ -1297,7 +1297,7 @@ pub struct ExprYield<'a> {
 /// ExprYieldFrom node
 #[derive(Debug, Default)]
 pub struct ExprYieldFrom<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub yield_from_tkn: Option<Token<'a>>,
     pub expr: Option<Node<'a>>,
@@ -1306,7 +1306,7 @@ pub struct ExprYieldFrom<'a> {
 /// ExprAssign node
 #[derive(Debug, Default)]
 pub struct ExprAssign<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
     pub equal_tkn: Option<Token<'a>>,
@@ -1316,7 +1316,7 @@ pub struct ExprAssign<'a> {
 /// ExprAssignReference node
 #[derive(Debug, Default)]
 pub struct ExprAssignReference<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
     pub equal_tkn: Option<Token<'a>>,
@@ -1327,7 +1327,7 @@ pub struct ExprAssignReference<'a> {
 /// ExprAssignBitwiseAnd node
 #[derive(Debug, Default)]
 pub struct ExprAssignBitwiseAnd<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
     pub equal_tkn: Option<Token<'a>>,
@@ -1337,7 +1337,7 @@ pub struct ExprAssignBitwiseAnd<'a> {
 /// ExprAssignBitwiseOr node
 #[derive(Debug, Default)]
 pub struct ExprAssignBitwiseOr<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
     pub equal_tkn: Option<Token<'a>>,
@@ -1347,7 +1347,7 @@ pub struct ExprAssignBitwiseOr<'a> {
 /// ExprAssignBitwiseXor node
 #[derive(Debug, Default)]
 pub struct ExprAssignBitwiseXor<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
     pub equal_tkn: Option<Token<'a>>,
@@ -1357,7 +1357,7 @@ pub struct ExprAssignBitwiseXor<'a> {
 /// ExprAssignCoalesce node
 #[derive(Debug, Default)]
 pub struct ExprAssignCoalesce<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
     pub equal_tkn: Option<Token<'a>>,
@@ -1367,7 +1367,7 @@ pub struct ExprAssignCoalesce<'a> {
 /// ExprAssignConcat node
 #[derive(Debug, Default)]
 pub struct ExprAssignConcat<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
     pub equal_tkn: Option<Token<'a>>,
@@ -1377,7 +1377,7 @@ pub struct ExprAssignConcat<'a> {
 /// ExprAssignDiv node
 #[derive(Debug, Default)]
 pub struct ExprAssignDiv<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
     pub equal_tkn: Option<Token<'a>>,
@@ -1387,7 +1387,7 @@ pub struct ExprAssignDiv<'a> {
 /// ExprAssignMinus node
 #[derive(Debug, Default)]
 pub struct ExprAssignMinus<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
     pub equal_tkn: Option<Token<'a>>,
@@ -1397,7 +1397,7 @@ pub struct ExprAssignMinus<'a> {
 /// ExprAssignMod node
 #[derive(Debug, Default)]
 pub struct ExprAssignMod<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
     pub equal_tkn: Option<Token<'a>>,
@@ -1407,7 +1407,7 @@ pub struct ExprAssignMod<'a> {
 /// ExprAssignMul node
 #[derive(Debug, Default)]
 pub struct ExprAssignMul<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
     pub equal_tkn: Option<Token<'a>>,
@@ -1417,7 +1417,7 @@ pub struct ExprAssignMul<'a> {
 /// ExprAssignPlus node
 #[derive(Debug, Default)]
 pub struct ExprAssignPlus<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
     pub equal_tkn: Option<Token<'a>>,
@@ -1427,7 +1427,7 @@ pub struct ExprAssignPlus<'a> {
 /// ExprAssignPow node
 #[derive(Debug, Default)]
 pub struct ExprAssignPow<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
     pub equal_tkn: Option<Token<'a>>,
@@ -1437,7 +1437,7 @@ pub struct ExprAssignPow<'a> {
 /// ExprAssignShiftLeft node
 #[derive(Debug, Default)]
 pub struct ExprAssignShiftLeft<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
     pub equal_tkn: Option<Token<'a>>,
@@ -1447,7 +1447,7 @@ pub struct ExprAssignShiftLeft<'a> {
 /// ExprAssignShiftRight node
 #[derive(Debug, Default)]
 pub struct ExprAssignShiftRight<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
     pub equal_tkn: Option<Token<'a>>,
@@ -1457,7 +1457,7 @@ pub struct ExprAssignShiftRight<'a> {
 /// ExprBinaryBitwiseAnd node
 #[derive(Debug, Default)]
 pub struct ExprBinaryBitwiseAnd<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
     pub op_tkn: Option<Token<'a>>,
@@ -1467,7 +1467,7 @@ pub struct ExprBinaryBitwiseAnd<'a> {
 /// ExprBinaryBitwiseOr node
 #[derive(Debug, Default)]
 pub struct ExprBinaryBitwiseOr<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
     pub op_tkn: Option<Token<'a>>,
@@ -1477,7 +1477,7 @@ pub struct ExprBinaryBitwiseOr<'a> {
 /// ExprBinaryBitwiseXor node
 #[derive(Debug, Default)]
 pub struct ExprBinaryBitwiseXor<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
     pub op_tkn: Option<Token<'a>>,
@@ -1487,7 +1487,7 @@ pub struct ExprBinaryBitwiseXor<'a> {
 /// ExprBinaryBooleanAnd node
 #[derive(Debug, Default)]
 pub struct ExprBinaryBooleanAnd<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
     pub op_tkn: Option<Token<'a>>,
@@ -1497,7 +1497,7 @@ pub struct ExprBinaryBooleanAnd<'a> {
 /// ExprBinaryBooleanOr node
 #[derive(Debug, Default)]
 pub struct ExprBinaryBooleanOr<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
     pub op_tkn: Option<Token<'a>>,
@@ -1507,7 +1507,7 @@ pub struct ExprBinaryBooleanOr<'a> {
 /// ExprBinaryCoalesce node
 #[derive(Debug, Default)]
 pub struct ExprBinaryCoalesce<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
     pub op_tkn: Option<Token<'a>>,
@@ -1517,7 +1517,7 @@ pub struct ExprBinaryCoalesce<'a> {
 /// ExprBinaryPipe node, the PHP 8.5 pipe operator `$value |> callable`
 #[derive(Debug, Default)]
 pub struct ExprBinaryPipe<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
     pub op_tkn: Option<Token<'a>>,
@@ -1527,7 +1527,7 @@ pub struct ExprBinaryPipe<'a> {
 /// ExprBinaryConcat node
 #[derive(Debug, Default)]
 pub struct ExprBinaryConcat<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
     pub op_tkn: Option<Token<'a>>,
@@ -1537,7 +1537,7 @@ pub struct ExprBinaryConcat<'a> {
 /// ExprBinaryDiv node
 #[derive(Debug, Default)]
 pub struct ExprBinaryDiv<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
     pub op_tkn: Option<Token<'a>>,
@@ -1547,7 +1547,7 @@ pub struct ExprBinaryDiv<'a> {
 /// ExprBinaryEqual node
 #[derive(Debug, Default)]
 pub struct ExprBinaryEqual<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
     pub op_tkn: Option<Token<'a>>,
@@ -1557,7 +1557,7 @@ pub struct ExprBinaryEqual<'a> {
 /// ExprBinaryGreater node
 #[derive(Debug, Default)]
 pub struct ExprBinaryGreater<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
     pub op_tkn: Option<Token<'a>>,
@@ -1567,7 +1567,7 @@ pub struct ExprBinaryGreater<'a> {
 /// ExprBinaryGreaterOrEqual node
 #[derive(Debug, Default)]
 pub struct ExprBinaryGreaterOrEqual<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
     pub op_tkn: Option<Token<'a>>,
@@ -1577,7 +1577,7 @@ pub struct ExprBinaryGreaterOrEqual<'a> {
 /// ExprBinaryIdentical node
 #[derive(Debug, Default)]
 pub struct ExprBinaryIdentical<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
     pub op_tkn: Option<Token<'a>>,
@@ -1587,7 +1587,7 @@ pub struct ExprBinaryIdentical<'a> {
 /// ExprBinaryLogicalAnd node
 #[derive(Debug, Default)]
 pub struct ExprBinaryLogicalAnd<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
     pub op_tkn: Option<Token<'a>>,
@@ -1597,7 +1597,7 @@ pub struct ExprBinaryLogicalAnd<'a> {
 /// ExprBinaryLogicalOr node
 #[derive(Debug, Default)]
 pub struct ExprBinaryLogicalOr<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
     pub op_tkn: Option<Token<'a>>,
@@ -1607,7 +1607,7 @@ pub struct ExprBinaryLogicalOr<'a> {
 /// ExprBinaryLogicalXor node
 #[derive(Debug, Default)]
 pub struct ExprBinaryLogicalXor<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
     pub op_tkn: Option<Token<'a>>,
@@ -1617,7 +1617,7 @@ pub struct ExprBinaryLogicalXor<'a> {
 /// ExprBinaryMinus node
 #[derive(Debug, Default)]
 pub struct ExprBinaryMinus<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
     pub op_tkn: Option<Token<'a>>,
@@ -1627,7 +1627,7 @@ pub struct ExprBinaryMinus<'a> {
 /// ExprBinaryMod node
 #[derive(Debug, Default)]
 pub struct ExprBinaryMod<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
     pub op_tkn: Option<Token<'a>>,
@@ -1637,7 +1637,7 @@ pub struct ExprBinaryMod<'a> {
 /// ExprBinaryMul node
 #[derive(Debug, Default)]
 pub struct ExprBinaryMul<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
     pub op_tkn: Option<Token<'a>>,
@@ -1647,7 +1647,7 @@ pub struct ExprBinaryMul<'a> {
 /// ExprBinaryNotEqual node
 #[derive(Debug, Default)]
 pub struct ExprBinaryNotEqual<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
     pub op_tkn: Option<Token<'a>>,
@@ -1657,7 +1657,7 @@ pub struct ExprBinaryNotEqual<'a> {
 /// ExprBinaryNotIdentical node
 #[derive(Debug, Default)]
 pub struct ExprBinaryNotIdentical<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
     pub op_tkn: Option<Token<'a>>,
@@ -1667,7 +1667,7 @@ pub struct ExprBinaryNotIdentical<'a> {
 /// ExprBinaryPlus node
 #[derive(Debug, Default)]
 pub struct ExprBinaryPlus<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
     pub op_tkn: Option<Token<'a>>,
@@ -1677,7 +1677,7 @@ pub struct ExprBinaryPlus<'a> {
 /// ExprBinaryPow node
 #[derive(Debug, Default)]
 pub struct ExprBinaryPow<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
     pub op_tkn: Option<Token<'a>>,
@@ -1687,7 +1687,7 @@ pub struct ExprBinaryPow<'a> {
 /// ExprBinaryShiftLeft node
 #[derive(Debug, Default)]
 pub struct ExprBinaryShiftLeft<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
     pub op_tkn: Option<Token<'a>>,
@@ -1697,7 +1697,7 @@ pub struct ExprBinaryShiftLeft<'a> {
 /// ExprBinaryShiftRight node
 #[derive(Debug, Default)]
 pub struct ExprBinaryShiftRight<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
     pub op_tkn: Option<Token<'a>>,
@@ -1707,7 +1707,7 @@ pub struct ExprBinaryShiftRight<'a> {
 /// ExprBinarySmaller node
 #[derive(Debug, Default)]
 pub struct ExprBinarySmaller<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
     pub op_tkn: Option<Token<'a>>,
@@ -1717,7 +1717,7 @@ pub struct ExprBinarySmaller<'a> {
 /// ExprBinarySmallerOrEqual node
 #[derive(Debug, Default)]
 pub struct ExprBinarySmallerOrEqual<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
     pub op_tkn: Option<Token<'a>>,
@@ -1727,7 +1727,7 @@ pub struct ExprBinarySmallerOrEqual<'a> {
 /// ExprBinarySpaceship node
 #[derive(Debug, Default)]
 pub struct ExprBinarySpaceship<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
     pub op_tkn: Option<Token<'a>>,
@@ -1737,7 +1737,7 @@ pub struct ExprBinarySpaceship<'a> {
 /// ExprCastArray node
 #[derive(Debug, Default)]
 pub struct ExprCastArray<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub cast_tkn: Option<Token<'a>>,
     pub expr: Option<Node<'a>>,
@@ -1746,7 +1746,7 @@ pub struct ExprCastArray<'a> {
 /// ExprCastBool node
 #[derive(Debug, Default)]
 pub struct ExprCastBool<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub cast_tkn: Option<Token<'a>>,
     pub expr: Option<Node<'a>>,
@@ -1755,7 +1755,7 @@ pub struct ExprCastBool<'a> {
 /// ExprCastDouble node
 #[derive(Debug, Default)]
 pub struct ExprCastDouble<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub cast_tkn: Option<Token<'a>>,
     pub expr: Option<Node<'a>>,
@@ -1764,7 +1764,7 @@ pub struct ExprCastDouble<'a> {
 /// ExprCastInt node
 #[derive(Debug, Default)]
 pub struct ExprCastInt<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub cast_tkn: Option<Token<'a>>,
     pub expr: Option<Node<'a>>,
@@ -1773,7 +1773,7 @@ pub struct ExprCastInt<'a> {
 /// ExprCastObject node
 #[derive(Debug, Default)]
 pub struct ExprCastObject<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub cast_tkn: Option<Token<'a>>,
     pub expr: Option<Node<'a>>,
@@ -1782,7 +1782,7 @@ pub struct ExprCastObject<'a> {
 /// ExprCastString node
 #[derive(Debug, Default)]
 pub struct ExprCastString<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub cast_tkn: Option<Token<'a>>,
     pub expr: Option<Node<'a>>,
@@ -1791,7 +1791,7 @@ pub struct ExprCastString<'a> {
 /// ExprCastUnset node
 #[derive(Debug, Default)]
 pub struct ExprCastUnset<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub cast_tkn: Option<Token<'a>>,
     pub expr: Option<Node<'a>>,
@@ -1801,7 +1801,7 @@ pub struct ExprCastUnset<'a> {
 /// or a for expression.
 #[derive(Debug, Default)]
 pub struct ExprCastVoid<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub cast_tkn: Option<Token<'a>>,
     pub expr: Option<Node<'a>>,
@@ -1810,7 +1810,7 @@ pub struct ExprCastVoid<'a> {
 /// ScalarDnumber node
 #[derive(Debug, Default)]
 pub struct ScalarDnumber<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub number_tkn: Option<Token<'a>>,
     pub value: Option<Bytes<'a>>,
@@ -1819,17 +1819,17 @@ pub struct ScalarDnumber<'a> {
 /// ScalarEncapsed node
 #[derive(Debug, Default)]
 pub struct ScalarEncapsed<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub open_quote_tkn: Option<Token<'a>>,
-    pub parts: Option<Vec<Node<'a>>>,
+    pub parts: Option<Vec<'a, Node<'a>>>,
     pub close_quote_tkn: Option<Token<'a>>,
 }
 
 /// ScalarEncapsedStringPart node
 #[derive(Debug, Default)]
 pub struct ScalarEncapsedStringPart<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub encapsed_str_tkn: Option<Token<'a>>,
     pub value: Option<Bytes<'a>>,
@@ -1838,7 +1838,7 @@ pub struct ScalarEncapsedStringPart<'a> {
 /// ScalarEncapsedStringVar node
 #[derive(Debug, Default)]
 pub struct ScalarEncapsedStringVar<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub dollar_open_curly_bracket_tkn: Option<Token<'a>>,
     pub name: Option<Node<'a>>,
@@ -1851,7 +1851,7 @@ pub struct ScalarEncapsedStringVar<'a> {
 /// ScalarEncapsedStringVar node
 #[derive(Debug, Default)]
 pub struct ScalarEncapsedStringBrackets<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub open_curly_bracket_tkn: Option<Token<'a>>,
     pub var: Option<Node<'a>>,
@@ -1861,17 +1861,17 @@ pub struct ScalarEncapsedStringBrackets<'a> {
 /// ScalarHeredoc node
 #[derive(Debug, Default)]
 pub struct ScalarHeredoc<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub open_heredoc_tkn: Option<Token<'a>>,
-    pub parts: Option<Vec<Node<'a>>>,
+    pub parts: Option<Vec<'a, Node<'a>>>,
     pub close_heredoc_tkn: Option<Token<'a>>,
 }
 
 /// ScalarLnumber node
 #[derive(Debug, Default)]
 pub struct ScalarLnumber<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub number_tkn: Option<Token<'a>>,
     pub value: Option<Bytes<'a>>,
@@ -1880,7 +1880,7 @@ pub struct ScalarLnumber<'a> {
 /// ScalarMagicConstant node
 #[derive(Debug, Default)]
 pub struct ScalarMagicConstant<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub magic_const_tkn: Option<Token<'a>>,
     pub value: Option<Bytes<'a>>,
@@ -1889,7 +1889,7 @@ pub struct ScalarMagicConstant<'a> {
 /// ScalarString node
 #[derive(Debug, Default)]
 pub struct ScalarString<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub minus_tkn: Option<Token<'a>>,
     pub string_tkn: Option<Token<'a>>,
@@ -1898,34 +1898,34 @@ pub struct ScalarString<'a> {
 
 #[derive(Debug, Default)]
 pub struct Name<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub parts: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub parts: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
 }
 
 #[derive(Debug, Default)]
 pub struct NameFullyQualified<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub ns_separator_tkn: Option<Token<'a>>,
-    pub parts: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub parts: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
 }
 
 #[derive(Debug, Default)]
 pub struct NameRelative<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub ns_tkn: Option<Token<'a>>,
     pub ns_separator_tkn: Option<Token<'a>>,
-    pub parts: Option<Vec<Node<'a>>>,
-    pub separator_tkns: Option<Vec<Token<'a>>>,
+    pub parts: Option<Vec<'a, Node<'a>>>,
+    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
 }
 
 #[derive(Debug, Default)]
 pub struct NamePart<'a> {
-    pub attributes: Attributes,
+    pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub string_tkn: Option<Token<'a>>,
     pub value: Option<Bytes<'a>>,
@@ -1934,175 +1934,175 @@ pub struct NamePart<'a> {
 /// Any AST node. Every variant is boxed so the enum stays two words wide.
 #[derive(Debug)]
 pub enum Node<'a> {
-    Root(Box<Root<'a>>),
-    Nullable(Box<Nullable<'a>>),
-    Union(Box<Union<'a>>),
-    Intersection(Box<Intersection<'a>>),
-    Parameter(Box<Parameter<'a>>),
-    PropertyHook(Box<PropertyHook<'a>>),
-    Identifier(Box<Identifier<'a>>),
-    Argument(Box<Argument<'a>>),
-    Attribute(Box<Attribute<'a>>),
-    AttributeGroup(Box<AttributeGroup<'a>>),
-    StmtBreak(Box<StmtBreak<'a>>),
-    StmtCase(Box<StmtCase<'a>>),
-    StmtCatch(Box<StmtCatch<'a>>),
-    StmtClass(Box<StmtClass<'a>>),
-    StmtClassConstList(Box<StmtClassConstList<'a>>),
-    StmtClassMethod(Box<StmtClassMethod<'a>>),
-    StmtConstList(Box<StmtConstList<'a>>),
-    StmtConstant(Box<StmtConstant<'a>>),
-    StmtContinue(Box<StmtContinue<'a>>),
-    StmtDeclare(Box<StmtDeclare<'a>>),
-    StmtDefault(Box<StmtDefault<'a>>),
-    StmtDo(Box<StmtDo<'a>>),
-    StmtEcho(Box<StmtEcho<'a>>),
-    StmtElse(Box<StmtElse<'a>>),
-    StmtElseIf(Box<StmtElseIf<'a>>),
-    StmtExpression(Box<StmtExpression<'a>>),
-    StmtFinally(Box<StmtFinally<'a>>),
-    StmtFor(Box<StmtFor<'a>>),
-    StmtForeach(Box<StmtForeach<'a>>),
-    StmtFunction(Box<StmtFunction<'a>>),
-    StmtGlobal(Box<StmtGlobal<'a>>),
-    StmtGoto(Box<StmtGoto<'a>>),
-    StmtHaltCompiler(Box<StmtHaltCompiler<'a>>),
-    StmtIf(Box<StmtIf<'a>>),
-    StmtInlineHtml(Box<StmtInlineHtml<'a>>),
-    StmtEnum(Box<StmtEnum<'a>>),
-    StmtEnumCase(Box<StmtEnumCase<'a>>),
-    StmtInterface(Box<StmtInterface<'a>>),
-    StmtLabel(Box<StmtLabel<'a>>),
-    StmtNamespace(Box<StmtNamespace<'a>>),
-    StmtNop(Box<StmtNop<'a>>),
-    StmtProperty(Box<StmtProperty<'a>>),
-    StmtPropertyList(Box<StmtPropertyList<'a>>),
-    StmtReturn(Box<StmtReturn<'a>>),
-    StmtStatic(Box<StmtStatic<'a>>),
-    StmtStaticVar(Box<StmtStaticVar<'a>>),
-    StmtStmtList(Box<StmtStmtList<'a>>),
-    StmtSwitch(Box<StmtSwitch<'a>>),
-    StmtThrow(Box<StmtThrow<'a>>),
-    StmtTrait(Box<StmtTrait<'a>>),
-    StmtTraitUse(Box<StmtTraitUse<'a>>),
-    StmtTraitUseAlias(Box<StmtTraitUseAlias<'a>>),
-    StmtTraitUsePrecedence(Box<StmtTraitUsePrecedence<'a>>),
-    StmtTry(Box<StmtTry<'a>>),
-    StmtUnset(Box<StmtUnset<'a>>),
-    StmtUseList(Box<StmtUseList<'a>>),
-    StmtGroupUseList(Box<StmtGroupUseList<'a>>),
-    StmtUse(Box<StmtUse<'a>>),
-    StmtWhile(Box<StmtWhile<'a>>),
-    ExprArray(Box<ExprArray<'a>>),
-    ExprArrayDimFetch(Box<ExprArrayDimFetch<'a>>),
-    ExprArrayItem(Box<ExprArrayItem<'a>>),
-    ExprArrowFunction(Box<ExprArrowFunction<'a>>),
-    ExprBrackets(Box<ExprBrackets<'a>>),
-    ExprBitwiseNot(Box<ExprBitwiseNot<'a>>),
-    ExprBooleanNot(Box<ExprBooleanNot<'a>>),
-    ExprClassConstFetch(Box<ExprClassConstFetch<'a>>),
-    ExprClone(Box<ExprClone<'a>>),
-    ExprThrow(Box<ExprThrow<'a>>),
-    ExprClosure(Box<ExprClosure<'a>>),
-    ExprClosureUse(Box<ExprClosureUse<'a>>),
-    ExprConstFetch(Box<ExprConstFetch<'a>>),
-    ExprEmpty(Box<ExprEmpty<'a>>),
-    ExprErrorSuppress(Box<ExprErrorSuppress<'a>>),
-    ExprEval(Box<ExprEval<'a>>),
-    ExprExit(Box<ExprExit<'a>>),
-    ExprFunctionCall(Box<ExprFunctionCall<'a>>),
-    ExprInclude(Box<ExprInclude<'a>>),
-    ExprIncludeOnce(Box<ExprIncludeOnce<'a>>),
-    ExprInstanceOf(Box<ExprInstanceOf<'a>>),
-    ExprIsset(Box<ExprIsset<'a>>),
-    ExprList(Box<ExprList<'a>>),
-    ExprMethodCall(Box<ExprMethodCall<'a>>),
-    ExprNullsafeMethodCall(Box<ExprNullsafeMethodCall<'a>>),
-    ExprNullsafePropertyFetch(Box<ExprNullsafePropertyFetch<'a>>),
-    ExprNew(Box<ExprNew<'a>>),
-    ExprPostDec(Box<ExprPostDec<'a>>),
-    ExprPostInc(Box<ExprPostInc<'a>>),
-    ExprPreDec(Box<ExprPreDec<'a>>),
-    ExprPreInc(Box<ExprPreInc<'a>>),
-    ExprPrint(Box<ExprPrint<'a>>),
-    ExprPropertyFetch(Box<ExprPropertyFetch<'a>>),
-    ExprRequire(Box<ExprRequire<'a>>),
-    ExprRequireOnce(Box<ExprRequireOnce<'a>>),
-    ExprShellExec(Box<ExprShellExec<'a>>),
-    ExprStaticCall(Box<ExprStaticCall<'a>>),
-    ExprStaticPropertyFetch(Box<ExprStaticPropertyFetch<'a>>),
-    ExprTernary(Box<ExprTernary<'a>>),
-    ExprMatch(Box<ExprMatch<'a>>),
-    MatchArm(Box<MatchArm<'a>>),
-    ExprUnaryMinus(Box<ExprUnaryMinus<'a>>),
-    ExprUnaryPlus(Box<ExprUnaryPlus<'a>>),
-    ExprVariable(Box<ExprVariable<'a>>),
-    ExprYield(Box<ExprYield<'a>>),
-    ExprYieldFrom(Box<ExprYieldFrom<'a>>),
-    ExprAssign(Box<ExprAssign<'a>>),
-    ExprAssignReference(Box<ExprAssignReference<'a>>),
-    ExprAssignBitwiseAnd(Box<ExprAssignBitwiseAnd<'a>>),
-    ExprAssignBitwiseOr(Box<ExprAssignBitwiseOr<'a>>),
-    ExprAssignBitwiseXor(Box<ExprAssignBitwiseXor<'a>>),
-    ExprAssignCoalesce(Box<ExprAssignCoalesce<'a>>),
-    ExprAssignConcat(Box<ExprAssignConcat<'a>>),
-    ExprAssignDiv(Box<ExprAssignDiv<'a>>),
-    ExprAssignMinus(Box<ExprAssignMinus<'a>>),
-    ExprAssignMod(Box<ExprAssignMod<'a>>),
-    ExprAssignMul(Box<ExprAssignMul<'a>>),
-    ExprAssignPlus(Box<ExprAssignPlus<'a>>),
-    ExprAssignPow(Box<ExprAssignPow<'a>>),
-    ExprAssignShiftLeft(Box<ExprAssignShiftLeft<'a>>),
-    ExprAssignShiftRight(Box<ExprAssignShiftRight<'a>>),
-    ExprBinaryBitwiseAnd(Box<ExprBinaryBitwiseAnd<'a>>),
-    ExprBinaryBitwiseOr(Box<ExprBinaryBitwiseOr<'a>>),
-    ExprBinaryBitwiseXor(Box<ExprBinaryBitwiseXor<'a>>),
-    ExprBinaryBooleanAnd(Box<ExprBinaryBooleanAnd<'a>>),
-    ExprBinaryBooleanOr(Box<ExprBinaryBooleanOr<'a>>),
-    ExprBinaryCoalesce(Box<ExprBinaryCoalesce<'a>>),
-    ExprBinaryPipe(Box<ExprBinaryPipe<'a>>),
-    ExprBinaryConcat(Box<ExprBinaryConcat<'a>>),
-    ExprBinaryDiv(Box<ExprBinaryDiv<'a>>),
-    ExprBinaryEqual(Box<ExprBinaryEqual<'a>>),
-    ExprBinaryGreater(Box<ExprBinaryGreater<'a>>),
-    ExprBinaryGreaterOrEqual(Box<ExprBinaryGreaterOrEqual<'a>>),
-    ExprBinaryIdentical(Box<ExprBinaryIdentical<'a>>),
-    ExprBinaryLogicalAnd(Box<ExprBinaryLogicalAnd<'a>>),
-    ExprBinaryLogicalOr(Box<ExprBinaryLogicalOr<'a>>),
-    ExprBinaryLogicalXor(Box<ExprBinaryLogicalXor<'a>>),
-    ExprBinaryMinus(Box<ExprBinaryMinus<'a>>),
-    ExprBinaryMod(Box<ExprBinaryMod<'a>>),
-    ExprBinaryMul(Box<ExprBinaryMul<'a>>),
-    ExprBinaryNotEqual(Box<ExprBinaryNotEqual<'a>>),
-    ExprBinaryNotIdentical(Box<ExprBinaryNotIdentical<'a>>),
-    ExprBinaryPlus(Box<ExprBinaryPlus<'a>>),
-    ExprBinaryPow(Box<ExprBinaryPow<'a>>),
-    ExprBinaryShiftLeft(Box<ExprBinaryShiftLeft<'a>>),
-    ExprBinaryShiftRight(Box<ExprBinaryShiftRight<'a>>),
-    ExprBinarySmaller(Box<ExprBinarySmaller<'a>>),
-    ExprBinarySmallerOrEqual(Box<ExprBinarySmallerOrEqual<'a>>),
-    ExprBinarySpaceship(Box<ExprBinarySpaceship<'a>>),
-    ExprCastArray(Box<ExprCastArray<'a>>),
-    ExprCastBool(Box<ExprCastBool<'a>>),
-    ExprCastDouble(Box<ExprCastDouble<'a>>),
-    ExprCastInt(Box<ExprCastInt<'a>>),
-    ExprCastObject(Box<ExprCastObject<'a>>),
-    ExprCastString(Box<ExprCastString<'a>>),
-    ExprCastUnset(Box<ExprCastUnset<'a>>),
-    ExprCastVoid(Box<ExprCastVoid<'a>>),
-    ScalarDnumber(Box<ScalarDnumber<'a>>),
-    ScalarEncapsed(Box<ScalarEncapsed<'a>>),
-    ScalarEncapsedStringPart(Box<ScalarEncapsedStringPart<'a>>),
-    ScalarEncapsedStringVar(Box<ScalarEncapsedStringVar<'a>>),
-    ScalarEncapsedStringBrackets(Box<ScalarEncapsedStringBrackets<'a>>),
-    ScalarHeredoc(Box<ScalarHeredoc<'a>>),
-    ScalarLnumber(Box<ScalarLnumber<'a>>),
-    ScalarMagicConstant(Box<ScalarMagicConstant<'a>>),
-    ScalarString(Box<ScalarString<'a>>),
-    Name(Box<Name<'a>>),
-    NameFullyQualified(Box<NameFullyQualified<'a>>),
-    NameRelative(Box<NameRelative<'a>>),
-    NamePart(Box<NamePart<'a>>),
+    Root(&'a mut Root<'a>),
+    Nullable(&'a mut Nullable<'a>),
+    Union(&'a mut Union<'a>),
+    Intersection(&'a mut Intersection<'a>),
+    Parameter(&'a mut Parameter<'a>),
+    PropertyHook(&'a mut PropertyHook<'a>),
+    Identifier(&'a mut Identifier<'a>),
+    Argument(&'a mut Argument<'a>),
+    Attribute(&'a mut Attribute<'a>),
+    AttributeGroup(&'a mut AttributeGroup<'a>),
+    StmtBreak(&'a mut StmtBreak<'a>),
+    StmtCase(&'a mut StmtCase<'a>),
+    StmtCatch(&'a mut StmtCatch<'a>),
+    StmtClass(&'a mut StmtClass<'a>),
+    StmtClassConstList(&'a mut StmtClassConstList<'a>),
+    StmtClassMethod(&'a mut StmtClassMethod<'a>),
+    StmtConstList(&'a mut StmtConstList<'a>),
+    StmtConstant(&'a mut StmtConstant<'a>),
+    StmtContinue(&'a mut StmtContinue<'a>),
+    StmtDeclare(&'a mut StmtDeclare<'a>),
+    StmtDefault(&'a mut StmtDefault<'a>),
+    StmtDo(&'a mut StmtDo<'a>),
+    StmtEcho(&'a mut StmtEcho<'a>),
+    StmtElse(&'a mut StmtElse<'a>),
+    StmtElseIf(&'a mut StmtElseIf<'a>),
+    StmtExpression(&'a mut StmtExpression<'a>),
+    StmtFinally(&'a mut StmtFinally<'a>),
+    StmtFor(&'a mut StmtFor<'a>),
+    StmtForeach(&'a mut StmtForeach<'a>),
+    StmtFunction(&'a mut StmtFunction<'a>),
+    StmtGlobal(&'a mut StmtGlobal<'a>),
+    StmtGoto(&'a mut StmtGoto<'a>),
+    StmtHaltCompiler(&'a mut StmtHaltCompiler<'a>),
+    StmtIf(&'a mut StmtIf<'a>),
+    StmtInlineHtml(&'a mut StmtInlineHtml<'a>),
+    StmtEnum(&'a mut StmtEnum<'a>),
+    StmtEnumCase(&'a mut StmtEnumCase<'a>),
+    StmtInterface(&'a mut StmtInterface<'a>),
+    StmtLabel(&'a mut StmtLabel<'a>),
+    StmtNamespace(&'a mut StmtNamespace<'a>),
+    StmtNop(&'a mut StmtNop<'a>),
+    StmtProperty(&'a mut StmtProperty<'a>),
+    StmtPropertyList(&'a mut StmtPropertyList<'a>),
+    StmtReturn(&'a mut StmtReturn<'a>),
+    StmtStatic(&'a mut StmtStatic<'a>),
+    StmtStaticVar(&'a mut StmtStaticVar<'a>),
+    StmtStmtList(&'a mut StmtStmtList<'a>),
+    StmtSwitch(&'a mut StmtSwitch<'a>),
+    StmtThrow(&'a mut StmtThrow<'a>),
+    StmtTrait(&'a mut StmtTrait<'a>),
+    StmtTraitUse(&'a mut StmtTraitUse<'a>),
+    StmtTraitUseAlias(&'a mut StmtTraitUseAlias<'a>),
+    StmtTraitUsePrecedence(&'a mut StmtTraitUsePrecedence<'a>),
+    StmtTry(&'a mut StmtTry<'a>),
+    StmtUnset(&'a mut StmtUnset<'a>),
+    StmtUseList(&'a mut StmtUseList<'a>),
+    StmtGroupUseList(&'a mut StmtGroupUseList<'a>),
+    StmtUse(&'a mut StmtUse<'a>),
+    StmtWhile(&'a mut StmtWhile<'a>),
+    ExprArray(&'a mut ExprArray<'a>),
+    ExprArrayDimFetch(&'a mut ExprArrayDimFetch<'a>),
+    ExprArrayItem(&'a mut ExprArrayItem<'a>),
+    ExprArrowFunction(&'a mut ExprArrowFunction<'a>),
+    ExprBrackets(&'a mut ExprBrackets<'a>),
+    ExprBitwiseNot(&'a mut ExprBitwiseNot<'a>),
+    ExprBooleanNot(&'a mut ExprBooleanNot<'a>),
+    ExprClassConstFetch(&'a mut ExprClassConstFetch<'a>),
+    ExprClone(&'a mut ExprClone<'a>),
+    ExprThrow(&'a mut ExprThrow<'a>),
+    ExprClosure(&'a mut ExprClosure<'a>),
+    ExprClosureUse(&'a mut ExprClosureUse<'a>),
+    ExprConstFetch(&'a mut ExprConstFetch<'a>),
+    ExprEmpty(&'a mut ExprEmpty<'a>),
+    ExprErrorSuppress(&'a mut ExprErrorSuppress<'a>),
+    ExprEval(&'a mut ExprEval<'a>),
+    ExprExit(&'a mut ExprExit<'a>),
+    ExprFunctionCall(&'a mut ExprFunctionCall<'a>),
+    ExprInclude(&'a mut ExprInclude<'a>),
+    ExprIncludeOnce(&'a mut ExprIncludeOnce<'a>),
+    ExprInstanceOf(&'a mut ExprInstanceOf<'a>),
+    ExprIsset(&'a mut ExprIsset<'a>),
+    ExprList(&'a mut ExprList<'a>),
+    ExprMethodCall(&'a mut ExprMethodCall<'a>),
+    ExprNullsafeMethodCall(&'a mut ExprNullsafeMethodCall<'a>),
+    ExprNullsafePropertyFetch(&'a mut ExprNullsafePropertyFetch<'a>),
+    ExprNew(&'a mut ExprNew<'a>),
+    ExprPostDec(&'a mut ExprPostDec<'a>),
+    ExprPostInc(&'a mut ExprPostInc<'a>),
+    ExprPreDec(&'a mut ExprPreDec<'a>),
+    ExprPreInc(&'a mut ExprPreInc<'a>),
+    ExprPrint(&'a mut ExprPrint<'a>),
+    ExprPropertyFetch(&'a mut ExprPropertyFetch<'a>),
+    ExprRequire(&'a mut ExprRequire<'a>),
+    ExprRequireOnce(&'a mut ExprRequireOnce<'a>),
+    ExprShellExec(&'a mut ExprShellExec<'a>),
+    ExprStaticCall(&'a mut ExprStaticCall<'a>),
+    ExprStaticPropertyFetch(&'a mut ExprStaticPropertyFetch<'a>),
+    ExprTernary(&'a mut ExprTernary<'a>),
+    ExprMatch(&'a mut ExprMatch<'a>),
+    MatchArm(&'a mut MatchArm<'a>),
+    ExprUnaryMinus(&'a mut ExprUnaryMinus<'a>),
+    ExprUnaryPlus(&'a mut ExprUnaryPlus<'a>),
+    ExprVariable(&'a mut ExprVariable<'a>),
+    ExprYield(&'a mut ExprYield<'a>),
+    ExprYieldFrom(&'a mut ExprYieldFrom<'a>),
+    ExprAssign(&'a mut ExprAssign<'a>),
+    ExprAssignReference(&'a mut ExprAssignReference<'a>),
+    ExprAssignBitwiseAnd(&'a mut ExprAssignBitwiseAnd<'a>),
+    ExprAssignBitwiseOr(&'a mut ExprAssignBitwiseOr<'a>),
+    ExprAssignBitwiseXor(&'a mut ExprAssignBitwiseXor<'a>),
+    ExprAssignCoalesce(&'a mut ExprAssignCoalesce<'a>),
+    ExprAssignConcat(&'a mut ExprAssignConcat<'a>),
+    ExprAssignDiv(&'a mut ExprAssignDiv<'a>),
+    ExprAssignMinus(&'a mut ExprAssignMinus<'a>),
+    ExprAssignMod(&'a mut ExprAssignMod<'a>),
+    ExprAssignMul(&'a mut ExprAssignMul<'a>),
+    ExprAssignPlus(&'a mut ExprAssignPlus<'a>),
+    ExprAssignPow(&'a mut ExprAssignPow<'a>),
+    ExprAssignShiftLeft(&'a mut ExprAssignShiftLeft<'a>),
+    ExprAssignShiftRight(&'a mut ExprAssignShiftRight<'a>),
+    ExprBinaryBitwiseAnd(&'a mut ExprBinaryBitwiseAnd<'a>),
+    ExprBinaryBitwiseOr(&'a mut ExprBinaryBitwiseOr<'a>),
+    ExprBinaryBitwiseXor(&'a mut ExprBinaryBitwiseXor<'a>),
+    ExprBinaryBooleanAnd(&'a mut ExprBinaryBooleanAnd<'a>),
+    ExprBinaryBooleanOr(&'a mut ExprBinaryBooleanOr<'a>),
+    ExprBinaryCoalesce(&'a mut ExprBinaryCoalesce<'a>),
+    ExprBinaryPipe(&'a mut ExprBinaryPipe<'a>),
+    ExprBinaryConcat(&'a mut ExprBinaryConcat<'a>),
+    ExprBinaryDiv(&'a mut ExprBinaryDiv<'a>),
+    ExprBinaryEqual(&'a mut ExprBinaryEqual<'a>),
+    ExprBinaryGreater(&'a mut ExprBinaryGreater<'a>),
+    ExprBinaryGreaterOrEqual(&'a mut ExprBinaryGreaterOrEqual<'a>),
+    ExprBinaryIdentical(&'a mut ExprBinaryIdentical<'a>),
+    ExprBinaryLogicalAnd(&'a mut ExprBinaryLogicalAnd<'a>),
+    ExprBinaryLogicalOr(&'a mut ExprBinaryLogicalOr<'a>),
+    ExprBinaryLogicalXor(&'a mut ExprBinaryLogicalXor<'a>),
+    ExprBinaryMinus(&'a mut ExprBinaryMinus<'a>),
+    ExprBinaryMod(&'a mut ExprBinaryMod<'a>),
+    ExprBinaryMul(&'a mut ExprBinaryMul<'a>),
+    ExprBinaryNotEqual(&'a mut ExprBinaryNotEqual<'a>),
+    ExprBinaryNotIdentical(&'a mut ExprBinaryNotIdentical<'a>),
+    ExprBinaryPlus(&'a mut ExprBinaryPlus<'a>),
+    ExprBinaryPow(&'a mut ExprBinaryPow<'a>),
+    ExprBinaryShiftLeft(&'a mut ExprBinaryShiftLeft<'a>),
+    ExprBinaryShiftRight(&'a mut ExprBinaryShiftRight<'a>),
+    ExprBinarySmaller(&'a mut ExprBinarySmaller<'a>),
+    ExprBinarySmallerOrEqual(&'a mut ExprBinarySmallerOrEqual<'a>),
+    ExprBinarySpaceship(&'a mut ExprBinarySpaceship<'a>),
+    ExprCastArray(&'a mut ExprCastArray<'a>),
+    ExprCastBool(&'a mut ExprCastBool<'a>),
+    ExprCastDouble(&'a mut ExprCastDouble<'a>),
+    ExprCastInt(&'a mut ExprCastInt<'a>),
+    ExprCastObject(&'a mut ExprCastObject<'a>),
+    ExprCastString(&'a mut ExprCastString<'a>),
+    ExprCastUnset(&'a mut ExprCastUnset<'a>),
+    ExprCastVoid(&'a mut ExprCastVoid<'a>),
+    ScalarDnumber(&'a mut ScalarDnumber<'a>),
+    ScalarEncapsed(&'a mut ScalarEncapsed<'a>),
+    ScalarEncapsedStringPart(&'a mut ScalarEncapsedStringPart<'a>),
+    ScalarEncapsedStringVar(&'a mut ScalarEncapsedStringVar<'a>),
+    ScalarEncapsedStringBrackets(&'a mut ScalarEncapsedStringBrackets<'a>),
+    ScalarHeredoc(&'a mut ScalarHeredoc<'a>),
+    ScalarLnumber(&'a mut ScalarLnumber<'a>),
+    ScalarMagicConstant(&'a mut ScalarMagicConstant<'a>),
+    ScalarString(&'a mut ScalarString<'a>),
+    Name(&'a mut Name<'a>),
+    NameFullyQualified(&'a mut NameFullyQualified<'a>),
+    NameRelative(&'a mut NameRelative<'a>),
+    NamePart(&'a mut NamePart<'a>),
 }
 
 impl<'a> Node<'a> {
@@ -2457,7 +2457,7 @@ impl<'a> Node<'a> {
     }
 
     /// Attributes assigned to the node after parsing.
-    pub fn attributes(&self) -> &Attributes {
+    pub fn attributes(&self) -> &Attributes<'a> {
         match self {
             Node::Root(n) => &n.attributes,
             Node::Nullable(n) => &n.attributes,
@@ -2632,7 +2632,7 @@ impl<'a> Node<'a> {
     }
 
     /// Mutable attributes of the node.
-    pub fn attributes_mut(&mut self) -> &mut Attributes {
+    pub fn attributes_mut(&mut self) -> &mut Attributes<'a> {
         match self {
             Node::Root(n) => &mut n.attributes,
             Node::Nullable(n) => &mut n.attributes,
@@ -3157,1016 +3157,1016 @@ impl<'a> Node<'a> {
     }
 }
 
-impl<'a> From<Root<'a>> for Node<'a> {
-    fn from(node: Root<'a>) -> Self {
-        Node::Root(Box::new(node))
+impl<'a> IntoNode<'a> for Root<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::Root(arena.alloc(self))
     }
 }
 
-impl<'a> From<Nullable<'a>> for Node<'a> {
-    fn from(node: Nullable<'a>) -> Self {
-        Node::Nullable(Box::new(node))
+impl<'a> IntoNode<'a> for Nullable<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::Nullable(arena.alloc(self))
     }
 }
 
-impl<'a> From<Union<'a>> for Node<'a> {
-    fn from(node: Union<'a>) -> Self {
-        Node::Union(Box::new(node))
+impl<'a> IntoNode<'a> for Union<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::Union(arena.alloc(self))
     }
 }
 
-impl<'a> From<Intersection<'a>> for Node<'a> {
-    fn from(node: Intersection<'a>) -> Self {
-        Node::Intersection(Box::new(node))
+impl<'a> IntoNode<'a> for Intersection<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::Intersection(arena.alloc(self))
     }
 }
 
-impl<'a> From<Parameter<'a>> for Node<'a> {
-    fn from(node: Parameter<'a>) -> Self {
-        Node::Parameter(Box::new(node))
+impl<'a> IntoNode<'a> for Parameter<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::Parameter(arena.alloc(self))
     }
 }
 
-impl<'a> From<PropertyHook<'a>> for Node<'a> {
-    fn from(node: PropertyHook<'a>) -> Self {
-        Node::PropertyHook(Box::new(node))
+impl<'a> IntoNode<'a> for PropertyHook<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::PropertyHook(arena.alloc(self))
     }
 }
 
-impl<'a> From<Identifier<'a>> for Node<'a> {
-    fn from(node: Identifier<'a>) -> Self {
-        Node::Identifier(Box::new(node))
+impl<'a> IntoNode<'a> for Identifier<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::Identifier(arena.alloc(self))
     }
 }
 
-impl<'a> From<Argument<'a>> for Node<'a> {
-    fn from(node: Argument<'a>) -> Self {
-        Node::Argument(Box::new(node))
+impl<'a> IntoNode<'a> for Argument<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::Argument(arena.alloc(self))
     }
 }
 
-impl<'a> From<Attribute<'a>> for Node<'a> {
-    fn from(node: Attribute<'a>) -> Self {
-        Node::Attribute(Box::new(node))
+impl<'a> IntoNode<'a> for Attribute<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::Attribute(arena.alloc(self))
     }
 }
 
-impl<'a> From<AttributeGroup<'a>> for Node<'a> {
-    fn from(node: AttributeGroup<'a>) -> Self {
-        Node::AttributeGroup(Box::new(node))
+impl<'a> IntoNode<'a> for AttributeGroup<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::AttributeGroup(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtBreak<'a>> for Node<'a> {
-    fn from(node: StmtBreak<'a>) -> Self {
-        Node::StmtBreak(Box::new(node))
+impl<'a> IntoNode<'a> for StmtBreak<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtBreak(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtCase<'a>> for Node<'a> {
-    fn from(node: StmtCase<'a>) -> Self {
-        Node::StmtCase(Box::new(node))
+impl<'a> IntoNode<'a> for StmtCase<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtCase(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtCatch<'a>> for Node<'a> {
-    fn from(node: StmtCatch<'a>) -> Self {
-        Node::StmtCatch(Box::new(node))
+impl<'a> IntoNode<'a> for StmtCatch<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtCatch(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtClass<'a>> for Node<'a> {
-    fn from(node: StmtClass<'a>) -> Self {
-        Node::StmtClass(Box::new(node))
+impl<'a> IntoNode<'a> for StmtClass<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtClass(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtClassConstList<'a>> for Node<'a> {
-    fn from(node: StmtClassConstList<'a>) -> Self {
-        Node::StmtClassConstList(Box::new(node))
+impl<'a> IntoNode<'a> for StmtClassConstList<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtClassConstList(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtClassMethod<'a>> for Node<'a> {
-    fn from(node: StmtClassMethod<'a>) -> Self {
-        Node::StmtClassMethod(Box::new(node))
+impl<'a> IntoNode<'a> for StmtClassMethod<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtClassMethod(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtConstList<'a>> for Node<'a> {
-    fn from(node: StmtConstList<'a>) -> Self {
-        Node::StmtConstList(Box::new(node))
+impl<'a> IntoNode<'a> for StmtConstList<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtConstList(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtConstant<'a>> for Node<'a> {
-    fn from(node: StmtConstant<'a>) -> Self {
-        Node::StmtConstant(Box::new(node))
+impl<'a> IntoNode<'a> for StmtConstant<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtConstant(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtContinue<'a>> for Node<'a> {
-    fn from(node: StmtContinue<'a>) -> Self {
-        Node::StmtContinue(Box::new(node))
+impl<'a> IntoNode<'a> for StmtContinue<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtContinue(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtDeclare<'a>> for Node<'a> {
-    fn from(node: StmtDeclare<'a>) -> Self {
-        Node::StmtDeclare(Box::new(node))
+impl<'a> IntoNode<'a> for StmtDeclare<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtDeclare(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtDefault<'a>> for Node<'a> {
-    fn from(node: StmtDefault<'a>) -> Self {
-        Node::StmtDefault(Box::new(node))
+impl<'a> IntoNode<'a> for StmtDefault<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtDefault(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtDo<'a>> for Node<'a> {
-    fn from(node: StmtDo<'a>) -> Self {
-        Node::StmtDo(Box::new(node))
+impl<'a> IntoNode<'a> for StmtDo<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtDo(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtEcho<'a>> for Node<'a> {
-    fn from(node: StmtEcho<'a>) -> Self {
-        Node::StmtEcho(Box::new(node))
+impl<'a> IntoNode<'a> for StmtEcho<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtEcho(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtElse<'a>> for Node<'a> {
-    fn from(node: StmtElse<'a>) -> Self {
-        Node::StmtElse(Box::new(node))
+impl<'a> IntoNode<'a> for StmtElse<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtElse(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtElseIf<'a>> for Node<'a> {
-    fn from(node: StmtElseIf<'a>) -> Self {
-        Node::StmtElseIf(Box::new(node))
+impl<'a> IntoNode<'a> for StmtElseIf<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtElseIf(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtExpression<'a>> for Node<'a> {
-    fn from(node: StmtExpression<'a>) -> Self {
-        Node::StmtExpression(Box::new(node))
+impl<'a> IntoNode<'a> for StmtExpression<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtExpression(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtFinally<'a>> for Node<'a> {
-    fn from(node: StmtFinally<'a>) -> Self {
-        Node::StmtFinally(Box::new(node))
+impl<'a> IntoNode<'a> for StmtFinally<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtFinally(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtFor<'a>> for Node<'a> {
-    fn from(node: StmtFor<'a>) -> Self {
-        Node::StmtFor(Box::new(node))
+impl<'a> IntoNode<'a> for StmtFor<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtFor(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtForeach<'a>> for Node<'a> {
-    fn from(node: StmtForeach<'a>) -> Self {
-        Node::StmtForeach(Box::new(node))
+impl<'a> IntoNode<'a> for StmtForeach<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtForeach(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtFunction<'a>> for Node<'a> {
-    fn from(node: StmtFunction<'a>) -> Self {
-        Node::StmtFunction(Box::new(node))
+impl<'a> IntoNode<'a> for StmtFunction<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtFunction(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtGlobal<'a>> for Node<'a> {
-    fn from(node: StmtGlobal<'a>) -> Self {
-        Node::StmtGlobal(Box::new(node))
+impl<'a> IntoNode<'a> for StmtGlobal<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtGlobal(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtGoto<'a>> for Node<'a> {
-    fn from(node: StmtGoto<'a>) -> Self {
-        Node::StmtGoto(Box::new(node))
+impl<'a> IntoNode<'a> for StmtGoto<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtGoto(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtHaltCompiler<'a>> for Node<'a> {
-    fn from(node: StmtHaltCompiler<'a>) -> Self {
-        Node::StmtHaltCompiler(Box::new(node))
+impl<'a> IntoNode<'a> for StmtHaltCompiler<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtHaltCompiler(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtIf<'a>> for Node<'a> {
-    fn from(node: StmtIf<'a>) -> Self {
-        Node::StmtIf(Box::new(node))
+impl<'a> IntoNode<'a> for StmtIf<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtIf(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtInlineHtml<'a>> for Node<'a> {
-    fn from(node: StmtInlineHtml<'a>) -> Self {
-        Node::StmtInlineHtml(Box::new(node))
+impl<'a> IntoNode<'a> for StmtInlineHtml<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtInlineHtml(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtEnum<'a>> for Node<'a> {
-    fn from(node: StmtEnum<'a>) -> Self {
-        Node::StmtEnum(Box::new(node))
+impl<'a> IntoNode<'a> for StmtEnum<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtEnum(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtEnumCase<'a>> for Node<'a> {
-    fn from(node: StmtEnumCase<'a>) -> Self {
-        Node::StmtEnumCase(Box::new(node))
+impl<'a> IntoNode<'a> for StmtEnumCase<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtEnumCase(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtInterface<'a>> for Node<'a> {
-    fn from(node: StmtInterface<'a>) -> Self {
-        Node::StmtInterface(Box::new(node))
+impl<'a> IntoNode<'a> for StmtInterface<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtInterface(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtLabel<'a>> for Node<'a> {
-    fn from(node: StmtLabel<'a>) -> Self {
-        Node::StmtLabel(Box::new(node))
+impl<'a> IntoNode<'a> for StmtLabel<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtLabel(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtNamespace<'a>> for Node<'a> {
-    fn from(node: StmtNamespace<'a>) -> Self {
-        Node::StmtNamespace(Box::new(node))
+impl<'a> IntoNode<'a> for StmtNamespace<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtNamespace(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtNop<'a>> for Node<'a> {
-    fn from(node: StmtNop<'a>) -> Self {
-        Node::StmtNop(Box::new(node))
+impl<'a> IntoNode<'a> for StmtNop<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtNop(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtProperty<'a>> for Node<'a> {
-    fn from(node: StmtProperty<'a>) -> Self {
-        Node::StmtProperty(Box::new(node))
+impl<'a> IntoNode<'a> for StmtProperty<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtProperty(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtPropertyList<'a>> for Node<'a> {
-    fn from(node: StmtPropertyList<'a>) -> Self {
-        Node::StmtPropertyList(Box::new(node))
+impl<'a> IntoNode<'a> for StmtPropertyList<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtPropertyList(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtReturn<'a>> for Node<'a> {
-    fn from(node: StmtReturn<'a>) -> Self {
-        Node::StmtReturn(Box::new(node))
+impl<'a> IntoNode<'a> for StmtReturn<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtReturn(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtStatic<'a>> for Node<'a> {
-    fn from(node: StmtStatic<'a>) -> Self {
-        Node::StmtStatic(Box::new(node))
+impl<'a> IntoNode<'a> for StmtStatic<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtStatic(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtStaticVar<'a>> for Node<'a> {
-    fn from(node: StmtStaticVar<'a>) -> Self {
-        Node::StmtStaticVar(Box::new(node))
+impl<'a> IntoNode<'a> for StmtStaticVar<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtStaticVar(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtStmtList<'a>> for Node<'a> {
-    fn from(node: StmtStmtList<'a>) -> Self {
-        Node::StmtStmtList(Box::new(node))
+impl<'a> IntoNode<'a> for StmtStmtList<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtStmtList(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtSwitch<'a>> for Node<'a> {
-    fn from(node: StmtSwitch<'a>) -> Self {
-        Node::StmtSwitch(Box::new(node))
+impl<'a> IntoNode<'a> for StmtSwitch<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtSwitch(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtThrow<'a>> for Node<'a> {
-    fn from(node: StmtThrow<'a>) -> Self {
-        Node::StmtThrow(Box::new(node))
+impl<'a> IntoNode<'a> for StmtThrow<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtThrow(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtTrait<'a>> for Node<'a> {
-    fn from(node: StmtTrait<'a>) -> Self {
-        Node::StmtTrait(Box::new(node))
+impl<'a> IntoNode<'a> for StmtTrait<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtTrait(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtTraitUse<'a>> for Node<'a> {
-    fn from(node: StmtTraitUse<'a>) -> Self {
-        Node::StmtTraitUse(Box::new(node))
+impl<'a> IntoNode<'a> for StmtTraitUse<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtTraitUse(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtTraitUseAlias<'a>> for Node<'a> {
-    fn from(node: StmtTraitUseAlias<'a>) -> Self {
-        Node::StmtTraitUseAlias(Box::new(node))
+impl<'a> IntoNode<'a> for StmtTraitUseAlias<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtTraitUseAlias(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtTraitUsePrecedence<'a>> for Node<'a> {
-    fn from(node: StmtTraitUsePrecedence<'a>) -> Self {
-        Node::StmtTraitUsePrecedence(Box::new(node))
+impl<'a> IntoNode<'a> for StmtTraitUsePrecedence<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtTraitUsePrecedence(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtTry<'a>> for Node<'a> {
-    fn from(node: StmtTry<'a>) -> Self {
-        Node::StmtTry(Box::new(node))
+impl<'a> IntoNode<'a> for StmtTry<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtTry(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtUnset<'a>> for Node<'a> {
-    fn from(node: StmtUnset<'a>) -> Self {
-        Node::StmtUnset(Box::new(node))
+impl<'a> IntoNode<'a> for StmtUnset<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtUnset(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtUseList<'a>> for Node<'a> {
-    fn from(node: StmtUseList<'a>) -> Self {
-        Node::StmtUseList(Box::new(node))
+impl<'a> IntoNode<'a> for StmtUseList<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtUseList(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtGroupUseList<'a>> for Node<'a> {
-    fn from(node: StmtGroupUseList<'a>) -> Self {
-        Node::StmtGroupUseList(Box::new(node))
+impl<'a> IntoNode<'a> for StmtGroupUseList<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtGroupUseList(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtUse<'a>> for Node<'a> {
-    fn from(node: StmtUse<'a>) -> Self {
-        Node::StmtUse(Box::new(node))
+impl<'a> IntoNode<'a> for StmtUse<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtUse(arena.alloc(self))
     }
 }
 
-impl<'a> From<StmtWhile<'a>> for Node<'a> {
-    fn from(node: StmtWhile<'a>) -> Self {
-        Node::StmtWhile(Box::new(node))
+impl<'a> IntoNode<'a> for StmtWhile<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::StmtWhile(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprArray<'a>> for Node<'a> {
-    fn from(node: ExprArray<'a>) -> Self {
-        Node::ExprArray(Box::new(node))
+impl<'a> IntoNode<'a> for ExprArray<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprArray(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprArrayDimFetch<'a>> for Node<'a> {
-    fn from(node: ExprArrayDimFetch<'a>) -> Self {
-        Node::ExprArrayDimFetch(Box::new(node))
+impl<'a> IntoNode<'a> for ExprArrayDimFetch<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprArrayDimFetch(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprArrayItem<'a>> for Node<'a> {
-    fn from(node: ExprArrayItem<'a>) -> Self {
-        Node::ExprArrayItem(Box::new(node))
+impl<'a> IntoNode<'a> for ExprArrayItem<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprArrayItem(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprArrowFunction<'a>> for Node<'a> {
-    fn from(node: ExprArrowFunction<'a>) -> Self {
-        Node::ExprArrowFunction(Box::new(node))
+impl<'a> IntoNode<'a> for ExprArrowFunction<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprArrowFunction(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprBrackets<'a>> for Node<'a> {
-    fn from(node: ExprBrackets<'a>) -> Self {
-        Node::ExprBrackets(Box::new(node))
+impl<'a> IntoNode<'a> for ExprBrackets<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprBrackets(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprBitwiseNot<'a>> for Node<'a> {
-    fn from(node: ExprBitwiseNot<'a>) -> Self {
-        Node::ExprBitwiseNot(Box::new(node))
+impl<'a> IntoNode<'a> for ExprBitwiseNot<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprBitwiseNot(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprBooleanNot<'a>> for Node<'a> {
-    fn from(node: ExprBooleanNot<'a>) -> Self {
-        Node::ExprBooleanNot(Box::new(node))
+impl<'a> IntoNode<'a> for ExprBooleanNot<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprBooleanNot(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprClassConstFetch<'a>> for Node<'a> {
-    fn from(node: ExprClassConstFetch<'a>) -> Self {
-        Node::ExprClassConstFetch(Box::new(node))
+impl<'a> IntoNode<'a> for ExprClassConstFetch<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprClassConstFetch(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprClone<'a>> for Node<'a> {
-    fn from(node: ExprClone<'a>) -> Self {
-        Node::ExprClone(Box::new(node))
+impl<'a> IntoNode<'a> for ExprClone<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprClone(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprThrow<'a>> for Node<'a> {
-    fn from(node: ExprThrow<'a>) -> Self {
-        Node::ExprThrow(Box::new(node))
+impl<'a> IntoNode<'a> for ExprThrow<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprThrow(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprClosure<'a>> for Node<'a> {
-    fn from(node: ExprClosure<'a>) -> Self {
-        Node::ExprClosure(Box::new(node))
+impl<'a> IntoNode<'a> for ExprClosure<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprClosure(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprClosureUse<'a>> for Node<'a> {
-    fn from(node: ExprClosureUse<'a>) -> Self {
-        Node::ExprClosureUse(Box::new(node))
+impl<'a> IntoNode<'a> for ExprClosureUse<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprClosureUse(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprConstFetch<'a>> for Node<'a> {
-    fn from(node: ExprConstFetch<'a>) -> Self {
-        Node::ExprConstFetch(Box::new(node))
+impl<'a> IntoNode<'a> for ExprConstFetch<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprConstFetch(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprEmpty<'a>> for Node<'a> {
-    fn from(node: ExprEmpty<'a>) -> Self {
-        Node::ExprEmpty(Box::new(node))
+impl<'a> IntoNode<'a> for ExprEmpty<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprEmpty(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprErrorSuppress<'a>> for Node<'a> {
-    fn from(node: ExprErrorSuppress<'a>) -> Self {
-        Node::ExprErrorSuppress(Box::new(node))
+impl<'a> IntoNode<'a> for ExprErrorSuppress<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprErrorSuppress(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprEval<'a>> for Node<'a> {
-    fn from(node: ExprEval<'a>) -> Self {
-        Node::ExprEval(Box::new(node))
+impl<'a> IntoNode<'a> for ExprEval<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprEval(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprExit<'a>> for Node<'a> {
-    fn from(node: ExprExit<'a>) -> Self {
-        Node::ExprExit(Box::new(node))
+impl<'a> IntoNode<'a> for ExprExit<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprExit(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprFunctionCall<'a>> for Node<'a> {
-    fn from(node: ExprFunctionCall<'a>) -> Self {
-        Node::ExprFunctionCall(Box::new(node))
+impl<'a> IntoNode<'a> for ExprFunctionCall<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprFunctionCall(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprInclude<'a>> for Node<'a> {
-    fn from(node: ExprInclude<'a>) -> Self {
-        Node::ExprInclude(Box::new(node))
+impl<'a> IntoNode<'a> for ExprInclude<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprInclude(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprIncludeOnce<'a>> for Node<'a> {
-    fn from(node: ExprIncludeOnce<'a>) -> Self {
-        Node::ExprIncludeOnce(Box::new(node))
+impl<'a> IntoNode<'a> for ExprIncludeOnce<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprIncludeOnce(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprInstanceOf<'a>> for Node<'a> {
-    fn from(node: ExprInstanceOf<'a>) -> Self {
-        Node::ExprInstanceOf(Box::new(node))
+impl<'a> IntoNode<'a> for ExprInstanceOf<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprInstanceOf(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprIsset<'a>> for Node<'a> {
-    fn from(node: ExprIsset<'a>) -> Self {
-        Node::ExprIsset(Box::new(node))
+impl<'a> IntoNode<'a> for ExprIsset<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprIsset(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprList<'a>> for Node<'a> {
-    fn from(node: ExprList<'a>) -> Self {
-        Node::ExprList(Box::new(node))
+impl<'a> IntoNode<'a> for ExprList<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprList(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprMethodCall<'a>> for Node<'a> {
-    fn from(node: ExprMethodCall<'a>) -> Self {
-        Node::ExprMethodCall(Box::new(node))
+impl<'a> IntoNode<'a> for ExprMethodCall<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprMethodCall(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprNullsafeMethodCall<'a>> for Node<'a> {
-    fn from(node: ExprNullsafeMethodCall<'a>) -> Self {
-        Node::ExprNullsafeMethodCall(Box::new(node))
+impl<'a> IntoNode<'a> for ExprNullsafeMethodCall<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprNullsafeMethodCall(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprNullsafePropertyFetch<'a>> for Node<'a> {
-    fn from(node: ExprNullsafePropertyFetch<'a>) -> Self {
-        Node::ExprNullsafePropertyFetch(Box::new(node))
+impl<'a> IntoNode<'a> for ExprNullsafePropertyFetch<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprNullsafePropertyFetch(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprNew<'a>> for Node<'a> {
-    fn from(node: ExprNew<'a>) -> Self {
-        Node::ExprNew(Box::new(node))
+impl<'a> IntoNode<'a> for ExprNew<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprNew(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprPostDec<'a>> for Node<'a> {
-    fn from(node: ExprPostDec<'a>) -> Self {
-        Node::ExprPostDec(Box::new(node))
+impl<'a> IntoNode<'a> for ExprPostDec<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprPostDec(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprPostInc<'a>> for Node<'a> {
-    fn from(node: ExprPostInc<'a>) -> Self {
-        Node::ExprPostInc(Box::new(node))
+impl<'a> IntoNode<'a> for ExprPostInc<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprPostInc(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprPreDec<'a>> for Node<'a> {
-    fn from(node: ExprPreDec<'a>) -> Self {
-        Node::ExprPreDec(Box::new(node))
+impl<'a> IntoNode<'a> for ExprPreDec<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprPreDec(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprPreInc<'a>> for Node<'a> {
-    fn from(node: ExprPreInc<'a>) -> Self {
-        Node::ExprPreInc(Box::new(node))
+impl<'a> IntoNode<'a> for ExprPreInc<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprPreInc(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprPrint<'a>> for Node<'a> {
-    fn from(node: ExprPrint<'a>) -> Self {
-        Node::ExprPrint(Box::new(node))
+impl<'a> IntoNode<'a> for ExprPrint<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprPrint(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprPropertyFetch<'a>> for Node<'a> {
-    fn from(node: ExprPropertyFetch<'a>) -> Self {
-        Node::ExprPropertyFetch(Box::new(node))
+impl<'a> IntoNode<'a> for ExprPropertyFetch<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprPropertyFetch(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprRequire<'a>> for Node<'a> {
-    fn from(node: ExprRequire<'a>) -> Self {
-        Node::ExprRequire(Box::new(node))
+impl<'a> IntoNode<'a> for ExprRequire<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprRequire(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprRequireOnce<'a>> for Node<'a> {
-    fn from(node: ExprRequireOnce<'a>) -> Self {
-        Node::ExprRequireOnce(Box::new(node))
+impl<'a> IntoNode<'a> for ExprRequireOnce<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprRequireOnce(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprShellExec<'a>> for Node<'a> {
-    fn from(node: ExprShellExec<'a>) -> Self {
-        Node::ExprShellExec(Box::new(node))
+impl<'a> IntoNode<'a> for ExprShellExec<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprShellExec(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprStaticCall<'a>> for Node<'a> {
-    fn from(node: ExprStaticCall<'a>) -> Self {
-        Node::ExprStaticCall(Box::new(node))
+impl<'a> IntoNode<'a> for ExprStaticCall<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprStaticCall(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprStaticPropertyFetch<'a>> for Node<'a> {
-    fn from(node: ExprStaticPropertyFetch<'a>) -> Self {
-        Node::ExprStaticPropertyFetch(Box::new(node))
+impl<'a> IntoNode<'a> for ExprStaticPropertyFetch<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprStaticPropertyFetch(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprTernary<'a>> for Node<'a> {
-    fn from(node: ExprTernary<'a>) -> Self {
-        Node::ExprTernary(Box::new(node))
+impl<'a> IntoNode<'a> for ExprTernary<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprTernary(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprMatch<'a>> for Node<'a> {
-    fn from(node: ExprMatch<'a>) -> Self {
-        Node::ExprMatch(Box::new(node))
+impl<'a> IntoNode<'a> for ExprMatch<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprMatch(arena.alloc(self))
     }
 }
 
-impl<'a> From<MatchArm<'a>> for Node<'a> {
-    fn from(node: MatchArm<'a>) -> Self {
-        Node::MatchArm(Box::new(node))
+impl<'a> IntoNode<'a> for MatchArm<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::MatchArm(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprUnaryMinus<'a>> for Node<'a> {
-    fn from(node: ExprUnaryMinus<'a>) -> Self {
-        Node::ExprUnaryMinus(Box::new(node))
+impl<'a> IntoNode<'a> for ExprUnaryMinus<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprUnaryMinus(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprUnaryPlus<'a>> for Node<'a> {
-    fn from(node: ExprUnaryPlus<'a>) -> Self {
-        Node::ExprUnaryPlus(Box::new(node))
+impl<'a> IntoNode<'a> for ExprUnaryPlus<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprUnaryPlus(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprVariable<'a>> for Node<'a> {
-    fn from(node: ExprVariable<'a>) -> Self {
-        Node::ExprVariable(Box::new(node))
+impl<'a> IntoNode<'a> for ExprVariable<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprVariable(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprYield<'a>> for Node<'a> {
-    fn from(node: ExprYield<'a>) -> Self {
-        Node::ExprYield(Box::new(node))
+impl<'a> IntoNode<'a> for ExprYield<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprYield(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprYieldFrom<'a>> for Node<'a> {
-    fn from(node: ExprYieldFrom<'a>) -> Self {
-        Node::ExprYieldFrom(Box::new(node))
+impl<'a> IntoNode<'a> for ExprYieldFrom<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprYieldFrom(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprAssign<'a>> for Node<'a> {
-    fn from(node: ExprAssign<'a>) -> Self {
-        Node::ExprAssign(Box::new(node))
+impl<'a> IntoNode<'a> for ExprAssign<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprAssign(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprAssignReference<'a>> for Node<'a> {
-    fn from(node: ExprAssignReference<'a>) -> Self {
-        Node::ExprAssignReference(Box::new(node))
+impl<'a> IntoNode<'a> for ExprAssignReference<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprAssignReference(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprAssignBitwiseAnd<'a>> for Node<'a> {
-    fn from(node: ExprAssignBitwiseAnd<'a>) -> Self {
-        Node::ExprAssignBitwiseAnd(Box::new(node))
+impl<'a> IntoNode<'a> for ExprAssignBitwiseAnd<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprAssignBitwiseAnd(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprAssignBitwiseOr<'a>> for Node<'a> {
-    fn from(node: ExprAssignBitwiseOr<'a>) -> Self {
-        Node::ExprAssignBitwiseOr(Box::new(node))
+impl<'a> IntoNode<'a> for ExprAssignBitwiseOr<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprAssignBitwiseOr(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprAssignBitwiseXor<'a>> for Node<'a> {
-    fn from(node: ExprAssignBitwiseXor<'a>) -> Self {
-        Node::ExprAssignBitwiseXor(Box::new(node))
+impl<'a> IntoNode<'a> for ExprAssignBitwiseXor<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprAssignBitwiseXor(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprAssignCoalesce<'a>> for Node<'a> {
-    fn from(node: ExprAssignCoalesce<'a>) -> Self {
-        Node::ExprAssignCoalesce(Box::new(node))
+impl<'a> IntoNode<'a> for ExprAssignCoalesce<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprAssignCoalesce(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprAssignConcat<'a>> for Node<'a> {
-    fn from(node: ExprAssignConcat<'a>) -> Self {
-        Node::ExprAssignConcat(Box::new(node))
+impl<'a> IntoNode<'a> for ExprAssignConcat<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprAssignConcat(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprAssignDiv<'a>> for Node<'a> {
-    fn from(node: ExprAssignDiv<'a>) -> Self {
-        Node::ExprAssignDiv(Box::new(node))
+impl<'a> IntoNode<'a> for ExprAssignDiv<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprAssignDiv(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprAssignMinus<'a>> for Node<'a> {
-    fn from(node: ExprAssignMinus<'a>) -> Self {
-        Node::ExprAssignMinus(Box::new(node))
+impl<'a> IntoNode<'a> for ExprAssignMinus<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprAssignMinus(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprAssignMod<'a>> for Node<'a> {
-    fn from(node: ExprAssignMod<'a>) -> Self {
-        Node::ExprAssignMod(Box::new(node))
+impl<'a> IntoNode<'a> for ExprAssignMod<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprAssignMod(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprAssignMul<'a>> for Node<'a> {
-    fn from(node: ExprAssignMul<'a>) -> Self {
-        Node::ExprAssignMul(Box::new(node))
+impl<'a> IntoNode<'a> for ExprAssignMul<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprAssignMul(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprAssignPlus<'a>> for Node<'a> {
-    fn from(node: ExprAssignPlus<'a>) -> Self {
-        Node::ExprAssignPlus(Box::new(node))
+impl<'a> IntoNode<'a> for ExprAssignPlus<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprAssignPlus(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprAssignPow<'a>> for Node<'a> {
-    fn from(node: ExprAssignPow<'a>) -> Self {
-        Node::ExprAssignPow(Box::new(node))
+impl<'a> IntoNode<'a> for ExprAssignPow<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprAssignPow(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprAssignShiftLeft<'a>> for Node<'a> {
-    fn from(node: ExprAssignShiftLeft<'a>) -> Self {
-        Node::ExprAssignShiftLeft(Box::new(node))
+impl<'a> IntoNode<'a> for ExprAssignShiftLeft<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprAssignShiftLeft(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprAssignShiftRight<'a>> for Node<'a> {
-    fn from(node: ExprAssignShiftRight<'a>) -> Self {
-        Node::ExprAssignShiftRight(Box::new(node))
+impl<'a> IntoNode<'a> for ExprAssignShiftRight<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprAssignShiftRight(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprBinaryBitwiseAnd<'a>> for Node<'a> {
-    fn from(node: ExprBinaryBitwiseAnd<'a>) -> Self {
-        Node::ExprBinaryBitwiseAnd(Box::new(node))
+impl<'a> IntoNode<'a> for ExprBinaryBitwiseAnd<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprBinaryBitwiseAnd(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprBinaryBitwiseOr<'a>> for Node<'a> {
-    fn from(node: ExprBinaryBitwiseOr<'a>) -> Self {
-        Node::ExprBinaryBitwiseOr(Box::new(node))
+impl<'a> IntoNode<'a> for ExprBinaryBitwiseOr<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprBinaryBitwiseOr(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprBinaryBitwiseXor<'a>> for Node<'a> {
-    fn from(node: ExprBinaryBitwiseXor<'a>) -> Self {
-        Node::ExprBinaryBitwiseXor(Box::new(node))
+impl<'a> IntoNode<'a> for ExprBinaryBitwiseXor<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprBinaryBitwiseXor(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprBinaryBooleanAnd<'a>> for Node<'a> {
-    fn from(node: ExprBinaryBooleanAnd<'a>) -> Self {
-        Node::ExprBinaryBooleanAnd(Box::new(node))
+impl<'a> IntoNode<'a> for ExprBinaryBooleanAnd<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprBinaryBooleanAnd(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprBinaryBooleanOr<'a>> for Node<'a> {
-    fn from(node: ExprBinaryBooleanOr<'a>) -> Self {
-        Node::ExprBinaryBooleanOr(Box::new(node))
+impl<'a> IntoNode<'a> for ExprBinaryBooleanOr<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprBinaryBooleanOr(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprBinaryCoalesce<'a>> for Node<'a> {
-    fn from(node: ExprBinaryCoalesce<'a>) -> Self {
-        Node::ExprBinaryCoalesce(Box::new(node))
+impl<'a> IntoNode<'a> for ExprBinaryCoalesce<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprBinaryCoalesce(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprBinaryPipe<'a>> for Node<'a> {
-    fn from(node: ExprBinaryPipe<'a>) -> Self {
-        Node::ExprBinaryPipe(Box::new(node))
+impl<'a> IntoNode<'a> for ExprBinaryPipe<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprBinaryPipe(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprBinaryConcat<'a>> for Node<'a> {
-    fn from(node: ExprBinaryConcat<'a>) -> Self {
-        Node::ExprBinaryConcat(Box::new(node))
+impl<'a> IntoNode<'a> for ExprBinaryConcat<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprBinaryConcat(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprBinaryDiv<'a>> for Node<'a> {
-    fn from(node: ExprBinaryDiv<'a>) -> Self {
-        Node::ExprBinaryDiv(Box::new(node))
+impl<'a> IntoNode<'a> for ExprBinaryDiv<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprBinaryDiv(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprBinaryEqual<'a>> for Node<'a> {
-    fn from(node: ExprBinaryEqual<'a>) -> Self {
-        Node::ExprBinaryEqual(Box::new(node))
+impl<'a> IntoNode<'a> for ExprBinaryEqual<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprBinaryEqual(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprBinaryGreater<'a>> for Node<'a> {
-    fn from(node: ExprBinaryGreater<'a>) -> Self {
-        Node::ExprBinaryGreater(Box::new(node))
+impl<'a> IntoNode<'a> for ExprBinaryGreater<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprBinaryGreater(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprBinaryGreaterOrEqual<'a>> for Node<'a> {
-    fn from(node: ExprBinaryGreaterOrEqual<'a>) -> Self {
-        Node::ExprBinaryGreaterOrEqual(Box::new(node))
+impl<'a> IntoNode<'a> for ExprBinaryGreaterOrEqual<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprBinaryGreaterOrEqual(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprBinaryIdentical<'a>> for Node<'a> {
-    fn from(node: ExprBinaryIdentical<'a>) -> Self {
-        Node::ExprBinaryIdentical(Box::new(node))
+impl<'a> IntoNode<'a> for ExprBinaryIdentical<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprBinaryIdentical(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprBinaryLogicalAnd<'a>> for Node<'a> {
-    fn from(node: ExprBinaryLogicalAnd<'a>) -> Self {
-        Node::ExprBinaryLogicalAnd(Box::new(node))
+impl<'a> IntoNode<'a> for ExprBinaryLogicalAnd<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprBinaryLogicalAnd(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprBinaryLogicalOr<'a>> for Node<'a> {
-    fn from(node: ExprBinaryLogicalOr<'a>) -> Self {
-        Node::ExprBinaryLogicalOr(Box::new(node))
+impl<'a> IntoNode<'a> for ExprBinaryLogicalOr<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprBinaryLogicalOr(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprBinaryLogicalXor<'a>> for Node<'a> {
-    fn from(node: ExprBinaryLogicalXor<'a>) -> Self {
-        Node::ExprBinaryLogicalXor(Box::new(node))
+impl<'a> IntoNode<'a> for ExprBinaryLogicalXor<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprBinaryLogicalXor(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprBinaryMinus<'a>> for Node<'a> {
-    fn from(node: ExprBinaryMinus<'a>) -> Self {
-        Node::ExprBinaryMinus(Box::new(node))
+impl<'a> IntoNode<'a> for ExprBinaryMinus<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprBinaryMinus(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprBinaryMod<'a>> for Node<'a> {
-    fn from(node: ExprBinaryMod<'a>) -> Self {
-        Node::ExprBinaryMod(Box::new(node))
+impl<'a> IntoNode<'a> for ExprBinaryMod<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprBinaryMod(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprBinaryMul<'a>> for Node<'a> {
-    fn from(node: ExprBinaryMul<'a>) -> Self {
-        Node::ExprBinaryMul(Box::new(node))
+impl<'a> IntoNode<'a> for ExprBinaryMul<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprBinaryMul(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprBinaryNotEqual<'a>> for Node<'a> {
-    fn from(node: ExprBinaryNotEqual<'a>) -> Self {
-        Node::ExprBinaryNotEqual(Box::new(node))
+impl<'a> IntoNode<'a> for ExprBinaryNotEqual<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprBinaryNotEqual(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprBinaryNotIdentical<'a>> for Node<'a> {
-    fn from(node: ExprBinaryNotIdentical<'a>) -> Self {
-        Node::ExprBinaryNotIdentical(Box::new(node))
+impl<'a> IntoNode<'a> for ExprBinaryNotIdentical<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprBinaryNotIdentical(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprBinaryPlus<'a>> for Node<'a> {
-    fn from(node: ExprBinaryPlus<'a>) -> Self {
-        Node::ExprBinaryPlus(Box::new(node))
+impl<'a> IntoNode<'a> for ExprBinaryPlus<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprBinaryPlus(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprBinaryPow<'a>> for Node<'a> {
-    fn from(node: ExprBinaryPow<'a>) -> Self {
-        Node::ExprBinaryPow(Box::new(node))
+impl<'a> IntoNode<'a> for ExprBinaryPow<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprBinaryPow(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprBinaryShiftLeft<'a>> for Node<'a> {
-    fn from(node: ExprBinaryShiftLeft<'a>) -> Self {
-        Node::ExprBinaryShiftLeft(Box::new(node))
+impl<'a> IntoNode<'a> for ExprBinaryShiftLeft<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprBinaryShiftLeft(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprBinaryShiftRight<'a>> for Node<'a> {
-    fn from(node: ExprBinaryShiftRight<'a>) -> Self {
-        Node::ExprBinaryShiftRight(Box::new(node))
+impl<'a> IntoNode<'a> for ExprBinaryShiftRight<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprBinaryShiftRight(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprBinarySmaller<'a>> for Node<'a> {
-    fn from(node: ExprBinarySmaller<'a>) -> Self {
-        Node::ExprBinarySmaller(Box::new(node))
+impl<'a> IntoNode<'a> for ExprBinarySmaller<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprBinarySmaller(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprBinarySmallerOrEqual<'a>> for Node<'a> {
-    fn from(node: ExprBinarySmallerOrEqual<'a>) -> Self {
-        Node::ExprBinarySmallerOrEqual(Box::new(node))
+impl<'a> IntoNode<'a> for ExprBinarySmallerOrEqual<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprBinarySmallerOrEqual(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprBinarySpaceship<'a>> for Node<'a> {
-    fn from(node: ExprBinarySpaceship<'a>) -> Self {
-        Node::ExprBinarySpaceship(Box::new(node))
+impl<'a> IntoNode<'a> for ExprBinarySpaceship<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprBinarySpaceship(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprCastArray<'a>> for Node<'a> {
-    fn from(node: ExprCastArray<'a>) -> Self {
-        Node::ExprCastArray(Box::new(node))
+impl<'a> IntoNode<'a> for ExprCastArray<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprCastArray(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprCastBool<'a>> for Node<'a> {
-    fn from(node: ExprCastBool<'a>) -> Self {
-        Node::ExprCastBool(Box::new(node))
+impl<'a> IntoNode<'a> for ExprCastBool<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprCastBool(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprCastDouble<'a>> for Node<'a> {
-    fn from(node: ExprCastDouble<'a>) -> Self {
-        Node::ExprCastDouble(Box::new(node))
+impl<'a> IntoNode<'a> for ExprCastDouble<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprCastDouble(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprCastInt<'a>> for Node<'a> {
-    fn from(node: ExprCastInt<'a>) -> Self {
-        Node::ExprCastInt(Box::new(node))
+impl<'a> IntoNode<'a> for ExprCastInt<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprCastInt(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprCastObject<'a>> for Node<'a> {
-    fn from(node: ExprCastObject<'a>) -> Self {
-        Node::ExprCastObject(Box::new(node))
+impl<'a> IntoNode<'a> for ExprCastObject<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprCastObject(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprCastString<'a>> for Node<'a> {
-    fn from(node: ExprCastString<'a>) -> Self {
-        Node::ExprCastString(Box::new(node))
+impl<'a> IntoNode<'a> for ExprCastString<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprCastString(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprCastUnset<'a>> for Node<'a> {
-    fn from(node: ExprCastUnset<'a>) -> Self {
-        Node::ExprCastUnset(Box::new(node))
+impl<'a> IntoNode<'a> for ExprCastUnset<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprCastUnset(arena.alloc(self))
     }
 }
 
-impl<'a> From<ExprCastVoid<'a>> for Node<'a> {
-    fn from(node: ExprCastVoid<'a>) -> Self {
-        Node::ExprCastVoid(Box::new(node))
+impl<'a> IntoNode<'a> for ExprCastVoid<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ExprCastVoid(arena.alloc(self))
     }
 }
 
-impl<'a> From<ScalarDnumber<'a>> for Node<'a> {
-    fn from(node: ScalarDnumber<'a>) -> Self {
-        Node::ScalarDnumber(Box::new(node))
+impl<'a> IntoNode<'a> for ScalarDnumber<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ScalarDnumber(arena.alloc(self))
     }
 }
 
-impl<'a> From<ScalarEncapsed<'a>> for Node<'a> {
-    fn from(node: ScalarEncapsed<'a>) -> Self {
-        Node::ScalarEncapsed(Box::new(node))
+impl<'a> IntoNode<'a> for ScalarEncapsed<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ScalarEncapsed(arena.alloc(self))
     }
 }
 
-impl<'a> From<ScalarEncapsedStringPart<'a>> for Node<'a> {
-    fn from(node: ScalarEncapsedStringPart<'a>) -> Self {
-        Node::ScalarEncapsedStringPart(Box::new(node))
+impl<'a> IntoNode<'a> for ScalarEncapsedStringPart<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ScalarEncapsedStringPart(arena.alloc(self))
     }
 }
 
-impl<'a> From<ScalarEncapsedStringVar<'a>> for Node<'a> {
-    fn from(node: ScalarEncapsedStringVar<'a>) -> Self {
-        Node::ScalarEncapsedStringVar(Box::new(node))
+impl<'a> IntoNode<'a> for ScalarEncapsedStringVar<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ScalarEncapsedStringVar(arena.alloc(self))
     }
 }
 
-impl<'a> From<ScalarEncapsedStringBrackets<'a>> for Node<'a> {
-    fn from(node: ScalarEncapsedStringBrackets<'a>) -> Self {
-        Node::ScalarEncapsedStringBrackets(Box::new(node))
+impl<'a> IntoNode<'a> for ScalarEncapsedStringBrackets<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ScalarEncapsedStringBrackets(arena.alloc(self))
     }
 }
 
-impl<'a> From<ScalarHeredoc<'a>> for Node<'a> {
-    fn from(node: ScalarHeredoc<'a>) -> Self {
-        Node::ScalarHeredoc(Box::new(node))
+impl<'a> IntoNode<'a> for ScalarHeredoc<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ScalarHeredoc(arena.alloc(self))
     }
 }
 
-impl<'a> From<ScalarLnumber<'a>> for Node<'a> {
-    fn from(node: ScalarLnumber<'a>) -> Self {
-        Node::ScalarLnumber(Box::new(node))
+impl<'a> IntoNode<'a> for ScalarLnumber<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ScalarLnumber(arena.alloc(self))
     }
 }
 
-impl<'a> From<ScalarMagicConstant<'a>> for Node<'a> {
-    fn from(node: ScalarMagicConstant<'a>) -> Self {
-        Node::ScalarMagicConstant(Box::new(node))
+impl<'a> IntoNode<'a> for ScalarMagicConstant<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ScalarMagicConstant(arena.alloc(self))
     }
 }
 
-impl<'a> From<ScalarString<'a>> for Node<'a> {
-    fn from(node: ScalarString<'a>) -> Self {
-        Node::ScalarString(Box::new(node))
+impl<'a> IntoNode<'a> for ScalarString<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::ScalarString(arena.alloc(self))
     }
 }
 
-impl<'a> From<Name<'a>> for Node<'a> {
-    fn from(node: Name<'a>) -> Self {
-        Node::Name(Box::new(node))
+impl<'a> IntoNode<'a> for Name<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::Name(arena.alloc(self))
     }
 }
 
-impl<'a> From<NameFullyQualified<'a>> for Node<'a> {
-    fn from(node: NameFullyQualified<'a>) -> Self {
-        Node::NameFullyQualified(Box::new(node))
+impl<'a> IntoNode<'a> for NameFullyQualified<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::NameFullyQualified(arena.alloc(self))
     }
 }
 
-impl<'a> From<NameRelative<'a>> for Node<'a> {
-    fn from(node: NameRelative<'a>) -> Self {
-        Node::NameRelative(Box::new(node))
+impl<'a> IntoNode<'a> for NameRelative<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::NameRelative(arena.alloc(self))
     }
 }
 
-impl<'a> From<NamePart<'a>> for Node<'a> {
-    fn from(node: NamePart<'a>) -> Self {
-        Node::NamePart(Box::new(node))
+impl<'a> IntoNode<'a> for NamePart<'a> {
+    fn node(self, arena: &'a Arena) -> Node<'a> {
+        Node::NamePart(arena.alloc(self))
     }
 }

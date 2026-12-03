@@ -1,158 +1,163 @@
-use std::borrow::Cow;
+use std::vec::Vec;
 
-use php_parser::ast::*;
+use php_parser::ast::{self, *};
 use php_parser::version::Version;
 use php_parser::visitor::nsresolver::{NamespaceResolver, resolve_names, resolved_name};
 use php_parser::visitor::traverser::traverse;
 use php_parser::visitor::walk::walk;
 use php_parser::{Config, parse};
 
-fn bytes(value: &'static str) -> Option<Cow<'static, [u8]>> {
-    Some(Cow::Borrowed(value.as_bytes()))
+fn bytes(value: &'static str) -> Option<&'static [u8]> {
+    Some(value.as_bytes())
 }
 
-fn parts(parts: &[&'static str]) -> Option<Vec<Node<'static>>> {
-    Some(
-        parts
-            .iter()
-            .map(|part| {
-                NamePart {
-                    value: bytes(part),
-                    ..Default::default()
-                }
-                .into()
-            })
-            .collect(),
-    )
+fn list<'a, const N: usize>(
+    arena: &'a Arena,
+    nodes: [Node<'a>; N],
+) -> Option<ast::Vec<'a, Node<'a>>> {
+    Some(ast::Vec::from_iter_in(nodes, arena))
 }
 
-fn name(name_parts: &[&'static str]) -> Node<'static> {
+fn parts<'a>(arena: &'a Arena, parts: &[&'static str]) -> Option<ast::Vec<'a, Node<'a>>> {
+    Some(ast::Vec::from_iter_in(
+        parts.iter().map(|part| {
+            NamePart {
+                value: bytes(part),
+                ..Default::default()
+            }
+            .node(arena)
+        }),
+        arena,
+    ))
+}
+
+fn name<'a>(arena: &'a Arena, name_parts: &[&'static str]) -> Node<'a> {
     Name {
-        parts: parts(name_parts),
+        parts: parts(arena, name_parts),
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
-fn fully_qualified(name_parts: &[&'static str]) -> Node<'static> {
+fn fully_qualified<'a>(arena: &'a Arena, name_parts: &[&'static str]) -> Node<'a> {
     NameFullyQualified {
-        parts: parts(name_parts),
+        parts: parts(arena, name_parts),
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
-fn relative(name_parts: &[&'static str]) -> Node<'static> {
+fn relative<'a>(arena: &'a Arena, name_parts: &[&'static str]) -> Node<'a> {
     NameRelative {
-        parts: parts(name_parts),
+        parts: parts(arena, name_parts),
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
-fn identifier(value: &'static str) -> Node<'static> {
+fn identifier<'a>(arena: &'a Arena, value: &'static str) -> Node<'a> {
     Identifier {
         value: bytes(value),
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
-fn variable(value: &'static str) -> Node<'static> {
+fn variable<'a>(arena: &'a Arena, value: &'static str) -> Node<'a> {
     ExprVariable {
-        name: Some(identifier(value)),
+        name: Some(identifier(arena, value)),
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
-fn lnumber(value: &'static str) -> Node<'static> {
+fn lnumber<'a>(arena: &'a Arena, value: &'static str) -> Node<'a> {
     ScalarLnumber {
         value: bytes(value),
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
-fn stmt_list(stmts: Vec<Node<'static>>) -> Node<'static> {
+fn stmt_list<'a>(arena: &'a Arena, stmts: Vec<Node<'a>>) -> Node<'a> {
     StmtStmtList {
-        stmts: Some(stmts),
+        stmts: Some(ast::Vec::from_iter_in(stmts, arena)),
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
-fn use_list(r#type: Option<&'static str>, uses: Vec<Node<'static>>) -> Node<'static> {
+fn use_list<'a>(arena: &'a Arena, r#type: Option<&'static str>, uses: Vec<Node<'a>>) -> Node<'a> {
     StmtUseList {
-        r#type: r#type.map(identifier),
-        uses: Some(uses),
+        r#type: r#type.map(|value| identifier(arena, value)),
+        uses: Some(ast::Vec::from_iter_in(uses, arena)),
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
-fn use_name(r#use: Node<'static>) -> Node<'static> {
+fn use_name<'a>(arena: &'a Arena, r#use: Node<'a>) -> Node<'a> {
     StmtUse {
         r#use: Some(r#use),
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
-fn namespace(name_parts: &[&'static str]) -> Node<'static> {
+fn namespace<'a>(arena: &'a Arena, name_parts: &[&'static str]) -> Node<'a> {
     StmtNamespace {
-        name: Some(name(name_parts)),
+        name: Some(name(arena, name_parts)),
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
-fn parameter(r#type: Node<'static>, var: &'static str) -> Node<'static> {
+fn parameter<'a>(arena: &'a Arena, r#type: Node<'a>, var: &'static str) -> Node<'a> {
     Parameter {
         r#type: Some(r#type),
-        var: Some(variable(var)),
+        var: Some(variable(arena, var)),
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
-fn nullable(expr: Node<'static>) -> Node<'static> {
+fn nullable<'a>(arena: &'a Arena, expr: Node<'a>) -> Node<'a> {
     Nullable {
         expr: Some(expr),
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
-fn static_call(class: Node<'static>, call: &'static str) -> Node<'static> {
+fn static_call<'a>(arena: &'a Arena, class: Node<'a>, call: &'static str) -> Node<'a> {
     ExprStaticCall {
         class: Some(class),
-        call: Some(identifier(call)),
+        call: Some(identifier(arena, call)),
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
-fn constant(name: &'static str) -> Node<'static> {
+fn constant<'a>(arena: &'a Arena, name: &'static str) -> Node<'a> {
     StmtConstant {
-        name: Some(identifier(name)),
-        expr: Some(lnumber("1")),
+        name: Some(identifier(arena, name)),
+        expr: Some(lnumber(arena, "1")),
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
-fn stmt_expression(expr: Node<'static>) -> Node<'static> {
+fn stmt_expression<'a>(arena: &'a Arena, expr: Node<'a>) -> Node<'a> {
     StmtExpression {
         expr: Some(expr),
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
 /// Run the resolver over `tree`.
-fn resolve(tree: &mut Node<'_>) {
-    traverse(&mut NamespaceResolver::new(), tree);
+fn resolve<'a>(arena: &'a Arena, tree: &mut Node<'a>) {
+    traverse(&mut NamespaceResolver::new(arena), tree);
 }
 
 /// Every resolved node in pre-order as (kind, source name, resolved name).
@@ -179,180 +184,254 @@ fn expected(entries: &[(&str, &str, &str)]) -> Vec<(String, String, String)> {
         .collect()
 }
 
-fn assert_resolved(mut tree: Node<'_>, entries: &[(&str, &str, &str)]) {
-    resolve(&mut tree);
+fn assert_resolved<'a>(arena: &'a Arena, mut tree: Node<'a>, entries: &[(&str, &str, &str)]) {
+    resolve(arena, &mut tree);
     assert_eq!(expected(entries), resolved(&tree));
 }
 
 #[test]
 fn resolve_static_call() {
-    let tree = stmt_list(vec![
-        use_list(None, vec![use_name(name(&["A", "B"]))]),
-        static_call(name(&["B", "C"]), "foo"),
-    ]);
-    assert_resolved(tree, &[("Name", "B\\C", "A\\B\\C")]);
+    let arena = Arena::new();
+    let tree = stmt_list(
+        &arena,
+        vec![
+            use_list(
+                &arena,
+                None,
+                vec![use_name(&arena, name(&arena, &["A", "B"]))],
+            ),
+            static_call(&arena, name(&arena, &["B", "C"]), "foo"),
+        ],
+    );
+    assert_resolved(&arena, tree, &[("Name", "B\\C", "A\\B\\C")]);
 }
 
 #[test]
 fn resolve_static_property_fetch() {
-    let tree = stmt_list(vec![
-        use_list(None, vec![use_name(name(&["A", "B"]))]),
-        ExprStaticPropertyFetch {
-            class: Some(name(&["B", "C"])),
-            prop: Some(identifier("foo")),
-            ..Default::default()
-        }
-        .into(),
-    ]);
-    assert_resolved(tree, &[("Name", "B\\C", "A\\B\\C")]);
+    let arena = Arena::new();
+    let tree = stmt_list(
+        &arena,
+        vec![
+            use_list(
+                &arena,
+                None,
+                vec![use_name(&arena, name(&arena, &["A", "B"]))],
+            ),
+            ExprStaticPropertyFetch {
+                class: Some(name(&arena, &["B", "C"])),
+                prop: Some(identifier(&arena, "foo")),
+                ..Default::default()
+            }
+            .node(&arena),
+        ],
+    );
+    assert_resolved(&arena, tree, &[("Name", "B\\C", "A\\B\\C")]);
 }
 
 #[test]
 fn resolve_class_const_fetch() {
-    let tree = stmt_list(vec![
-        use_list(None, vec![use_name(name(&["A", "B"]))]),
-        ExprClassConstFetch {
-            class: Some(name(&["B", "C"])),
-            r#const: Some(identifier("FOO")),
-            ..Default::default()
-        }
-        .into(),
-    ]);
-    assert_resolved(tree, &[("Name", "B\\C", "A\\B\\C")]);
+    let arena = Arena::new();
+    let tree = stmt_list(
+        &arena,
+        vec![
+            use_list(
+                &arena,
+                None,
+                vec![use_name(&arena, name(&arena, &["A", "B"]))],
+            ),
+            ExprClassConstFetch {
+                class: Some(name(&arena, &["B", "C"])),
+                r#const: Some(identifier(&arena, "FOO")),
+                ..Default::default()
+            }
+            .node(&arena),
+        ],
+    );
+    assert_resolved(&arena, tree, &[("Name", "B\\C", "A\\B\\C")]);
 }
 
 #[test]
 fn resolve_new() {
-    let tree = stmt_list(vec![
-        use_list(None, vec![use_name(name(&["A", "B"]))]),
-        ExprNew {
-            class: Some(name(&["B", "C"])),
-            ..Default::default()
-        }
-        .into(),
-    ]);
-    assert_resolved(tree, &[("Name", "B\\C", "A\\B\\C")]);
+    let arena = Arena::new();
+    let tree = stmt_list(
+        &arena,
+        vec![
+            use_list(
+                &arena,
+                None,
+                vec![use_name(&arena, name(&arena, &["A", "B"]))],
+            ),
+            ExprNew {
+                class: Some(name(&arena, &["B", "C"])),
+                ..Default::default()
+            }
+            .node(&arena),
+        ],
+    );
+    assert_resolved(&arena, tree, &[("Name", "B\\C", "A\\B\\C")]);
 }
 
 #[test]
 fn resolve_instance_of() {
-    let tree = stmt_list(vec![
-        use_list(None, vec![use_name(name(&["A", "B"]))]),
-        ExprInstanceOf {
-            expr: Some(variable("foo")),
-            class: Some(name(&["B", "C"])),
-            ..Default::default()
-        }
-        .into(),
-    ]);
-    assert_resolved(tree, &[("Name", "B\\C", "A\\B\\C")]);
+    let arena = Arena::new();
+    let tree = stmt_list(
+        &arena,
+        vec![
+            use_list(
+                &arena,
+                None,
+                vec![use_name(&arena, name(&arena, &["A", "B"]))],
+            ),
+            ExprInstanceOf {
+                expr: Some(variable(&arena, "foo")),
+                class: Some(name(&arena, &["B", "C"])),
+                ..Default::default()
+            }
+            .node(&arena),
+        ],
+    );
+    assert_resolved(&arena, tree, &[("Name", "B\\C", "A\\B\\C")]);
 }
 
 #[test]
 fn resolve_instance_catch() {
-    let tree = stmt_list(vec![
-        use_list(
-            None,
-            vec![
-                use_name(name(&["A", "B"])),
-                StmtUse {
-                    r#use: Some(name(&["D", "E"])),
-                    alias: Some(identifier("F")),
-                    ..Default::default()
-                }
-                .into(),
-            ],
-        ),
-        StmtTry {
-            stmts: Some(vec![]),
-            catches: Some(vec![
-                StmtCatch {
-                    types: Some(vec![name(&["B", "C"]), name(&["F"])]),
-                    var: Some(variable("foo")),
-                    stmts: Some(vec![]),
-                    ..Default::default()
-                }
-                .into(),
-            ]),
-            ..Default::default()
-        }
-        .into(),
-    ]);
-    assert_resolved(tree, &[("Name", "B\\C", "A\\B\\C"), ("Name", "F", "D\\E")]);
+    let arena = Arena::new();
+    let tree = stmt_list(
+        &arena,
+        vec![
+            use_list(
+                &arena,
+                None,
+                vec![
+                    use_name(&arena, name(&arena, &["A", "B"])),
+                    StmtUse {
+                        r#use: Some(name(&arena, &["D", "E"])),
+                        alias: Some(identifier(&arena, "F")),
+                        ..Default::default()
+                    }
+                    .node(&arena),
+                ],
+            ),
+            StmtTry {
+                stmts: list(&arena, []),
+                catches: list(
+                    &arena,
+                    [StmtCatch {
+                        types: list(&arena, [name(&arena, &["B", "C"]), name(&arena, &["F"])]),
+                        var: Some(variable(&arena, "foo")),
+                        stmts: list(&arena, []),
+                        ..Default::default()
+                    }
+                    .node(&arena)],
+                ),
+                ..Default::default()
+            }
+            .node(&arena),
+        ],
+    );
+    assert_resolved(
+        &arena,
+        tree,
+        &[("Name", "B\\C", "A\\B\\C"), ("Name", "F", "D\\E")],
+    );
 }
 
 #[test]
 fn resolve_function_call() {
-    let tree = stmt_list(vec![
-        use_list(Some("function"), vec![use_name(name(&["A", "B"]))]),
-        ExprFunctionCall {
-            function: Some(name(&["B"])),
-            ..Default::default()
-        }
-        .into(),
-    ]);
-    assert_resolved(tree, &[("Name", "B", "A\\B")]);
+    let arena = Arena::new();
+    let tree = stmt_list(
+        &arena,
+        vec![
+            use_list(
+                &arena,
+                Some("function"),
+                vec![use_name(&arena, name(&arena, &["A", "B"]))],
+            ),
+            ExprFunctionCall {
+                function: Some(name(&arena, &["B"])),
+                ..Default::default()
+            }
+            .node(&arena),
+        ],
+    );
+    assert_resolved(&arena, tree, &[("Name", "B", "A\\B")]);
 }
 
 #[test]
 fn resolve_const_fetch() {
-    let tree = stmt_list(vec![
-        use_list(Some("const"), vec![use_name(name(&["A", "B"]))]),
-        ExprConstFetch {
-            r#const: Some(name(&["B"])),
-            ..Default::default()
-        }
-        .into(),
-    ]);
-    assert_resolved(tree, &[("Name", "B", "A\\B")]);
+    let arena = Arena::new();
+    let tree = stmt_list(
+        &arena,
+        vec![
+            use_list(
+                &arena,
+                Some("const"),
+                vec![use_name(&arena, name(&arena, &["A", "B"]))],
+            ),
+            ExprConstFetch {
+                r#const: Some(name(&arena, &["B"])),
+                ..Default::default()
+            }
+            .node(&arena),
+        ],
+    );
+    assert_resolved(&arena, tree, &[("Name", "B", "A\\B")]);
 }
 
 #[test]
 fn resolve_group_use() {
-    let tree = stmt_list(vec![
-        StmtGroupUseList {
-            prefix: Some(name(&["A", "B"])),
-            uses: Some(vec![
-                StmtUse {
-                    r#type: Some(identifier("Function")),
-                    r#use: Some(name(&["F"])),
-                    ..Default::default()
-                }
-                .into(),
-                StmtUse {
-                    r#type: Some(identifier("const")),
-                    r#use: Some(name(&["C"])),
-                    ..Default::default()
-                }
-                .into(),
-            ]),
-            ..Default::default()
-        }
-        .into(),
-        StmtGroupUseList {
-            prefix: Some(name(&["B", "D"])),
-            r#type: Some(identifier("Function")),
-            uses: Some(vec![use_name(name(&["E"]))]),
-            ..Default::default()
-        }
-        .into(),
-        ExprConstFetch {
-            r#const: Some(name(&["C"])),
-            ..Default::default()
-        }
-        .into(),
-        ExprFunctionCall {
-            function: Some(name(&["F"])),
-            ..Default::default()
-        }
-        .into(),
-        ExprFunctionCall {
-            function: Some(name(&["E"])),
-            ..Default::default()
-        }
-        .into(),
-    ]);
+    let arena = Arena::new();
+    let tree = stmt_list(
+        &arena,
+        vec![
+            StmtGroupUseList {
+                prefix: Some(name(&arena, &["A", "B"])),
+                uses: list(
+                    &arena,
+                    [
+                        StmtUse {
+                            r#type: Some(identifier(&arena, "Function")),
+                            r#use: Some(name(&arena, &["F"])),
+                            ..Default::default()
+                        }
+                        .node(&arena),
+                        StmtUse {
+                            r#type: Some(identifier(&arena, "const")),
+                            r#use: Some(name(&arena, &["C"])),
+                            ..Default::default()
+                        }
+                        .node(&arena),
+                    ],
+                ),
+                ..Default::default()
+            }
+            .node(&arena),
+            StmtGroupUseList {
+                prefix: Some(name(&arena, &["B", "D"])),
+                r#type: Some(identifier(&arena, "Function")),
+                uses: list(&arena, [use_name(&arena, name(&arena, &["E"]))]),
+                ..Default::default()
+            }
+            .node(&arena),
+            ExprConstFetch {
+                r#const: Some(name(&arena, &["C"])),
+                ..Default::default()
+            }
+            .node(&arena),
+            ExprFunctionCall {
+                function: Some(name(&arena, &["F"])),
+                ..Default::default()
+            }
+            .node(&arena),
+            ExprFunctionCall {
+                function: Some(name(&arena, &["E"])),
+                ..Default::default()
+            }
+            .node(&arena),
+        ],
+    );
     assert_resolved(
+        &arena,
         tree,
         &[
             ("Name", "C", "A\\B\\C"),
@@ -364,36 +443,48 @@ fn resolve_group_use() {
 
 #[test]
 fn resolve_trait_use() {
-    let tree = stmt_list(vec![
-        use_list(None, vec![use_name(name(&["A", "B"]))]),
-        StmtTraitUse {
-            traits: Some(vec![name(&["B"]), relative(&["B"])]),
-            adaptations: Some(vec![
-                StmtTraitUsePrecedence {
-                    r#trait: Some(fully_qualified(&["B"])),
-                    method: Some(identifier("foo")),
-                    insteadof: Some(vec![fully_qualified(&["B", "C"])]),
-                    ..Default::default()
-                }
-                .into(),
-                StmtTraitUseAlias {
-                    r#trait: Some(relative(&["B", "C"])),
-                    method: Some(identifier("foo")),
-                    alias: Some(identifier("bar")),
-                    ..Default::default()
-                }
-                .into(),
-            ]),
-            ..Default::default()
-        }
-        .into(),
-        StmtTraitUse {
-            traits: Some(vec![name(&["D"])]),
-            ..Default::default()
-        }
-        .into(),
-    ]);
+    let arena = Arena::new();
+    let tree = stmt_list(
+        &arena,
+        vec![
+            use_list(
+                &arena,
+                None,
+                vec![use_name(&arena, name(&arena, &["A", "B"]))],
+            ),
+            StmtTraitUse {
+                traits: list(&arena, [name(&arena, &["B"]), relative(&arena, &["B"])]),
+                adaptations: list(
+                    &arena,
+                    [
+                        StmtTraitUsePrecedence {
+                            r#trait: Some(fully_qualified(&arena, &["B"])),
+                            method: Some(identifier(&arena, "foo")),
+                            insteadof: list(&arena, [fully_qualified(&arena, &["B", "C"])]),
+                            ..Default::default()
+                        }
+                        .node(&arena),
+                        StmtTraitUseAlias {
+                            r#trait: Some(relative(&arena, &["B", "C"])),
+                            method: Some(identifier(&arena, "foo")),
+                            alias: Some(identifier(&arena, "bar")),
+                            ..Default::default()
+                        }
+                        .node(&arena),
+                    ],
+                ),
+                ..Default::default()
+            }
+            .node(&arena),
+            StmtTraitUse {
+                traits: list(&arena, [name(&arena, &["D"])]),
+                ..Default::default()
+            }
+            .node(&arena),
+        ],
+    );
     assert_resolved(
+        &arena,
         tree,
         &[
             ("Name", "B", "A\\B"),
@@ -408,16 +499,21 @@ fn resolve_trait_use() {
 
 #[test]
 fn resolve_class_name() {
-    let tree = stmt_list(vec![
-        StmtClass {
-            name: Some(identifier("A")),
-            extends: Some(name(&["A", "B"])),
-            implements: Some(vec![name(&["B", "C"])]),
-            ..Default::default()
-        }
-        .into(),
-    ]);
+    let arena = Arena::new();
+    let tree = stmt_list(
+        &arena,
+        vec![
+            StmtClass {
+                name: Some(identifier(&arena, "A")),
+                extends: Some(name(&arena, &["A", "B"])),
+                implements: list(&arena, [name(&arena, &["B", "C"])]),
+                ..Default::default()
+            }
+            .node(&arena),
+        ],
+    );
     assert_resolved(
+        &arena,
         tree,
         &[
             ("StmtClass", "", "A"),
@@ -429,15 +525,23 @@ fn resolve_class_name() {
 
 #[test]
 fn resolve_interface_name() {
-    let tree = stmt_list(vec![
-        StmtInterface {
-            name: Some(identifier("A")),
-            extends: Some(vec![name(&["A", "B"]), name(&["B", "C"])]),
-            ..Default::default()
-        }
-        .into(),
-    ]);
+    let arena = Arena::new();
+    let tree = stmt_list(
+        &arena,
+        vec![
+            StmtInterface {
+                name: Some(identifier(&arena, "A")),
+                extends: list(
+                    &arena,
+                    [name(&arena, &["A", "B"]), name(&arena, &["B", "C"])],
+                ),
+                ..Default::default()
+            }
+            .node(&arena),
+        ],
+    );
     assert_resolved(
+        &arena,
         tree,
         &[
             ("StmtInterface", "", "A"),
@@ -449,30 +553,42 @@ fn resolve_interface_name() {
 
 #[test]
 fn resolve_trait_name() {
-    let tree = stmt_list(vec![
-        StmtTrait {
-            name: Some(identifier("A")),
-            stmts: Some(vec![]),
-            ..Default::default()
-        }
-        .into(),
-    ]);
-    assert_resolved(tree, &[("StmtTrait", "", "A")]);
+    let arena = Arena::new();
+    let tree = stmt_list(
+        &arena,
+        vec![
+            StmtTrait {
+                name: Some(identifier(&arena, "A")),
+                stmts: list(&arena, []),
+                ..Default::default()
+            }
+            .node(&arena),
+        ],
+    );
+    assert_resolved(&arena, tree, &[("StmtTrait", "", "A")]);
 }
 
 #[test]
 fn resolve_function_name() {
-    let tree = stmt_list(vec![
-        StmtFunction {
-            name: Some(identifier("A")),
-            params: Some(vec![parameter(name(&["A", "B"]), "foo")]),
-            return_type: Some(nullable(name(&["B", "C"]))),
-            stmts: Some(vec![]),
-            ..Default::default()
-        }
-        .into(),
-    ]);
+    let arena = Arena::new();
+    let tree = stmt_list(
+        &arena,
+        vec![
+            StmtFunction {
+                name: Some(identifier(&arena, "A")),
+                params: list(
+                    &arena,
+                    [parameter(&arena, name(&arena, &["A", "B"]), "foo")],
+                ),
+                return_type: Some(nullable(&arena, name(&arena, &["B", "C"]))),
+                stmts: list(&arena, []),
+                ..Default::default()
+            }
+            .node(&arena),
+        ],
+    );
     assert_resolved(
+        &arena,
         tree,
         &[
             ("StmtFunction", "", "A"),
@@ -484,52 +600,81 @@ fn resolve_function_name() {
 
 #[test]
 fn resolve_method_name() {
+    let arena = Arena::new();
     let tree = StmtClassMethod {
-        name: Some(identifier("A")),
-        params: Some(vec![parameter(name(&["A", "B"]), "foo")]),
-        return_type: Some(nullable(name(&["B", "C"]))),
-        stmt: Some(stmt_list(vec![])),
+        name: Some(identifier(&arena, "A")),
+        params: list(
+            &arena,
+            [parameter(&arena, name(&arena, &["A", "B"]), "foo")],
+        ),
+        return_type: Some(nullable(&arena, name(&arena, &["B", "C"]))),
+        stmt: Some(stmt_list(&arena, vec![])),
         ..Default::default()
     }
-    .into();
-    assert_resolved(tree, &[("Name", "A\\B", "A\\B"), ("Name", "B\\C", "B\\C")]);
+    .node(&arena);
+    assert_resolved(
+        &arena,
+        tree,
+        &[("Name", "A\\B", "A\\B"), ("Name", "B\\C", "B\\C")],
+    );
 }
 
 #[test]
 fn resolve_closure_name() {
+    let arena = Arena::new();
     let tree = ExprClosure {
-        params: Some(vec![parameter(name(&["A", "B"]), "foo")]),
-        return_type: Some(nullable(name(&["B", "C"]))),
-        stmts: Some(vec![]),
+        params: list(
+            &arena,
+            [parameter(&arena, name(&arena, &["A", "B"]), "foo")],
+        ),
+        return_type: Some(nullable(&arena, name(&arena, &["B", "C"]))),
+        stmts: list(&arena, []),
         ..Default::default()
     }
-    .into();
-    assert_resolved(tree, &[("Name", "A\\B", "A\\B"), ("Name", "B\\C", "B\\C")]);
+    .node(&arena);
+    assert_resolved(
+        &arena,
+        tree,
+        &[("Name", "A\\B", "A\\B"), ("Name", "B\\C", "B\\C")],
+    );
 }
 
 #[test]
 fn resolve_arrow_function_name() {
+    let arena = Arena::new();
     let tree = ExprArrowFunction {
-        params: Some(vec![parameter(name(&["A", "B"]), "foo")]),
-        return_type: Some(nullable(name(&["B", "C"]))),
-        expr: Some(variable("foo")),
+        params: list(
+            &arena,
+            [parameter(&arena, name(&arena, &["A", "B"]), "foo")],
+        ),
+        return_type: Some(nullable(&arena, name(&arena, &["B", "C"]))),
+        expr: Some(variable(&arena, "foo")),
         ..Default::default()
     }
-    .into();
-    assert_resolved(tree, &[("Name", "A\\B", "A\\B"), ("Name", "B\\C", "B\\C")]);
+    .node(&arena);
+    assert_resolved(
+        &arena,
+        tree,
+        &[("Name", "A\\B", "A\\B"), ("Name", "B\\C", "B\\C")],
+    );
 }
 
 #[test]
 fn resolve_constants_name() {
-    let tree = stmt_list(vec![
-        namespace(&["A", "B"]),
-        StmtConstList {
-            consts: Some(vec![constant("B"), constant("C")]),
-            ..Default::default()
-        }
-        .into(),
-    ]);
+    let arena = Arena::new();
+    let tree = stmt_list(
+        &arena,
+        vec![
+            namespace(&arena, &["A", "B"]),
+            StmtConstList {
+                consts: list(&arena, [constant(&arena, "B"), constant(&arena, "C")]),
+                ..Default::default()
+            }
+            .node(&arena),
+        ],
+    );
     assert_resolved(
+        &arena,
         tree,
         &[
             ("StmtConstant", "", "A\\B\\B"),
@@ -540,31 +685,43 @@ fn resolve_constants_name() {
 
 #[test]
 fn resolve_namespaces() {
-    let tree = stmt_list(vec![
-        namespace(&["A", "B"]),
-        StmtConstList {
-            consts: Some(vec![constant("B"), constant("C")]),
-            ..Default::default()
-        }
-        .into(),
-        static_call(name(&["F", "G"]), "foo"),
-        StmtNamespace {
-            stmts: Some(vec![]),
-            ..Default::default()
-        }
-        .into(),
-        StmtNamespace {
-            name: Some(name(&["C", "D"])),
-            stmts: Some(vec![
-                use_list(None, vec![use_name(name(&["A", "C"]))]),
-                static_call(relative(&["C", "E"]), "foo"),
-                static_call(name(&["C", "F"]), "foo"),
-            ]),
-            ..Default::default()
-        }
-        .into(),
-    ]);
+    let arena = Arena::new();
+    let tree = stmt_list(
+        &arena,
+        vec![
+            namespace(&arena, &["A", "B"]),
+            StmtConstList {
+                consts: list(&arena, [constant(&arena, "B"), constant(&arena, "C")]),
+                ..Default::default()
+            }
+            .node(&arena),
+            static_call(&arena, name(&arena, &["F", "G"]), "foo"),
+            StmtNamespace {
+                stmts: list(&arena, []),
+                ..Default::default()
+            }
+            .node(&arena),
+            StmtNamespace {
+                name: Some(name(&arena, &["C", "D"])),
+                stmts: list(
+                    &arena,
+                    [
+                        use_list(
+                            &arena,
+                            None,
+                            vec![use_name(&arena, name(&arena, &["A", "C"]))],
+                        ),
+                        static_call(&arena, relative(&arena, &["C", "E"]), "foo"),
+                        static_call(&arena, name(&arena, &["C", "F"]), "foo"),
+                    ],
+                ),
+                ..Default::default()
+            }
+            .node(&arena),
+        ],
+    );
     assert_resolved(
+        &arena,
         tree,
         &[
             ("StmtConstant", "", "A\\B\\B"),
@@ -578,28 +735,38 @@ fn resolve_namespaces() {
 
 #[test]
 fn resolve_static_call_dinamic_class_name() {
-    let tree = stmt_list(vec![static_call(variable("foo"), "foo")]);
-    assert_resolved(tree, &[]);
+    let arena = Arena::new();
+    let tree = stmt_list(
+        &arena,
+        vec![static_call(&arena, variable(&arena, "foo"), "foo")],
+    );
+    assert_resolved(&arena, tree, &[]);
 }
 
 #[test]
 fn do_not_resolve_reserved_constants() {
+    let arena = Arena::new();
     let const_fetch = |value| {
         stmt_expression(
+            &arena,
             ExprConstFetch {
-                r#const: Some(name(&[value])),
+                r#const: Some(name(&arena, &[value])),
                 ..Default::default()
             }
-            .into(),
+            .node(&arena),
         )
     };
-    let tree = stmt_list(vec![
-        namespace(&["Foo"]),
-        const_fetch("True"),
-        const_fetch("False"),
-        const_fetch("NULL"),
-    ]);
+    let tree = stmt_list(
+        &arena,
+        vec![
+            namespace(&arena, &["Foo"]),
+            const_fetch("True"),
+            const_fetch("False"),
+            const_fetch("NULL"),
+        ],
+    );
     assert_resolved(
+        &arena,
         tree,
         &[
             ("Name", "True", "true"),
@@ -611,24 +778,32 @@ fn do_not_resolve_reserved_constants() {
 
 #[test]
 fn do_not_resolve_reserved_names() {
-    let tree = stmt_list(vec![
-        namespace(&["Foo"]),
-        StmtFunction {
-            name: Some(identifier("bar")),
-            params: Some(vec![
-                parameter(name(&["int"]), "Int"),
-                parameter(name(&["float"]), "Float"),
-                parameter(name(&["bool"]), "Bool"),
-                parameter(name(&["string"]), "String"),
-                parameter(name(&["void"]), "Void"),
-                parameter(name(&["iterable"]), "Iterable"),
-                parameter(name(&["object"]), "Object"),
-            ]),
-            ..Default::default()
-        }
-        .into(),
-    ]);
+    let arena = Arena::new();
+    let tree = stmt_list(
+        &arena,
+        vec![
+            namespace(&arena, &["Foo"]),
+            StmtFunction {
+                name: Some(identifier(&arena, "bar")),
+                params: list(
+                    &arena,
+                    [
+                        parameter(&arena, name(&arena, &["int"]), "Int"),
+                        parameter(&arena, name(&arena, &["float"]), "Float"),
+                        parameter(&arena, name(&arena, &["bool"]), "Bool"),
+                        parameter(&arena, name(&arena, &["string"]), "String"),
+                        parameter(&arena, name(&arena, &["void"]), "Void"),
+                        parameter(&arena, name(&arena, &["iterable"]), "Iterable"),
+                        parameter(&arena, name(&arena, &["object"]), "Object"),
+                    ],
+                ),
+                ..Default::default()
+            }
+            .node(&arena),
+        ],
+    );
     assert_resolved(
+        &arena,
         tree,
         &[
             ("StmtFunction", "", "Foo\\bar"),
@@ -645,20 +820,37 @@ fn do_not_resolve_reserved_names() {
 
 #[test]
 fn do_not_resolve_reserved_special_names() {
-    let tree = stmt_list(vec![
-        namespace(&["Foo"]),
-        StmtClass {
-            name: Some(identifier("Bar")),
-            stmts: Some(vec![
-                stmt_expression(static_call(name(&["Self"]), "func")),
-                stmt_expression(static_call(name(&["Static"]), "func")),
-                stmt_expression(static_call(name(&["Parent"]), "func")),
-            ]),
-            ..Default::default()
-        }
-        .into(),
-    ]);
+    let arena = Arena::new();
+    let tree = stmt_list(
+        &arena,
+        vec![
+            namespace(&arena, &["Foo"]),
+            StmtClass {
+                name: Some(identifier(&arena, "Bar")),
+                stmts: list(
+                    &arena,
+                    [
+                        stmt_expression(
+                            &arena,
+                            static_call(&arena, name(&arena, &["Self"]), "func"),
+                        ),
+                        stmt_expression(
+                            &arena,
+                            static_call(&arena, name(&arena, &["Static"]), "func"),
+                        ),
+                        stmt_expression(
+                            &arena,
+                            static_call(&arena, name(&arena, &["Parent"]), "func"),
+                        ),
+                    ],
+                ),
+                ..Default::default()
+            }
+            .node(&arena),
+        ],
+    );
     assert_resolved(
+        &arena,
         tree,
         &[
             ("StmtClass", "", "Foo\\Bar"),
@@ -671,27 +863,35 @@ fn do_not_resolve_reserved_special_names() {
 
 #[test]
 fn resolve_property_type_name() {
-    let property_list = |r#type| -> Node<'static> {
+    let arena = Arena::new();
+    let property_list = |r#type| -> Node<'_> {
         StmtPropertyList {
             r#type: Some(r#type),
             ..Default::default()
         }
-        .into()
+        .node(&arena)
     };
-    let tree = stmt_list(vec![
-        namespace(&["Foo"]),
-        StmtClass {
-            name: Some(identifier("Bar")),
-            stmts: Some(vec![
-                property_list(name(&["A", "B"])),
-                property_list(relative(&["A", "B"])),
-                property_list(fully_qualified(&["A", "B"])),
-            ]),
-            ..Default::default()
-        }
-        .into(),
-    ]);
+    let tree = stmt_list(
+        &arena,
+        vec![
+            namespace(&arena, &["Foo"]),
+            StmtClass {
+                name: Some(identifier(&arena, "Bar")),
+                stmts: list(
+                    &arena,
+                    [
+                        property_list(name(&arena, &["A", "B"])),
+                        property_list(relative(&arena, &["A", "B"])),
+                        property_list(fully_qualified(&arena, &["A", "B"])),
+                    ],
+                ),
+                ..Default::default()
+            }
+            .node(&arena),
+        ],
+    );
     assert_resolved(
+        &arena,
         tree,
         &[
             ("StmtClass", "", "Foo\\Bar"),
@@ -706,15 +906,24 @@ fn resolve_property_type_name() {
 /// the alias must still be registered from it.
 #[test]
 fn resolve_use_with_relative_name() {
-    let tree = stmt_list(vec![
-        use_list(None, vec![use_name(relative(&["App", "Mailer"]))]),
-        static_call(name(&["Mailer"]), "send"),
-    ]);
-    assert_resolved(tree, &[("Name", "Mailer", "App\\Mailer")]);
+    let arena = Arena::new();
+    let tree = stmt_list(
+        &arena,
+        vec![
+            use_list(
+                &arena,
+                None,
+                vec![use_name(&arena, relative(&arena, &["App", "Mailer"]))],
+            ),
+            static_call(&arena, name(&arena, &["Mailer"]), "send"),
+        ],
+    );
+    assert_resolved(&arena, tree, &[("Name", "Mailer", "App\\Mailer")]);
 }
 
-fn parse_resolved<'a>(source: &'a [u8], version: Version) -> Node<'a> {
+fn parse_resolved<'a>(arena: &'a Arena, source: &'a [u8], version: Version) -> Node<'a> {
     let result = parse(
+        arena,
         source,
         Config {
             version: Some(version),
@@ -722,13 +931,15 @@ fn parse_resolved<'a>(source: &'a [u8], version: Version) -> Node<'a> {
     )
     .expect("supported version");
     let mut root = result.root.expect("root node");
-    resolve_names(&mut root);
+    resolve_names(arena, &mut root);
     root
 }
 
 #[test]
 fn resolve_attribute_name() {
+    let arena = Arena::new();
     let root = parse_resolved(
+        &arena,
         b"<?php
 namespace App;
 use App\\Attribute\\AsThing;
@@ -757,7 +968,8 @@ final class Controller
 
 /// Sorted resolved names of every Name node in `source`.
 fn resolve_type_names(source: &str, version: Version) -> Vec<String> {
-    let root = parse_resolved(source.as_bytes(), version);
+    let arena = Arena::new();
+    let root = parse_resolved(&arena, source.as_bytes(), version);
     let mut resolved_names = Vec::new();
     walk(&root, &mut |node| {
         if let Node::Name(_) = node

@@ -22,29 +22,29 @@ pub fn get_doc_comment_text(node: &Node<'_>) -> String {
 fn leading_tokens<'n, 'a>(node: &'n Node<'a>) -> Vec<&'n Token<'a>> {
     match node {
         Node::StmtClass(n) => collect_leading(
-            n.attr_groups.as_ref(),
-            n.modifiers.as_ref(),
+            n.attr_groups.as_deref(),
+            n.modifiers.as_deref(),
             n.class_tkn.as_ref(),
         ),
         Node::StmtInterface(n) => {
-            collect_leading(n.attr_groups.as_ref(), None, n.interface_tkn.as_ref())
+            collect_leading(n.attr_groups.as_deref(), None, n.interface_tkn.as_ref())
         }
-        Node::StmtTrait(n) => collect_leading(n.attr_groups.as_ref(), None, n.trait_tkn.as_ref()),
-        Node::StmtEnum(n) => collect_leading(n.attr_groups.as_ref(), None, n.enum_tkn.as_ref()),
+        Node::StmtTrait(n) => collect_leading(n.attr_groups.as_deref(), None, n.trait_tkn.as_ref()),
+        Node::StmtEnum(n) => collect_leading(n.attr_groups.as_deref(), None, n.enum_tkn.as_ref()),
         Node::StmtFunction(n) => {
-            collect_leading(n.attr_groups.as_ref(), None, n.function_tkn.as_ref())
+            collect_leading(n.attr_groups.as_deref(), None, n.function_tkn.as_ref())
         }
         Node::StmtClassMethod(n) => collect_leading(
-            n.attr_groups.as_ref(),
-            n.modifiers.as_ref(),
+            n.attr_groups.as_deref(),
+            n.modifiers.as_deref(),
             n.function_tkn.as_ref(),
         ),
         Node::StmtPropertyList(n) => {
-            collect_leading(n.attr_groups.as_ref(), n.modifiers.as_ref(), None)
+            collect_leading(n.attr_groups.as_deref(), n.modifiers.as_deref(), None)
         }
         Node::StmtClassConstList(n) => collect_leading(
-            n.attr_groups.as_ref(),
-            n.modifiers.as_ref(),
+            n.attr_groups.as_deref(),
+            n.modifiers.as_deref(),
             n.const_tkn.as_ref(),
         ),
         _ => Vec::new(),
@@ -52,8 +52,8 @@ fn leading_tokens<'n, 'a>(node: &'n Node<'a>) -> Vec<&'n Token<'a>> {
 }
 
 fn collect_leading<'n, 'a>(
-    attr_groups: Option<&'n Vec<Node<'a>>>,
-    modifiers: Option<&'n Vec<Node<'a>>>,
+    attr_groups: Option<&'n [Node<'a>]>,
+    modifiers: Option<&'n [Node<'a>]>,
     keyword: Option<&'n Token<'a>>,
 ) -> Vec<&'n Token<'a>> {
     let mut tokens = Vec::new();
@@ -74,6 +74,6 @@ fn collect_leading<'n, 'a>(
 fn last_doc_comment<'n, 'a>(tokens: Vec<&'n Token<'a>>) -> Option<&'n Token<'a>> {
     tokens
         .into_iter()
-        .flat_map(|token| token.free_floating.iter().flatten())
+        .flat_map(|token| token.free_floating.into_iter().flatten())
         .rfind(|free| free.id == TokenId::T_DOC_COMMENT)
 }

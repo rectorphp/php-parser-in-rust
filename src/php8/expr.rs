@@ -1,8 +1,6 @@
 //! Expressions: precedence climbing over the `%left/%right/%nonassoc` levels of the
 //! grammar, and the dereferencing chains of `variable`.
 
-use std::borrow::Cow;
-
 use crate::ast::*;
 use crate::pos_builder as pos;
 use crate::position::Position;
@@ -143,7 +141,7 @@ pub(super) fn join(start: Option<Position>, end: Option<Position>) -> Option<Pos
 }
 
 macro_rules! binary {
-    ($ty:ident, $left:expr, $op:expr, $right:expr) => {
+    ($arena:expr, $ty:ident, $left:expr, $op:expr, $right:expr) => {
         $ty {
             position: join($left.position(), $right.position()),
             left: Some($left),
@@ -151,12 +149,12 @@ macro_rules! binary {
             right: Some($right),
             ..Default::default()
         }
-        .into()
+        .node($arena)
     };
 }
 
 macro_rules! assign {
-    ($ty:ident, $var:expr, $op:expr, $expr:expr) => {
+    ($arena:expr, $ty:ident, $var:expr, $op:expr, $expr:expr) => {
         $ty {
             position: join($var.position(), $expr.position()),
             var: Some($var),
@@ -164,19 +162,19 @@ macro_rules! assign {
             expr: Some($expr),
             ..Default::default()
         }
-        .into()
+        .node($arena)
     };
 }
 
 macro_rules! prefix {
-    ($ty:ident, $field:ident, $tok:expr, $expr:expr) => {
+    ($arena:expr, $ty:ident, $field:ident, $tok:expr, $expr:expr) => {
         $ty {
             position: join($tok.position, $expr.position()),
             $field: Some($tok),
             expr: Some($expr),
             ..Default::default()
         }
-        .into()
+        .node($arena)
     };
 }
 
@@ -251,45 +249,55 @@ impl<'a> Parser<'a> {
                     class: Some(class),
                     ..Default::default()
                 }
-                .into();
+                .node(self.arena);
                 continue;
             }
             let right = self.expr_bp(prec)?;
             left = match kind {
-                TokenId::T_LOGICAL_OR => binary!(ExprBinaryLogicalOr, left, op, right),
-                TokenId::T_LOGICAL_XOR => binary!(ExprBinaryLogicalXor, left, op, right),
-                TokenId::T_LOGICAL_AND => binary!(ExprBinaryLogicalAnd, left, op, right),
-                TokenId::T_COALESCE => binary!(ExprBinaryCoalesce, left, op, right),
-                TokenId::T_BOOLEAN_OR => binary!(ExprBinaryBooleanOr, left, op, right),
-                TokenId::T_BOOLEAN_AND => binary!(ExprBinaryBooleanAnd, left, op, right),
-                PIPE => binary!(ExprBinaryBitwiseOr, left, op, right),
-                CARET => binary!(ExprBinaryBitwiseXor, left, op, right),
-                AMP | TokenId::T_AMPERSAND_NOT_FOLLOWED_BY_VAR_OR_VARARG => {
-                    binary!(ExprBinaryBitwiseAnd, left, op, right)
+                TokenId::T_LOGICAL_OR => binary!(self.arena, ExprBinaryLogicalOr, left, op, right),
+                TokenId::T_LOGICAL_XOR => {
+                    binary!(self.arena, ExprBinaryLogicalXor, left, op, right)
                 }
-                TokenId::T_IS_EQUAL => binary!(ExprBinaryEqual, left, op, right),
-                TokenId::T_IS_NOT_EQUAL => binary!(ExprBinaryNotEqual, left, op, right),
-                TokenId::T_IS_IDENTICAL => binary!(ExprBinaryIdentical, left, op, right),
-                TokenId::T_IS_NOT_IDENTICAL => binary!(ExprBinaryNotIdentical, left, op, right),
-                TokenId::T_SPACESHIP => binary!(ExprBinarySpaceship, left, op, right),
-                LT => binary!(ExprBinarySmaller, left, op, right),
-                GT => binary!(ExprBinaryGreater, left, op, right),
+                TokenId::T_LOGICAL_AND => {
+                    binary!(self.arena, ExprBinaryLogicalAnd, left, op, right)
+                }
+                TokenId::T_COALESCE => binary!(self.arena, ExprBinaryCoalesce, left, op, right),
+                TokenId::T_BOOLEAN_OR => binary!(self.arena, ExprBinaryBooleanOr, left, op, right),
+                TokenId::T_BOOLEAN_AND => {
+                    binary!(self.arena, ExprBinaryBooleanAnd, left, op, right)
+                }
+                PIPE => binary!(self.arena, ExprBinaryBitwiseOr, left, op, right),
+                CARET => binary!(self.arena, ExprBinaryBitwiseXor, left, op, right),
+                AMP | TokenId::T_AMPERSAND_NOT_FOLLOWED_BY_VAR_OR_VARARG => {
+                    binary!(self.arena, ExprBinaryBitwiseAnd, left, op, right)
+                }
+                TokenId::T_IS_EQUAL => binary!(self.arena, ExprBinaryEqual, left, op, right),
+                TokenId::T_IS_NOT_EQUAL => binary!(self.arena, ExprBinaryNotEqual, left, op, right),
+                TokenId::T_IS_IDENTICAL => {
+                    binary!(self.arena, ExprBinaryIdentical, left, op, right)
+                }
+                TokenId::T_IS_NOT_IDENTICAL => {
+                    binary!(self.arena, ExprBinaryNotIdentical, left, op, right)
+                }
+                TokenId::T_SPACESHIP => binary!(self.arena, ExprBinarySpaceship, left, op, right),
+                LT => binary!(self.arena, ExprBinarySmaller, left, op, right),
+                GT => binary!(self.arena, ExprBinaryGreater, left, op, right),
                 TokenId::T_IS_SMALLER_OR_EQUAL => {
-                    binary!(ExprBinarySmallerOrEqual, left, op, right)
+                    binary!(self.arena, ExprBinarySmallerOrEqual, left, op, right)
                 }
                 TokenId::T_IS_GREATER_OR_EQUAL => {
-                    binary!(ExprBinaryGreaterOrEqual, left, op, right)
+                    binary!(self.arena, ExprBinaryGreaterOrEqual, left, op, right)
                 }
-                TokenId::T_PIPE => binary!(ExprBinaryPipe, left, op, right),
-                DOT => binary!(ExprBinaryConcat, left, op, right),
-                TokenId::T_SL => binary!(ExprBinaryShiftLeft, left, op, right),
-                TokenId::T_SR => binary!(ExprBinaryShiftRight, left, op, right),
-                PLUS => binary!(ExprBinaryPlus, left, op, right),
-                MINUS => binary!(ExprBinaryMinus, left, op, right),
-                STAR => binary!(ExprBinaryMul, left, op, right),
-                SLASH => binary!(ExprBinaryDiv, left, op, right),
-                PERCENT => binary!(ExprBinaryMod, left, op, right),
-                TokenId::T_POW => binary!(ExprBinaryPow, left, op, right),
+                TokenId::T_PIPE => binary!(self.arena, ExprBinaryPipe, left, op, right),
+                DOT => binary!(self.arena, ExprBinaryConcat, left, op, right),
+                TokenId::T_SL => binary!(self.arena, ExprBinaryShiftLeft, left, op, right),
+                TokenId::T_SR => binary!(self.arena, ExprBinaryShiftRight, left, op, right),
+                PLUS => binary!(self.arena, ExprBinaryPlus, left, op, right),
+                MINUS => binary!(self.arena, ExprBinaryMinus, left, op, right),
+                STAR => binary!(self.arena, ExprBinaryMul, left, op, right),
+                SLASH => binary!(self.arena, ExprBinaryDiv, left, op, right),
+                PERCENT => binary!(self.arena, ExprBinaryMod, left, op, right),
+                TokenId::T_POW => binary!(self.arena, ExprBinaryPow, left, op, right),
                 _ => unreachable!(),
             };
         }
@@ -307,7 +315,7 @@ impl<'a> Parser<'a> {
                 if_false: Some(if_false),
                 ..Default::default()
             }
-            .into());
+            .node(self.arena));
         }
         let if_true = self.expr()?;
         let colon = self.expect(COLON)?;
@@ -321,7 +329,7 @@ impl<'a> Parser<'a> {
             if_false: Some(if_false),
             ..Default::default()
         }
-        .into())
+        .node(self.arena))
     }
 
     /// Prefix operators and operands.
@@ -331,102 +339,126 @@ impl<'a> Parser<'a> {
             PLUS => {
                 let tok = self.bump();
                 let expr = self.expr_bp(PREC_UNARY)?;
-                Ok(prefix!(ExprUnaryPlus, plus_tkn, tok, expr))
+                Ok(prefix!(self.arena, ExprUnaryPlus, plus_tkn, tok, expr))
             }
             MINUS => {
                 let tok = self.bump();
                 let expr = self.expr_bp(PREC_UNARY)?;
-                Ok(prefix!(ExprUnaryMinus, minus_tkn, tok, expr))
+                Ok(prefix!(self.arena, ExprUnaryMinus, minus_tkn, tok, expr))
             }
             BANG => {
                 let tok = self.bump();
                 let expr = self.expr_bp(PREC_NOT)?;
-                Ok(prefix!(ExprBooleanNot, exclamation_tkn, tok, expr))
+                Ok(prefix!(
+                    self.arena,
+                    ExprBooleanNot,
+                    exclamation_tkn,
+                    tok,
+                    expr
+                ))
             }
             TILDE => {
                 let tok = self.bump();
                 let expr = self.expr_bp(PREC_UNARY)?;
-                Ok(prefix!(ExprBitwiseNot, tilda_tkn, tok, expr))
+                Ok(prefix!(self.arena, ExprBitwiseNot, tilda_tkn, tok, expr))
             }
             AT => {
                 let tok = self.bump();
                 let expr = self.expr_bp(PREC_UNARY)?;
-                Ok(prefix!(ExprErrorSuppress, at_tkn, tok, expr))
+                Ok(prefix!(self.arena, ExprErrorSuppress, at_tkn, tok, expr))
             }
             TokenId::T_INT_CAST => {
                 let tok = self.bump();
                 let expr = self.expr_bp(PREC_UNARY)?;
-                Ok(prefix!(ExprCastInt, cast_tkn, tok, expr))
+                Ok(prefix!(self.arena, ExprCastInt, cast_tkn, tok, expr))
             }
             TokenId::T_DOUBLE_CAST => {
                 let tok = self.bump();
                 let expr = self.expr_bp(PREC_UNARY)?;
-                Ok(prefix!(ExprCastDouble, cast_tkn, tok, expr))
+                Ok(prefix!(self.arena, ExprCastDouble, cast_tkn, tok, expr))
             }
             TokenId::T_STRING_CAST => {
                 let tok = self.bump();
                 let expr = self.expr_bp(PREC_UNARY)?;
-                Ok(prefix!(ExprCastString, cast_tkn, tok, expr))
+                Ok(prefix!(self.arena, ExprCastString, cast_tkn, tok, expr))
             }
             TokenId::T_ARRAY_CAST => {
                 let tok = self.bump();
                 let expr = self.expr_bp(PREC_UNARY)?;
-                Ok(prefix!(ExprCastArray, cast_tkn, tok, expr))
+                Ok(prefix!(self.arena, ExprCastArray, cast_tkn, tok, expr))
             }
             TokenId::T_OBJECT_CAST => {
                 let tok = self.bump();
                 let expr = self.expr_bp(PREC_UNARY)?;
-                Ok(prefix!(ExprCastObject, cast_tkn, tok, expr))
+                Ok(prefix!(self.arena, ExprCastObject, cast_tkn, tok, expr))
             }
             TokenId::T_BOOL_CAST => {
                 let tok = self.bump();
                 let expr = self.expr_bp(PREC_UNARY)?;
-                Ok(prefix!(ExprCastBool, cast_tkn, tok, expr))
+                Ok(prefix!(self.arena, ExprCastBool, cast_tkn, tok, expr))
             }
             TokenId::T_UNSET_CAST => {
                 let tok = self.bump();
                 let expr = self.expr_bp(PREC_UNARY)?;
-                Ok(prefix!(ExprCastUnset, cast_tkn, tok, expr))
+                Ok(prefix!(self.arena, ExprCastUnset, cast_tkn, tok, expr))
             }
             TokenId::T_CLONE => {
                 let tok = self.bump();
                 let expr = self.expr_bp(PREC_CLONE)?;
-                Ok(prefix!(ExprClone, clone_tkn, tok, expr))
+                Ok(prefix!(self.arena, ExprClone, clone_tkn, tok, expr))
             }
             TokenId::T_PRINT => {
                 let tok = self.bump();
                 let expr = self.expr_bp(PREC_PRINT)?;
-                Ok(prefix!(ExprPrint, print_tkn, tok, expr))
+                Ok(prefix!(self.arena, ExprPrint, print_tkn, tok, expr))
             }
             TokenId::T_THROW => {
                 let tok = self.bump();
                 let expr = self.expr_bp(PREC_THROW)?;
-                Ok(prefix!(ExprThrow, throw_tkn, tok, expr))
+                Ok(prefix!(self.arena, ExprThrow, throw_tkn, tok, expr))
             }
             TokenId::T_YIELD_FROM => {
                 let tok = self.bump();
                 let expr = self.expr_bp(PREC_YIELD_FROM)?;
-                Ok(prefix!(ExprYieldFrom, yield_from_tkn, tok, expr))
+                Ok(prefix!(
+                    self.arena,
+                    ExprYieldFrom,
+                    yield_from_tkn,
+                    tok,
+                    expr
+                ))
             }
             TokenId::T_INCLUDE => {
                 let tok = self.bump();
                 let expr = self.expr_bp(PREC_INCLUDE)?;
-                Ok(prefix!(ExprInclude, include_tkn, tok, expr))
+                Ok(prefix!(self.arena, ExprInclude, include_tkn, tok, expr))
             }
             TokenId::T_INCLUDE_ONCE => {
                 let tok = self.bump();
                 let expr = self.expr_bp(PREC_INCLUDE)?;
-                Ok(prefix!(ExprIncludeOnce, include_once_tkn, tok, expr))
+                Ok(prefix!(
+                    self.arena,
+                    ExprIncludeOnce,
+                    include_once_tkn,
+                    tok,
+                    expr
+                ))
             }
             TokenId::T_REQUIRE => {
                 let tok = self.bump();
                 let expr = self.expr_bp(PREC_INCLUDE)?;
-                Ok(prefix!(ExprRequire, require_tkn, tok, expr))
+                Ok(prefix!(self.arena, ExprRequire, require_tkn, tok, expr))
             }
             TokenId::T_REQUIRE_ONCE => {
                 let tok = self.bump();
                 let expr = self.expr_bp(PREC_INCLUDE)?;
-                Ok(prefix!(ExprRequireOnce, require_once_tkn, tok, expr))
+                Ok(prefix!(
+                    self.arena,
+                    ExprRequireOnce,
+                    require_once_tkn,
+                    tok,
+                    expr
+                ))
             }
             TokenId::T_YIELD => self.yield_expr(),
             TokenId::T_INC => {
@@ -438,7 +470,7 @@ impl<'a> Parser<'a> {
                     var: Some(var),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             TokenId::T_DEC => {
                 let tok = self.bump();
@@ -449,7 +481,7 @@ impl<'a> Parser<'a> {
                     var: Some(var),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             TokenId::T_EXIT => self.exit_expr(),
             TokenId::T_ISSET => self.isset_expr(),
@@ -466,7 +498,7 @@ impl<'a> Parser<'a> {
                     close_parenthesis_tkn: Some(close),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             TokenId::T_EVAL => {
                 let tok = self.bump();
@@ -481,7 +513,7 @@ impl<'a> Parser<'a> {
                     close_parenthesis_tkn: Some(close),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             TokenId::T_MATCH => self.match_expr(),
             TokenId::T_FUNCTION | TokenId::T_FN => self.inline_function_with(None),
@@ -500,21 +532,21 @@ impl<'a> Parser<'a> {
                 let tok = self.bump();
                 Ok(ScalarLnumber {
                     position: pos::token(&tok),
-                    value: tok.value.clone(),
+                    value: tok.value,
                     number_tkn: Some(tok),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             TokenId::T_DNUMBER => {
                 let tok = self.bump();
                 Ok(ScalarDnumber {
                     position: pos::token(&tok),
-                    value: tok.value.clone(),
+                    value: tok.value,
                     number_tkn: Some(tok),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             TokenId::T_LINE
             | TokenId::T_FILE
@@ -527,11 +559,11 @@ impl<'a> Parser<'a> {
                 let tok = self.bump();
                 Ok(ScalarMagicConstant {
                     position: pos::token(&tok),
-                    value: tok.value.clone(),
+                    value: tok.value,
                     magic_const_tkn: Some(tok),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             TokenId::T_START_HEREDOC => self.heredoc(),
             DQUOTE => {
@@ -545,7 +577,7 @@ impl<'a> Parser<'a> {
                     close_quote_tkn: Some(close),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             BACKTICK => {
                 let open = self.bump();
@@ -558,7 +590,7 @@ impl<'a> Parser<'a> {
                     close_backtick_tkn: Some(close),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             _ => {
                 let (node, k) = self.chain(true)?;
@@ -590,10 +622,10 @@ impl<'a> Parser<'a> {
                         expr: Some(expr),
                         ..Default::default()
                     }
-                    .into());
+                    .node(self.arena));
                 }
                 let expr = self.expr_bp(PREC_ASSIGN)?;
-                Ok(assign!(ExprAssign, var, equal, expr))
+                Ok(assign!(self.arena, ExprAssign, var, equal, expr))
             }
             TokenId::T_PLUS_EQUAL
             | TokenId::T_MINUS_EQUAL
@@ -611,19 +643,23 @@ impl<'a> Parser<'a> {
                 let op = self.bump();
                 let expr = self.expr_bp(PREC_ASSIGN)?;
                 Ok(match kind {
-                    TokenId::T_PLUS_EQUAL => assign!(ExprAssignPlus, var, op, expr),
-                    TokenId::T_MINUS_EQUAL => assign!(ExprAssignMinus, var, op, expr),
-                    TokenId::T_MUL_EQUAL => assign!(ExprAssignMul, var, op, expr),
-                    TokenId::T_POW_EQUAL => assign!(ExprAssignPow, var, op, expr),
-                    TokenId::T_DIV_EQUAL => assign!(ExprAssignDiv, var, op, expr),
-                    TokenId::T_CONCAT_EQUAL => assign!(ExprAssignConcat, var, op, expr),
-                    TokenId::T_MOD_EQUAL => assign!(ExprAssignMod, var, op, expr),
-                    TokenId::T_AND_EQUAL => assign!(ExprAssignBitwiseAnd, var, op, expr),
-                    TokenId::T_OR_EQUAL => assign!(ExprAssignBitwiseOr, var, op, expr),
-                    TokenId::T_XOR_EQUAL => assign!(ExprAssignBitwiseXor, var, op, expr),
-                    TokenId::T_SL_EQUAL => assign!(ExprAssignShiftLeft, var, op, expr),
-                    TokenId::T_SR_EQUAL => assign!(ExprAssignShiftRight, var, op, expr),
-                    _ => assign!(ExprAssignCoalesce, var, op, expr),
+                    TokenId::T_PLUS_EQUAL => assign!(self.arena, ExprAssignPlus, var, op, expr),
+                    TokenId::T_MINUS_EQUAL => assign!(self.arena, ExprAssignMinus, var, op, expr),
+                    TokenId::T_MUL_EQUAL => assign!(self.arena, ExprAssignMul, var, op, expr),
+                    TokenId::T_POW_EQUAL => assign!(self.arena, ExprAssignPow, var, op, expr),
+                    TokenId::T_DIV_EQUAL => assign!(self.arena, ExprAssignDiv, var, op, expr),
+                    TokenId::T_CONCAT_EQUAL => assign!(self.arena, ExprAssignConcat, var, op, expr),
+                    TokenId::T_MOD_EQUAL => assign!(self.arena, ExprAssignMod, var, op, expr),
+                    TokenId::T_AND_EQUAL => {
+                        assign!(self.arena, ExprAssignBitwiseAnd, var, op, expr)
+                    }
+                    TokenId::T_OR_EQUAL => assign!(self.arena, ExprAssignBitwiseOr, var, op, expr),
+                    TokenId::T_XOR_EQUAL => {
+                        assign!(self.arena, ExprAssignBitwiseXor, var, op, expr)
+                    }
+                    TokenId::T_SL_EQUAL => assign!(self.arena, ExprAssignShiftLeft, var, op, expr),
+                    TokenId::T_SR_EQUAL => assign!(self.arena, ExprAssignShiftRight, var, op, expr),
+                    _ => assign!(self.arena, ExprAssignCoalesce, var, op, expr),
                 })
             }
             TokenId::T_INC => {
@@ -634,7 +670,7 @@ impl<'a> Parser<'a> {
                     inc_tkn: Some(tok),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             TokenId::T_DEC => {
                 let tok = self.bump();
@@ -644,7 +680,7 @@ impl<'a> Parser<'a> {
                     dec_tkn: Some(tok),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             _ => Ok(var),
         }
@@ -658,7 +694,7 @@ impl<'a> Parser<'a> {
                 yield_tkn: Some(tok),
                 ..Default::default()
             }
-            .into());
+            .node(self.arena));
         }
         let value = self.expr_bp(PREC_YIELD)?;
         if let Some(arrow) = self.eat(TokenId::T_DOUBLE_ARROW) {
@@ -671,7 +707,7 @@ impl<'a> Parser<'a> {
                 val: Some(val),
                 ..Default::default()
             }
-            .into());
+            .node(self.arena));
         }
         Ok(ExprYield {
             position: join(tok.position, value.position()),
@@ -679,7 +715,7 @@ impl<'a> Parser<'a> {
             val: Some(value),
             ..Default::default()
         }
-        .into())
+        .node(self.arena))
     }
 
     fn exit_expr(&mut self) -> PResult<Node<'a>> {
@@ -696,26 +732,26 @@ impl<'a> Parser<'a> {
                 close_parenthesis_tkn: Some(close),
                 ..Default::default()
             }
-            .into());
+            .node(self.arena));
         }
         Ok(ExprExit {
             position: pos::token(&tok),
             exit_tkn: Some(tok),
             ..Default::default()
         }
-        .into())
+        .node(self.arena))
     }
 
     fn isset_expr(&mut self) -> PResult<Node<'a>> {
         let tok = self.bump();
         let open = self.expect(LPAREN)?;
-        let mut list = SepList::one(self.expr()?);
+        let mut list = SepList::one(self.arena, self.expr()?);
         while let Some(comma) = self.eat(COMMA) {
-            list.push_sep(comma);
+            list.push_sep(self.arena, comma);
             if self.at(RPAREN) {
                 break;
             }
-            list.push(self.expr()?);
+            list.push(self.arena, self.expr()?);
         }
         let close = self.expect(RPAREN)?;
         Ok(ExprIsset {
@@ -727,7 +763,7 @@ impl<'a> Parser<'a> {
             close_parenthesis_tkn: Some(close),
             ..Default::default()
         }
-        .into())
+        .node(self.arena))
     }
 
     fn match_expr(&mut self) -> PResult<Node<'a>> {
@@ -738,9 +774,9 @@ impl<'a> Parser<'a> {
         let open_curly = self.expect(LBRACE)?;
         let mut arms = SepList::default();
         while !self.at(RBRACE) {
-            arms.push(self.match_arm()?);
+            arms.push(self.arena, self.match_arm()?);
             match self.eat(COMMA) {
-                Some(comma) => arms.push_sep(comma),
+                Some(comma) => arms.push_sep(self.arena, comma),
                 None => break,
             }
         }
@@ -757,7 +793,7 @@ impl<'a> Parser<'a> {
             close_curly_bracket_tkn: Some(close_curly),
             ..Default::default()
         }
-        .into())
+        .node(self.arena))
     }
 
     fn match_arm(&mut self) -> PResult<Node<'a>> {
@@ -772,12 +808,12 @@ impl<'a> Parser<'a> {
                 return_expr: Some(expr),
                 ..Default::default()
             }
-            .into());
+            .node(self.arena));
         }
-        let mut conds = SepList::one(self.expr()?);
+        let mut conds = SepList::one(self.arena, self.expr()?);
         while let Some(comma) = self.eat(COMMA) {
-            conds.push_sep(comma);
-            conds.push(self.expr()?);
+            conds.push_sep(self.arena, comma);
+            conds.push(self.arena, self.expr()?);
         }
         let arrow = self.expect(TokenId::T_DOUBLE_ARROW)?;
         let expr = self.expr()?;
@@ -789,7 +825,7 @@ impl<'a> Parser<'a> {
             return_expr: Some(expr),
             ..Default::default()
         }
-        .into())
+        .node(self.arena))
     }
 
     // ---- closures ----
@@ -797,7 +833,7 @@ impl<'a> Parser<'a> {
     /// `inline_function`, with optional attributes and `static` before it.
     pub(super) fn inline_function_with(
         &mut self,
-        attrs: Option<Vec<Node<'a>>>,
+        attrs: Option<Vec<'a, Node<'a>>>,
     ) -> PResult<Node<'a>> {
         let static_tkn = self.eat(TokenId::T_STATIC);
         let mut node = match self.kind {
@@ -835,13 +871,13 @@ impl<'a> Parser<'a> {
         let mut node = ExprClosure::default();
         if let Some(use_tkn) = self.eat(TokenId::T_USE) {
             let use_open = self.expect(LPAREN)?;
-            let mut uses = SepList::one(self.lexical_var()?);
+            let mut uses = SepList::one(self.arena, self.lexical_var()?);
             while let Some(comma) = self.eat(COMMA) {
-                uses.push_sep(comma);
+                uses.push_sep(self.arena, comma);
                 if self.at(RPAREN) {
                     break;
                 }
-                uses.push(self.lexical_var()?);
+                uses.push(self.arena, self.lexical_var()?);
             }
             let use_close = self.expect(RPAREN)?;
             node.use_tkn = Some(use_tkn);
@@ -852,7 +888,7 @@ impl<'a> Parser<'a> {
         }
         let ret = self.return_type()?;
         let open_curly = self.expect(LBRACE)?;
-        let mut stmts = Vec::new();
+        let mut stmts = Vec::new_in(self.arena);
         self.stmt_list(&mut stmts, TERM_RBRACE, false, false)?;
         let close_curly = self.expect(RBRACE)?;
         node.position = pos::tokens(&function, &close_curly);
@@ -867,7 +903,7 @@ impl<'a> Parser<'a> {
         node.open_curly_bracket_tkn = Some(open_curly);
         node.stmts = Some(stmts);
         node.close_curly_bracket_tkn = Some(close_curly);
-        Ok(node.into())
+        Ok(node.node(self.arena))
     }
 
     fn lexical_var(&mut self) -> PResult<Node<'a>> {
@@ -876,18 +912,18 @@ impl<'a> Parser<'a> {
             return Ok(ExprClosureUse {
                 position: pos::tokens(&amp, &var),
                 ampersand_tkn: Some(amp),
-                var: Some(Self::variable_node(var)),
+                var: Some(Self::variable_node(self.arena, var)),
                 ..Default::default()
             }
-            .into());
+            .node(self.arena));
         }
         let var = self.expect(TokenId::T_VARIABLE)?;
         Ok(ExprClosureUse {
             position: pos::token(&var),
-            var: Some(Self::variable_node(var)),
+            var: Some(Self::variable_node(self.arena, var)),
             ..Default::default()
         }
-        .into())
+        .node(self.arena))
     }
 
     fn arrow_function(&mut self) -> PResult<Node<'a>> {
@@ -913,7 +949,7 @@ impl<'a> Parser<'a> {
             expr: Some(expr),
             ..Default::default()
         }
-        .into())
+        .node(self.arena))
     }
 
     // ---- variables and dereferencing ----
@@ -931,7 +967,7 @@ impl<'a> Parser<'a> {
     /// `simple_variable`.
     pub(super) fn simple_variable(&mut self) -> PResult<Node<'a>> {
         match self.kind {
-            TokenId::T_VARIABLE => Ok(Self::variable_node(self.bump())),
+            TokenId::T_VARIABLE => Ok(Self::variable_node(self.arena, self.bump())),
             DOLLAR => {
                 let dollar = self.bump();
                 if self.at(LBRACE) {
@@ -946,7 +982,7 @@ impl<'a> Parser<'a> {
                         close_curly_bracket_tkn: Some(close),
                         ..Default::default()
                     }
-                    .into());
+                    .node(self.arena));
                 }
                 let inner = self.simple_variable()?;
                 Ok(ExprVariable {
@@ -955,7 +991,7 @@ impl<'a> Parser<'a> {
                     name: Some(inner),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             _ => self.error(),
         }
@@ -969,12 +1005,12 @@ impl<'a> Parser<'a> {
             | TokenId::T_NAME_QUALIFIED
             | TokenId::T_NAME_FULLY_QUALIFIED
             | TokenId::T_NAME_RELATIVE => (self.name()?, K::Name),
-            TokenId::T_STATIC => (Self::ident(self.bump()), K::Static),
+            TokenId::T_STATIC => (Self::ident(self.arena, self.bump()), K::Static),
             LPAREN => {
                 let open = self.bump();
                 let expr = self.expr()?;
                 let close = self.expect(RPAREN)?;
-                (Self::brackets(open, expr, close), K::Deref)
+                (Self::brackets(self.arena, open, expr, close), K::Deref)
             }
             TokenId::T_ARRAY => {
                 let array = self.bump();
@@ -990,7 +1026,7 @@ impl<'a> Parser<'a> {
                     close_bracket_tkn: Some(close),
                     ..Default::default()
                 };
-                (node.into(), K::Deref)
+                (node.node(self.arena), K::Deref)
             }
             LBRACKET => {
                 let open = self.bump();
@@ -1005,7 +1041,7 @@ impl<'a> Parser<'a> {
                         close_bracket_tkn: Some(close),
                         ..Default::default()
                     }
-                    .into();
+                    .node(self.arena);
                     return Ok((self.list_assignment(node)?, K::Other));
                 }
                 let node = ExprArray {
@@ -1016,17 +1052,17 @@ impl<'a> Parser<'a> {
                     close_bracket_tkn: Some(close),
                     ..Default::default()
                 };
-                (node.into(), K::Deref)
+                (node.node(self.arena), K::Deref)
             }
             TokenId::T_CONSTANT_ENCAPSED_STRING => {
                 let tok = self.bump();
                 let node = ScalarString {
                     position: pos::token(&tok),
-                    value: tok.value.clone(),
+                    value: tok.value,
                     string_tkn: Some(tok),
                     ..Default::default()
                 };
-                (node.into(), K::Deref)
+                (node.node(self.arena), K::Deref)
             }
             TokenId::T_NEW => self.new_expr()?,
             _ => return self.error(),
@@ -1034,7 +1070,7 @@ impl<'a> Parser<'a> {
         self.postfix(node, k)
     }
 
-    fn brackets(open: Token<'a>, expr: Node<'a>, close: Token<'a>) -> Node<'a> {
+    fn brackets(arena: &'a Arena, open: Token<'a>, expr: Node<'a>, close: Token<'a>) -> Node<'a> {
         ExprBrackets {
             position: pos::tokens(&open, &close),
             open_parenthesis_tkn: Some(open),
@@ -1042,17 +1078,17 @@ impl<'a> Parser<'a> {
             close_parenthesis_tkn: Some(close),
             ..Default::default()
         }
-        .into()
+        .node(arena)
     }
 
     #[inline]
-    fn const_fetch(name: Node<'a>) -> Node<'a> {
+    fn const_fetch(arena: &'a Arena, name: Node<'a>) -> Node<'a> {
         ExprConstFetch {
             position: name.position(),
             r#const: Some(name),
             ..Default::default()
         }
-        .into()
+        .node(arena)
     }
 
     fn postfix(&mut self, mut node: Node<'a>, mut k: K) -> PResult<(Node<'a>, K)> {
@@ -1065,7 +1101,7 @@ impl<'a> Parser<'a> {
                     ) =>
                 {
                     if k == K::Name {
-                        node = Self::const_fetch(node);
+                        node = Self::const_fetch(self.arena, node);
                     }
                     let open = self.bump();
                     let dim = self.optional_expr()?;
@@ -1078,7 +1114,7 @@ impl<'a> Parser<'a> {
                         close_bracket_tkn: Some(close),
                         ..Default::default()
                     }
-                    .into();
+                    .node(self.arena);
                     k = K::Var;
                 }
                 TokenId::T_OBJECT_OPERATOR | TokenId::T_NULLSAFE_OBJECT_OPERATOR
@@ -1089,10 +1125,10 @@ impl<'a> Parser<'a> {
                     let member = self.property_name()?;
                     if self.at(LPAREN) {
                         let args = self.argument_list()?;
-                        node = Self::method_call(node, op, member, args, nullsafe);
+                        node = Self::method_call(self.arena, node, op, member, args, nullsafe);
                         k = K::Var;
                     } else {
-                        node = Self::property_fetch(node, op, member, nullsafe);
+                        node = Self::property_fetch(self.arena, node, op, member, nullsafe);
                         k = K::Prop;
                     }
                 }
@@ -1116,14 +1152,14 @@ impl<'a> Parser<'a> {
                         close_parenthesis_tkn: args.close,
                         ..Default::default()
                     }
-                    .into();
+                    .node(self.arena);
                     k = K::Var;
                 }
                 _ => break,
             }
         }
         match k {
-            K::Name => Ok((Self::const_fetch(node), K::Const)),
+            K::Name => Ok((Self::const_fetch(self.arena, node), K::Const)),
             K::Static => self.error(),
             _ => Ok((node, k)),
         }
@@ -1143,7 +1179,7 @@ impl<'a> Parser<'a> {
                             prop: Some(var),
                             ..Default::default()
                         }
-                        .into(),
+                        .node(self.arena),
                         K::Prop,
                     ));
                 }
@@ -1164,7 +1200,7 @@ impl<'a> Parser<'a> {
                             close_curly_bracket_tkn: Some(close),
                             ..Default::default()
                         }
-                        .into(),
+                        .node(self.arena),
                         K::ClassConst,
                     ));
                 }
@@ -1183,14 +1219,14 @@ impl<'a> Parser<'a> {
                             position: join(class.position(), name.position),
                             class: Some(class),
                             double_colon_tkn: Some(op),
-                            r#const: Some(Self::ident(name)),
+                            r#const: Some(Self::ident(self.arena, name)),
                             ..Default::default()
                         }
-                        .into(),
+                        .node(self.arena),
                         K::ClassConst,
                     ));
                 }
-                Member::Node(Self::ident(name))
+                Member::Node(Self::ident(self.arena, name))
             }
             _ => return self.error(),
         };
@@ -1215,13 +1251,13 @@ impl<'a> Parser<'a> {
                 call.close_curly_bracket_tkn = Some(close);
             }
         }
-        Ok((call.into(), K::Var))
+        Ok((call.node(self.arena), K::Var))
     }
 
     /// `property_name` after `->` or `?->`.
     fn property_name(&mut self) -> PResult<Member<'a>> {
         match self.kind {
-            TokenId::T_STRING => Ok(Member::Node(Self::ident(self.bump()))),
+            TokenId::T_STRING => Ok(Member::Node(Self::ident(self.arena, self.bump()))),
             LBRACE => {
                 let open = self.bump();
                 let child = self.expr()?;
@@ -1239,6 +1275,7 @@ impl<'a> Parser<'a> {
     }
 
     fn property_fetch(
+        arena: &'a Arena,
         var: Node<'a>,
         op: Token<'a>,
         member: Member<'a>,
@@ -1261,7 +1298,7 @@ impl<'a> Parser<'a> {
                 close_curly_bracket_tkn: close,
                 ..Default::default()
             }
-            .into()
+            .node(arena)
         } else {
             ExprPropertyFetch {
                 position,
@@ -1272,11 +1309,12 @@ impl<'a> Parser<'a> {
                 close_curly_bracket_tkn: close,
                 ..Default::default()
             }
-            .into()
+            .node(arena)
         }
     }
 
     fn method_call(
+        arena: &'a Arena,
         var: Node<'a>,
         op: Token<'a>,
         member: Member<'a>,
@@ -1304,7 +1342,7 @@ impl<'a> Parser<'a> {
                 close_parenthesis_tkn: args.close,
                 ..Default::default()
             }
-            .into()
+            .node(arena)
         } else {
             ExprMethodCall {
                 position,
@@ -1319,7 +1357,7 @@ impl<'a> Parser<'a> {
                 close_parenthesis_tkn: args.close,
                 ..Default::default()
             }
-            .into()
+            .node(arena)
         }
     }
 
@@ -1330,13 +1368,13 @@ impl<'a> Parser<'a> {
         match self.kind {
             TokenId::T_CLASS | TokenId::T_ABSTRACT | TokenId::T_FINAL | TokenId::T_READONLY => {
                 let class = self.anonymous_class()?;
-                Ok((Self::new_anonymous(new_tkn, class), K::Other))
+                Ok((Self::new_anonymous(self.arena, new_tkn, class), K::Other))
             }
             TokenId::T_ATTRIBUTE => {
                 let attrs = self.attributes()?;
                 let mut class = self.anonymous_class()?;
                 class.attr_groups = Some(attrs);
-                Ok((Self::new_anonymous(new_tkn, class), K::Other))
+                Ok((Self::new_anonymous(self.arena, new_tkn, class), K::Other))
             }
             _ => {
                 let class = self.class_name_reference()?;
@@ -1353,7 +1391,7 @@ impl<'a> Parser<'a> {
                             close_parenthesis_tkn: args.close,
                             ..Default::default()
                         }
-                        .into(),
+                        .node(self.arena),
                         K::Deref,
                     ));
                 }
@@ -1364,34 +1402,34 @@ impl<'a> Parser<'a> {
                         class: Some(class),
                         ..Default::default()
                     }
-                    .into(),
+                    .node(self.arena),
                     K::Other,
                 ))
             }
         }
     }
 
-    fn new_anonymous(new_tkn: Token<'a>, class: StmtClass<'a>) -> Node<'a> {
+    fn new_anonymous(arena: &'a Arena, new_tkn: Token<'a>, class: StmtClass<'a>) -> Node<'a> {
         ExprNew {
             position: join(new_tkn.position, class.position),
             new_tkn: Some(new_tkn),
-            class: Some(class.into()),
+            class: Some(class.node(arena)),
             ..Default::default()
         }
-        .into()
+        .node(arena)
     }
 
     /// `class_name_reference`: class name, `new_variable` or `(expr)`.
     pub(super) fn class_name_reference(&mut self) -> PResult<Node<'a>> {
         let (mut node, mut is_variable) = match self.kind {
-            TokenId::T_STATIC => (Self::ident(self.bump()), false),
+            TokenId::T_STATIC => (Self::ident(self.arena, self.bump()), false),
             kind if is_name(kind) => (self.name()?, false),
             TokenId::T_VARIABLE | DOLLAR => (self.simple_variable()?, true),
             LPAREN => {
                 let open = self.bump();
                 let expr = self.expr()?;
                 let close = self.expect(RPAREN)?;
-                return Ok(Self::brackets(open, expr, close));
+                return Ok(Self::brackets(self.arena, open, expr, close));
             }
             _ => return self.error(),
         };
@@ -1409,12 +1447,12 @@ impl<'a> Parser<'a> {
                         close_bracket_tkn: Some(close),
                         ..Default::default()
                     }
-                    .into();
+                    .node(self.arena);
                 }
                 TokenId::T_OBJECT_OPERATOR if is_variable => {
                     let op = self.bump();
                     let member = self.property_name()?;
-                    node = Self::property_fetch(node, op, member, false);
+                    node = Self::property_fetch(self.arena, node, op, member, false);
                 }
                 TokenId::T_PAAMAYIM_NEKUDOTAYIM => {
                     let op = self.bump();
@@ -1426,7 +1464,7 @@ impl<'a> Parser<'a> {
                         prop: Some(var),
                         ..Default::default()
                     }
-                    .into();
+                    .node(self.arena);
                     is_variable = true;
                 }
                 _ => return Ok(node),
@@ -1448,13 +1486,13 @@ impl<'a> Parser<'a> {
                 ..Default::default()
             });
         }
-        let mut list = SepList::one(self.argument()?);
+        let mut list = SepList::one(self.arena, self.argument()?);
         while let Some(comma) = self.eat(COMMA) {
-            list.push_sep(comma);
+            list.push_sep(self.arena, comma);
             if self.at(RPAREN) {
                 break;
             }
-            list.push(self.argument()?);
+            list.push(self.arena, self.argument()?);
         }
         let close = self.expect(RPAREN)?;
         Ok(ArgList {
@@ -1479,14 +1517,14 @@ impl<'a> Parser<'a> {
                         expr: Some(expr),
                         ..Default::default()
                     }
-                    .into());
+                    .node(self.arena));
                 }
                 Ok(Argument {
                     position: pos::token(&ellipsis),
                     variadic_tkn: Some(ellipsis),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             QUESTION => {
                 let question = self.bump();
@@ -1495,7 +1533,7 @@ impl<'a> Parser<'a> {
                     placeholder_tkn: Some(question),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             AMP => {
                 let amp = self.bump();
@@ -1506,7 +1544,7 @@ impl<'a> Parser<'a> {
                     expr: Some(var),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             kind if is_identifier(kind) && self.peek(0) == COLON => {
                 let name = self.bump();
@@ -1514,22 +1552,22 @@ impl<'a> Parser<'a> {
                 if let Some(question) = self.eat(QUESTION) {
                     return Ok(Argument {
                         position: pos::tokens(&name, &question),
-                        name: Some(Self::ident(name)),
+                        name: Some(Self::ident(self.arena, name)),
                         colon_tkn: Some(colon),
                         placeholder_tkn: Some(question),
                         ..Default::default()
                     }
-                    .into());
+                    .node(self.arena));
                 }
                 let expr = self.expr()?;
                 Ok(Argument {
                     position: join(name.position, expr.position()),
-                    name: Some(Self::ident(name)),
+                    name: Some(Self::ident(self.arena, name)),
                     colon_tkn: Some(colon),
                     expr: Some(expr),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             _ => {
                 let expr = self.expr()?;
@@ -1538,7 +1576,7 @@ impl<'a> Parser<'a> {
                     expr: Some(expr),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
         }
     }
@@ -1547,16 +1585,16 @@ impl<'a> Parser<'a> {
 
     /// `array_pair_list` up to `close`.
     fn array_pair_list(&mut self, close: TokenId) -> PResult<SepList<'a>> {
-        let mut items = Vec::new();
+        let mut items = Vec::new_in(self.arena);
         let mut list = SepList::default();
         loop {
             if self.kind == COMMA || self.kind == close {
-                items.push(ExprArrayItem::default().into());
+                items.push(ExprArrayItem::default().node(self.arena));
             } else {
                 items.push(self.array_pair()?);
             }
             match self.eat(COMMA) {
-                Some(comma) => list.push_sep(comma),
+                Some(comma) => list.push_sep(self.arena, comma),
                 None => break,
             }
         }
@@ -1579,7 +1617,7 @@ impl<'a> Parser<'a> {
                     val: Some(var),
                     ..Default::default()
                 }
-                .into());
+                .node(self.arena));
             }
             TokenId::T_ELLIPSIS => {
                 let ellipsis = self.bump();
@@ -1590,7 +1628,7 @@ impl<'a> Parser<'a> {
                     val: Some(expr),
                     ..Default::default()
                 }
-                .into());
+                .node(self.arena));
             }
             _ => {}
         }
@@ -1602,7 +1640,7 @@ impl<'a> Parser<'a> {
                     val: Some(list),
                     ..Default::default()
                 }
-                .into());
+                .node(self.arena));
             }
             let assignment = self.list_assignment(list)?;
             self.infix(assignment, 0)?
@@ -1615,7 +1653,7 @@ impl<'a> Parser<'a> {
                 val: Some(key),
                 ..Default::default()
             }
-            .into());
+            .node(self.arena));
         };
         match self.kind {
             AMP => {
@@ -1629,7 +1667,7 @@ impl<'a> Parser<'a> {
                     val: Some(var),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             TokenId::T_LIST => {
                 let list = self.list_construct()?;
@@ -1643,7 +1681,7 @@ impl<'a> Parser<'a> {
                         val: Some(val),
                         ..Default::default()
                     }
-                    .into());
+                    .node(self.arena));
                 }
                 Ok(ExprArrayItem {
                     position: join(key.position(), list.position()),
@@ -1652,7 +1690,7 @@ impl<'a> Parser<'a> {
                     val: Some(list),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             _ => {
                 let val = self.expr()?;
@@ -1663,7 +1701,7 @@ impl<'a> Parser<'a> {
                     val: Some(val),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
         }
     }
@@ -1683,14 +1721,14 @@ impl<'a> Parser<'a> {
             close_bracket_tkn: Some(close),
             ..Default::default()
         }
-        .into())
+        .node(self.arena))
     }
 
     /// `list(...) = expr` or `[...] = expr`.
     fn list_assignment(&mut self, list: Node<'a>) -> PResult<Node<'a>> {
         let equal = self.expect(EQ)?;
         let expr = self.expr_bp(PREC_ASSIGN)?;
-        Ok(assign!(ExprAssign, list, equal, expr))
+        Ok(assign!(self.arena, ExprAssign, list, equal, expr))
     }
 
     /// `'[' array_pair_list ']'` of a foreach target: a list, or an array that a
@@ -1715,7 +1753,7 @@ impl<'a> Parser<'a> {
                 close_bracket_tkn: Some(close),
                 ..Default::default()
             }
-            .into();
+            .node(self.arena);
             let (node, k) = self.postfix(array, K::Deref)?;
             if !k.is_variable() {
                 return self.error();
@@ -1731,7 +1769,7 @@ impl<'a> Parser<'a> {
                 close_bracket_tkn: Some(close),
                 ..Default::default()
             }
-            .into(),
+            .node(self.arena),
             false,
         ))
     }
@@ -1753,15 +1791,15 @@ impl<'a> Parser<'a> {
             close_heredoc_tkn: Some(close),
             ..Default::default()
         }
-        .into())
+        .node(self.arena))
     }
 
     /// String parts up to `end`, which is left as the current token.
-    fn encaps_list(&mut self, end: TokenId) -> PResult<Vec<Node<'a>>> {
-        let mut parts = Vec::new();
+    fn encaps_list(&mut self, end: TokenId) -> PResult<Vec<'a, Node<'a>>> {
+        let mut parts = Vec::new_in(self.arena);
         while self.kind != end {
             if self.at(TokenId::T_ENCAPSED_AND_WHITESPACE) {
-                parts.push(Self::encapsed_part(self.bump()));
+                parts.push(Self::encapsed_part(self.arena, self.bump()));
             } else {
                 parts.push(self.encaps_var()?);
             }
@@ -1769,14 +1807,14 @@ impl<'a> Parser<'a> {
         Ok(parts)
     }
 
-    fn encapsed_part(tok: Token<'a>) -> Node<'a> {
+    fn encapsed_part(arena: &'a Arena, tok: Token<'a>) -> Node<'a> {
         ScalarEncapsedStringPart {
             position: pos::token(&tok),
-            value: tok.value.clone(),
+            value: tok.value,
             encapsed_str_tkn: Some(tok),
             ..Default::default()
         }
-        .into()
+        .node(arena)
     }
 
     fn encaps_var(&mut self) -> PResult<Node<'a>> {
@@ -1790,27 +1828,27 @@ impl<'a> Parser<'a> {
                         let close = self.expect(RBRACKET)?;
                         Ok(ExprArrayDimFetch {
                             position: pos::tokens(&var, &close),
-                            var: Some(Self::variable_node(var)),
+                            var: Some(Self::variable_node(self.arena, var)),
                             open_bracket_tkn: Some(open),
                             dim: Some(dim),
                             close_bracket_tkn: Some(close),
                             ..Default::default()
                         }
-                        .into())
+                        .node(self.arena))
                     }
                     TokenId::T_OBJECT_OPERATOR => {
                         let op = self.bump();
                         let prop = self.expect(TokenId::T_STRING)?;
                         Ok(ExprPropertyFetch {
                             position: pos::tokens(&var, &prop),
-                            var: Some(Self::variable_node(var)),
+                            var: Some(Self::variable_node(self.arena, var)),
                             object_operator_tkn: Some(op),
-                            prop: Some(Self::ident(prop)),
+                            prop: Some(Self::ident(self.arena, prop)),
                             ..Default::default()
                         }
-                        .into())
+                        .node(self.arena))
                     }
-                    _ => Ok(Self::variable_node(var)),
+                    _ => Ok(Self::variable_node(self.arena, var)),
                 }
             }
             TokenId::T_DOLLAR_OPEN_CURLY_BRACES => {
@@ -1825,24 +1863,24 @@ impl<'a> Parser<'a> {
                         return Ok(ScalarEncapsedStringVar {
                             position: pos::tokens(&open, &open_square),
                             dollar_open_curly_bracket_tkn: Some(open),
-                            name: Some(Self::ident(name)),
+                            name: Some(Self::ident(self.arena, name)),
                             open_square_bracket_tkn: Some(open_square),
                             dim: Some(dim),
                             close_square_bracket_tkn: Some(close_square),
                             close_curly_bracket_tkn: Some(close),
                             ..Default::default()
                         }
-                        .into());
+                        .node(self.arena));
                     }
                     let close = self.expect(RBRACE)?;
                     return Ok(ScalarEncapsedStringVar {
                         position: pos::tokens(&open, &close),
                         dollar_open_curly_bracket_tkn: Some(open),
-                        name: Some(Self::ident(name)),
+                        name: Some(Self::ident(self.arena, name)),
                         close_curly_bracket_tkn: Some(close),
                         ..Default::default()
                     }
-                    .into());
+                    .node(self.arena));
                 }
                 let expr = self.expr()?;
                 let close = self.expect(RBRACE)?;
@@ -1853,7 +1891,7 @@ impl<'a> Parser<'a> {
                     close_curly_bracket_tkn: Some(close),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             TokenId::T_CURLY_OPEN => {
                 let open = self.bump();
@@ -1866,7 +1904,7 @@ impl<'a> Parser<'a> {
                     close_curly_bracket_tkn: Some(close),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             _ => self.error(),
         }
@@ -1876,20 +1914,20 @@ impl<'a> Parser<'a> {
         match self.kind {
             TokenId::T_STRING => {
                 let tok = self.bump();
-                Ok(Self::scalar_string(tok))
+                Ok(Self::scalar_string(self.arena, tok))
             }
             TokenId::T_NUM_STRING => {
                 let tok = self.bump();
                 if atoi(tok.bytes()) {
                     Ok(ScalarLnumber {
                         position: pos::token(&tok),
-                        value: tok.value.clone(),
+                        value: tok.value,
                         number_tkn: Some(tok),
                         ..Default::default()
                     }
-                    .into())
+                    .node(self.arena))
                 } else {
-                    Ok(Self::scalar_string(tok))
+                    Ok(Self::scalar_string(self.arena, tok))
                 }
             }
             MINUS => {
@@ -1898,43 +1936,43 @@ impl<'a> Parser<'a> {
                 if atoi(num.bytes()) {
                     let number: Node<'a> = ScalarLnumber {
                         position: pos::token(&num),
-                        value: num.value.clone(),
+                        value: num.value,
                         number_tkn: Some(num),
                         ..Default::default()
                     }
-                    .into();
+                    .node(self.arena);
                     return Ok(ExprUnaryMinus {
                         position: join(minus.position, number.position()),
                         minus_tkn: Some(minus),
                         expr: Some(number),
                         ..Default::default()
                     }
-                    .into());
+                    .node(self.arena));
                 }
-                let mut value = Vec::with_capacity(num.bytes().len() + 1);
+                let mut value = Vec::with_capacity_in(num.bytes().len() + 1, self.arena);
                 value.push(b'-');
                 value.extend_from_slice(num.bytes());
                 Ok(ScalarString {
                     position: pos::tokens(&minus, &num),
                     minus_tkn: Some(minus),
                     string_tkn: Some(num),
-                    value: Some(Cow::Owned(value)),
+                    value: Some(value.into_bump_slice()),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
-            TokenId::T_VARIABLE => Ok(Self::variable_node(self.bump())),
+            TokenId::T_VARIABLE => Ok(Self::variable_node(self.arena, self.bump())),
             _ => self.error(),
         }
     }
 
-    fn scalar_string(tok: Token<'a>) -> Node<'a> {
+    fn scalar_string(arena: &'a Arena, tok: Token<'a>) -> Node<'a> {
         ScalarString {
             position: pos::token(&tok),
-            value: tok.value.clone(),
+            value: tok.value,
             string_tkn: Some(tok),
             ..Default::default()
         }
-        .into()
+        .node(arena)
     }
 }

@@ -1,34 +1,24 @@
 //! Splitting of the T_NAME_* tokens into name parts, ports of the Go
 //! `parseNameToken`, `parseNameRelativeToken` and `parseNameFullyQualifiedToken`.
 
-use std::borrow::Cow;
-
-use crate::ast::{Name, NameFullyQualified, NamePart, NameRelative, Node};
+use crate::ast::{Arena, IntoNode, Name, NameFullyQualified, NamePart, NameRelative, Node, Vec};
 use crate::pos_builder as pos;
 use crate::position::Position;
-use crate::token::{Bytes, Token, TokenId};
+use crate::token::{Token, TokenId};
 
 use super::Parser;
-
-#[inline]
-fn slice<'a>(value: &Bytes<'a>, start: usize, end: usize) -> Bytes<'a> {
-    match value {
-        Cow::Borrowed(bytes) => Cow::Borrowed(&bytes[start..end]),
-        Cow::Owned(bytes) => Cow::Owned(bytes[start..end].to_vec()),
-    }
-}
 
 /// Builds the parts and separators of `value[offset..]`, the first part taking
 /// `free_floating`.
 fn split<'a>(
+    arena: &'a Arena,
     name: &Token<'a>,
     mut offset: usize,
-    mut free_floating: Option<Vec<Token<'a>>>,
-    parts: &mut Vec<Node<'a>>,
-    separators: &mut Option<Vec<Token<'a>>>,
+    mut free_floating: Option<&'a [Token<'a>]>,
+    parts: &mut Vec<'a, Node<'a>>,
+    separators: &mut Option<Vec<'a, Token<'a>>>,
 ) {
-    let value = name.value.clone().unwrap_or_default();
-    let bytes: &[u8] = &value;
+    let bytes = name.bytes();
     let name_pos = name.position.unwrap_or_default();
     let base = name_pos.start_pos as usize;
     let at = |start: usize, end: usize| {
@@ -44,62 +34,64 @@ fn split<'a>(
             Some(i) => offset + i,
             None => bytes.len(),
         };
-        let part_value = slice(&value, offset, end);
+        let part_value = &bytes[offset..end];
         parts.push(
             NamePart {
                 position: Some(at(offset, end)),
                 string_tkn: Some(Token {
                     id: TokenId::T_STRING,
-                    value: Some(part_value.clone()),
+                    value: Some(part_value),
                     position: Some(at(offset, end)),
                     free_floating: free_floating.take(),
                 }),
                 value: Some(part_value),
                 ..Default::default()
             }
-            .into(),
+            .node(arena),
         );
         if end == bytes.len() {
             return;
         }
-        separators.get_or_insert_with(Vec::new).push(Token {
-            id: TokenId::T_NS_SEPARATOR,
-            value: Some(slice(&value, end, end + 1)),
-            position: Some(at(end, end + 1)),
-            free_floating: None,
-        });
+        separators
+            .get_or_insert_with(|| Vec::new_in(arena))
+            .push(Token {
+                id: TokenId::T_NS_SEPARATOR,
+                value: Some(&bytes[end..end + 1]),
+                position: Some(at(end, end + 1)),
+                free_floating: None,
+            });
         offset = end + 1;
     }
 }
 
 impl<'a> Parser<'a> {
     /// `Name` of a single T_STRING.
-    pub(super) fn name_from_string(tok: Token<'a>) -> Node<'a> {
+    pub(super) fn name_from_string(arena: &'a Arena, tok: Token<'a>) -> Node<'a> {
         let position = pos::token(&tok);
         Name {
             position,
-            parts: Some(vec![Self::name_part(tok)]),
+            parts: Some(bumpalo::vec![in arena; Self::name_part(arena, tok)]),
             ..Default::default()
         }
-        .into()
+        .node(arena)
     }
 
-    pub(super) fn name_part(tok: Token<'a>) -> Node<'a> {
+    pub(super) fn name_part(arena: &'a Arena, tok: Token<'a>) -> Node<'a> {
         NamePart {
             position: pos::token(&tok),
-            value: tok.value.clone(),
+            value: tok.value,
             string_tkn: Some(tok),
             ..Default::default()
         }
-        .into()
+        .node(arena)
     }
 
     /// Go `parseNameToken` of a T_NAME_QUALIFIED.
-    pub(super) fn name_qualified(mut tok: Token<'a>) -> Name<'a> {
-        let mut parts = Vec::with_capacity(2);
+    pub(super) fn name_qualified(arena: &'a Arena, mut tok: Token<'a>) -> Name<'a> {
+        let mut parts = Vec::with_capacity_in(2, arena);
         let mut separators = None;
         let free_floating = tok.free_floating.take();
-        split(&tok, 0, free_floating, &mut parts, &mut separators);
+        split(arena, &tok, 0, free_floating, &mut parts, &mut separators);
         Name {
             position: pos::token(&tok),
             parts: Some(parts),
@@ -108,12 +100,15 @@ impl<'a> Parser<'a> {
         }
     }
 
-    pub(super) fn name_fully_qualified(mut tok: Token<'a>) -> NameFullyQualified<'a> {
+    pub(super) fn name_fully_qualified(
+        arena: &'a Arena,
+        mut tok: Token<'a>,
+    ) -> NameFullyQualified<'a> {
         let name_pos = tok.position.unwrap_or_default();
-        let value = tok.value.clone().unwrap_or_default();
+        let value = tok.bytes();
         let ns_separator = Token {
             id: TokenId::T_NS_SEPARATOR,
-            value: Some(slice(&value, 0, 1)),
+            value: Some(&value[0..1]),
             position: Some(Position::new(
                 name_pos.start_line,
                 name_pos.end_line,
@@ -122,9 +117,9 @@ impl<'a> Parser<'a> {
             )),
             free_floating: tok.free_floating.take(),
         };
-        let mut parts = Vec::with_capacity(2);
+        let mut parts = Vec::with_capacity_in(2, arena);
         let mut separators = None;
-        split(&tok, 1, None, &mut parts, &mut separators);
+        split(arena, &tok, 1, None, &mut parts, &mut separators);
         NameFullyQualified {
             position: pos::token(&tok),
             ns_separator_tkn: Some(ns_separator),
@@ -134,9 +129,9 @@ impl<'a> Parser<'a> {
         }
     }
 
-    pub(super) fn name_relative(mut tok: Token<'a>) -> NameRelative<'a> {
+    pub(super) fn name_relative(arena: &'a Arena, mut tok: Token<'a>) -> NameRelative<'a> {
         let name_pos = tok.position.unwrap_or_default();
-        let value = tok.value.clone().unwrap_or_default();
+        let value = tok.bytes();
         let at = |start: i32, end: i32| {
             Some(Position::new(
                 name_pos.start_line,
@@ -147,19 +142,19 @@ impl<'a> Parser<'a> {
         };
         let ns = Token {
             id: TokenId::T_NAMESPACE,
-            value: Some(slice(&value, 0, 9)),
+            value: Some(&value[0..9]),
             position: at(0, 9),
             free_floating: tok.free_floating.take(),
         };
         let ns_separator = Token {
             id: TokenId::T_NS_SEPARATOR,
-            value: Some(slice(&value, 9, 10)),
+            value: Some(&value[9..10]),
             position: at(9, 10),
             free_floating: None,
         };
-        let mut parts = Vec::with_capacity(2);
+        let mut parts = Vec::with_capacity_in(2, arena);
         let mut separators = None;
-        split(&tok, 10, None, &mut parts, &mut separators);
+        split(arena, &tok, 10, None, &mut parts, &mut separators);
         NameRelative {
             position: pos::token(&tok),
             ns_tkn: Some(ns),
@@ -173,10 +168,16 @@ impl<'a> Parser<'a> {
     /// `name`: the current T_STRING or T_NAME_* token.
     pub(super) fn name(&mut self) -> crate::php8::PResult<Node<'a>> {
         match self.kind {
-            TokenId::T_STRING => Ok(Self::name_from_string(self.bump())),
-            TokenId::T_NAME_QUALIFIED => Ok(Self::name_qualified(self.bump()).into()),
-            TokenId::T_NAME_FULLY_QUALIFIED => Ok(Self::name_fully_qualified(self.bump()).into()),
-            TokenId::T_NAME_RELATIVE => Ok(Self::name_relative(self.bump()).into()),
+            TokenId::T_STRING => Ok(Self::name_from_string(self.arena, self.bump())),
+            TokenId::T_NAME_QUALIFIED => {
+                Ok(Self::name_qualified(self.arena, self.bump()).node(self.arena))
+            }
+            TokenId::T_NAME_FULLY_QUALIFIED => {
+                Ok(Self::name_fully_qualified(self.arena, self.bump()).node(self.arena))
+            }
+            TokenId::T_NAME_RELATIVE => {
+                Ok(Self::name_relative(self.arena, self.bump()).node(self.arena))
+            }
             _ => self.error(),
         }
     }

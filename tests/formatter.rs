@@ -11,9 +11,9 @@ use php_parser::visitor::printer::PrinterState;
 #[test]
 fn test_formatter_root() {
     let mut node = n!(Root {
-        stmts: Some(vec![n!(StmtNop {})])
+        stmts: Some(list![n!(StmtNop {})])
     });
-    node.accept(&mut Formatter::new());
+    node.accept(&mut Formatter::new(arena()));
     let expected = r#"<?php
 
 ;"#;
@@ -23,16 +23,16 @@ fn test_formatter_root() {
 #[test]
 fn test_formatter_root_trailing_open_tag() {
     let mut node = n!(Root {
-        stmts: Some(vec![n!(StmtNop {})]),
+        stmts: Some(list![n!(StmtNop {})]),
         end_tkn: Some(Token {
-            free_floating: Some(vec![
+            free_floating: Some(ff![
                 tid(TokenId::T_OPEN_TAG, "<?php\n"),
                 tid(TokenId::T_COMMENT, "// trailing"),
             ]),
             ..Default::default()
         }),
     });
-    node.accept(&mut Formatter::new());
+    node.accept(&mut Formatter::new(arena()));
     let expected = r#"<?php
 
 ;// trailing"#;
@@ -44,7 +44,7 @@ fn test_formatter_nullable() {
     let mut node = n!(Nullable {
         expr: Some(n!(Identifier { value: b("array") }))
     });
-    node.accept(&mut Formatter::new().with_state(FormatterState::Php));
+    node.accept(&mut Formatter::new(arena()).with_state(FormatterState::Php));
     let expected = "?array";
     assert_eq!(print(&node, PrinterState::Php), expected);
 }
@@ -56,7 +56,7 @@ fn test_formatter_parameter() {
             name: Some(n!(Identifier { value: b("$var") }))
         })),
     });
-    node.accept(&mut Formatter::new().with_state(FormatterState::Php));
+    node.accept(&mut Formatter::new(arena()).with_state(FormatterState::Php));
     let expected = "$var";
     assert_eq!(print(&node, PrinterState::Php), expected);
 }
@@ -69,7 +69,7 @@ fn test_formatter_parameter_ref() {
             name: Some(n!(Identifier { value: b("$var") }))
         })),
     });
-    node.accept(&mut Formatter::new().with_state(FormatterState::Php));
+    node.accept(&mut Formatter::new(arena()).with_state(FormatterState::Php));
     let expected = "&$var";
     assert_eq!(print(&node, PrinterState::Php), expected);
 }
@@ -82,7 +82,7 @@ fn test_formatter_parameter_variadic() {
             name: Some(n!(Identifier { value: b("$var") }))
         })),
     });
-    node.accept(&mut Formatter::new().with_state(FormatterState::Php));
+    node.accept(&mut Formatter::new(arena()).with_state(FormatterState::Php));
     let expected = "...$var";
     assert_eq!(print(&node, PrinterState::Php), expected);
 }
@@ -95,7 +95,7 @@ fn test_formatter_parameter_type() {
             name: Some(n!(Identifier { value: b("$var") }))
         })),
     });
-    node.accept(&mut Formatter::new().with_state(FormatterState::Php));
+    node.accept(&mut Formatter::new(arena()).with_state(FormatterState::Php));
     let expected = "array $var";
     assert_eq!(print(&node, PrinterState::Php), expected);
 }
@@ -110,7 +110,7 @@ fn test_formatter_parameter_default() {
             value: b("'default'")
         })),
     });
-    node.accept(&mut Formatter::new().with_state(FormatterState::Php));
+    node.accept(&mut Formatter::new(arena()).with_state(FormatterState::Php));
     let expected = "$var = 'default'";
     assert_eq!(print(&node, PrinterState::Php), expected);
 }
@@ -118,7 +118,7 @@ fn test_formatter_parameter_default() {
 #[test]
 fn test_formatter_identifier() {
     let mut node = n!(Identifier { value: b("foo") });
-    node.accept(&mut Formatter::new().with_state(FormatterState::Php));
+    node.accept(&mut Formatter::new(arena()).with_state(FormatterState::Php));
     let expected = "foo";
     assert_eq!(print(&node, PrinterState::Php), expected);
 }
@@ -130,7 +130,7 @@ fn test_formatter_argument() {
             name: Some(n!(Identifier { value: b("$var") }))
         })),
     });
-    node.accept(&mut Formatter::new().with_state(FormatterState::Php));
+    node.accept(&mut Formatter::new(arena()).with_state(FormatterState::Php));
     let expected = "$var";
     assert_eq!(print(&node, PrinterState::Php), expected);
 }
@@ -143,7 +143,7 @@ fn test_formatter_argument_ref() {
             name: Some(n!(Identifier { value: b("$var") }))
         })),
     });
-    node.accept(&mut Formatter::new().with_state(FormatterState::Php));
+    node.accept(&mut Formatter::new(arena()).with_state(FormatterState::Php));
     let expected = "&$var";
     assert_eq!(print(&node, PrinterState::Php), expected);
 }
@@ -156,7 +156,7 @@ fn test_formatter_argument_variadic() {
             name: Some(n!(Identifier { value: b("$var") }))
         })),
     });
-    node.accept(&mut Formatter::new().with_state(FormatterState::Php));
+    node.accept(&mut Formatter::new(arena()).with_state(FormatterState::Php));
     let expected = "...$var";
     assert_eq!(print(&node, PrinterState::Php), expected);
 }
@@ -165,7 +165,7 @@ fn test_formatter_argument_variadic() {
 fn test_formatter_stmt_break() {
     let mut node = n!(StmtBreak {});
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -181,7 +181,7 @@ fn test_formatter_stmt_break_expr() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -195,10 +195,10 @@ fn test_formatter_case() {
         cond: Some(n!(ExprVariable {
             name: Some(n!(Identifier { value: b("$var") }))
         })),
-        stmts: Some(vec![n!(StmtNop {})]),
+        stmts: Some(list![n!(StmtNop {})]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -210,21 +210,21 @@ fn test_formatter_case() {
 #[test]
 fn test_formatter_catch() {
     let mut node = n!(StmtCatch {
-        types: Some(vec![
+        types: Some(list![
             n!(Name {
-                parts: Some(vec![n!(NamePart { value: b("foo") })])
+                parts: Some(list![n!(NamePart { value: b("foo") })])
             }),
             n!(Name {
-                parts: Some(vec![n!(NamePart { value: b("bar") })])
+                parts: Some(list![n!(NamePart { value: b("bar") })])
             }),
         ]),
         var: Some(n!(ExprVariable {
             name: Some(n!(Identifier { value: b("$baz") }))
         })),
-        stmts: Some(vec![n!(StmtNop {})]),
+        stmts: Some(list![n!(StmtNop {})]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -238,10 +238,10 @@ fn test_formatter_catch() {
 fn test_formatter_class() {
     let mut node = n!(StmtClass {
         name: Some(n!(Identifier { value: b("foo") })),
-        stmts: Some(vec![n!(StmtNop {})]),
+        stmts: Some(list![n!(StmtNop {})]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -254,12 +254,12 @@ fn test_formatter_class() {
 #[test]
 fn test_formatter_class_modifier() {
     let mut node = n!(StmtClass {
-        modifiers: Some(vec![n!(Identifier { value: b("final") })]),
+        modifiers: Some(list![n!(Identifier { value: b("final") })]),
         name: Some(n!(Identifier { value: b("foo") })),
-        stmts: Some(vec![n!(StmtNop {})]),
+        stmts: Some(list![n!(StmtNop {})]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -273,7 +273,7 @@ fn test_formatter_class_modifier() {
 fn test_formatter_class_anonymous() {
     let mut node = n!(StmtClass {
         name: Some(n!(Identifier { value: b("foo") })),
-        args: Some(vec![
+        args: Some(list![
             n!(Argument {
                 expr: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$a") }))
@@ -285,10 +285,10 @@ fn test_formatter_class_anonymous() {
                 })),
             }),
         ]),
-        stmts: Some(vec![n!(StmtNop {})]),
+        stmts: Some(list![n!(StmtNop {})]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -303,12 +303,12 @@ fn test_formatter_class_extends() {
     let mut node = n!(StmtClass {
         name: Some(n!(Identifier { value: b("foo") })),
         extends: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("bar") })])
+            parts: Some(list![n!(NamePart { value: b("bar") })])
         })),
-        stmts: Some(vec![n!(StmtNop {})]),
+        stmts: Some(list![n!(StmtNop {})]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -322,13 +322,13 @@ fn test_formatter_class_extends() {
 fn test_formatter_class_implements() {
     let mut node = n!(StmtClass {
         name: Some(n!(Identifier { value: b("foo") })),
-        implements: Some(vec![n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("bar") })])
+        implements: Some(list![n!(Name {
+            parts: Some(list![n!(NamePart { value: b("bar") })])
         })]),
-        stmts: Some(vec![n!(StmtNop {})]),
+        stmts: Some(list![n!(StmtNop {})]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -341,7 +341,7 @@ fn test_formatter_class_implements() {
 #[test]
 fn test_formatter_stmt_class_const_list() {
     let mut node = n!(StmtClassConstList {
-        consts: Some(vec![
+        consts: Some(list![
             n!(StmtConstant {
                 name: Some(n!(Identifier { value: b("foo") })),
                 expr: Some(n!(ScalarString { value: b("'foo'") })),
@@ -353,7 +353,7 @@ fn test_formatter_stmt_class_const_list() {
         ]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -364,8 +364,8 @@ fn test_formatter_stmt_class_const_list() {
 #[test]
 fn test_formatter_stmt_class_const_list_modifier() {
     let mut node = n!(StmtClassConstList {
-        modifiers: Some(vec![n!(Identifier { value: b("public") })]),
-        consts: Some(vec![
+        modifiers: Some(list![n!(Identifier { value: b("public") })]),
+        consts: Some(list![
             n!(StmtConstant {
                 name: Some(n!(Identifier { value: b("foo") })),
                 expr: Some(n!(ScalarString { value: b("'foo'") })),
@@ -377,7 +377,7 @@ fn test_formatter_stmt_class_const_list_modifier() {
         ]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -392,7 +392,7 @@ fn test_formatter_class_method() {
         stmt: Some(n!(StmtNop {})),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -403,14 +403,14 @@ fn test_formatter_class_method() {
 #[test]
 fn test_formatter_class_method_modifier() {
     let mut node = n!(StmtClassMethod {
-        modifiers: Some(vec![n!(Identifier { value: b("public") })]),
+        modifiers: Some(list![n!(Identifier { value: b("public") })]),
         name: Some(n!(Identifier { value: b("foo") })),
         stmt: Some(n!(StmtStmtList {
-            stmts: Some(vec![n!(StmtNop {})])
+            stmts: Some(list![n!(StmtNop {})])
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -426,11 +426,11 @@ fn test_formatter_class_method_ref() {
         ampersand_tkn: Some(Token::default()),
         name: Some(n!(Identifier { value: b("foo") })),
         stmt: Some(n!(StmtStmtList {
-            stmts: Some(vec![n!(StmtNop {})])
+            stmts: Some(list![n!(StmtNop {})])
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -444,7 +444,7 @@ fn test_formatter_class_method_ref() {
 fn test_formatter_class_method_params() {
     let mut node = n!(StmtClassMethod {
         name: Some(n!(Identifier { value: b("foo") })),
-        params: Some(vec![
+        params: Some(list![
             n!(Parameter {
                 var: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$a") }))
@@ -457,11 +457,11 @@ fn test_formatter_class_method_params() {
             }),
         ]),
         stmt: Some(n!(StmtStmtList {
-            stmts: Some(vec![n!(StmtNop {})])
+            stmts: Some(list![n!(StmtNop {})])
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -476,14 +476,14 @@ fn test_formatter_class_method_return_type() {
     let mut node = n!(StmtClassMethod {
         name: Some(n!(Identifier { value: b("foo") })),
         return_type: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("bar") })])
+            parts: Some(list![n!(NamePart { value: b("bar") })])
         })),
         stmt: Some(n!(StmtStmtList {
-            stmts: Some(vec![n!(StmtNop {})])
+            stmts: Some(list![n!(StmtNop {})])
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -496,7 +496,7 @@ fn test_formatter_class_method_return_type() {
 #[test]
 fn test_formatter_stmt_const_list() {
     let mut node = n!(StmtConstList {
-        consts: Some(vec![
+        consts: Some(list![
             n!(StmtConstant {
                 name: Some(n!(Identifier { value: b("foo") })),
                 expr: Some(n!(ScalarString { value: b("'foo'") })),
@@ -508,7 +508,7 @@ fn test_formatter_stmt_const_list() {
         ]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -523,7 +523,7 @@ fn test_formatter_stmt_constant() {
         expr: Some(n!(ScalarString { value: b("'bar'") })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -535,7 +535,7 @@ fn test_formatter_stmt_constant() {
 fn test_formatter_stmt_continue() {
     let mut node = n!(StmtContinue {});
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -551,7 +551,7 @@ fn test_formatter_stmt_continue_expr() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -565,7 +565,7 @@ fn test_formatter_stmt_declare() {
         stmt: Some(n!(StmtNop {}))
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -576,7 +576,7 @@ fn test_formatter_stmt_declare() {
 #[test]
 fn test_formatter_stmt_declare_consts() {
     let mut node = n!(StmtDeclare {
-        consts: Some(vec![
+        consts: Some(list![
             n!(StmtConstant {
                 name: Some(n!(Identifier { value: b("foo") })),
                 expr: Some(n!(ScalarString { value: b("'foo'") })),
@@ -587,11 +587,11 @@ fn test_formatter_stmt_declare_consts() {
             }),
         ]),
         stmt: Some(n!(StmtStmtList {
-            stmts: Some(vec![n!(StmtNop {})])
+            stmts: Some(list![n!(StmtNop {})])
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -604,10 +604,10 @@ fn test_formatter_stmt_declare_consts() {
 #[test]
 fn test_formatter_stmt_default() {
     let mut node = n!(StmtDefault {
-        stmts: Some(vec![n!(StmtNop {})])
+        stmts: Some(list![n!(StmtNop {})])
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -620,14 +620,14 @@ fn test_formatter_stmt_default() {
 fn test_formatter_stmt_do() {
     let mut node = n!(StmtDo {
         stmt: Some(n!(StmtStmtList {
-            stmts: Some(vec![n!(StmtNop {})])
+            stmts: Some(list![n!(StmtNop {})])
         })),
         cond: Some(n!(ExprVariable {
             name: Some(n!(Identifier { value: b("$var") }))
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -640,13 +640,13 @@ fn test_formatter_stmt_do() {
 #[test]
 fn test_formatter_stmt_echo() {
     let mut node = n!(StmtEcho {
-        exprs: Some(vec![
+        exprs: Some(list![
             n!(ScalarString { value: b("'foo'") }),
             n!(ScalarString { value: b("'bar'") }),
         ]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -658,11 +658,11 @@ fn test_formatter_stmt_echo() {
 fn test_formatter_stmt_else() {
     let mut node = n!(StmtElse {
         stmt: Some(n!(StmtStmtList {
-            stmts: Some(vec![n!(StmtNop {})])
+            stmts: Some(list![n!(StmtNop {})])
         }))
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -679,11 +679,11 @@ fn test_formatter_stmt_else_if() {
             name: Some(n!(Identifier { value: b("$var") }))
         })),
         stmt: Some(n!(StmtStmtList {
-            stmts: Some(vec![n!(StmtNop {})])
+            stmts: Some(list![n!(StmtNop {})])
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -701,7 +701,7 @@ fn test_formatter_stmt_expression() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -712,10 +712,10 @@ fn test_formatter_stmt_expression() {
 #[test]
 fn test_formatter_stmt_finally() {
     let mut node = n!(StmtFinally {
-        stmts: Some(vec![n!(StmtNop {})])
+        stmts: Some(list![n!(StmtNop {})])
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -728,7 +728,7 @@ fn test_formatter_stmt_finally() {
 #[test]
 fn test_formatter_stmt_for() {
     let mut node = n!(StmtFor {
-        init: Some(vec![
+        init: Some(list![
             n!(ExprVariable {
                 name: Some(n!(Identifier { value: b("$foo") }))
             }),
@@ -736,7 +736,7 @@ fn test_formatter_stmt_for() {
                 name: Some(n!(Identifier { value: b("$bar") }))
             }),
         ]),
-        cond: Some(vec![
+        cond: Some(list![
             n!(ExprVariable {
                 name: Some(n!(Identifier { value: b("$foo") }))
             }),
@@ -744,7 +744,7 @@ fn test_formatter_stmt_for() {
                 name: Some(n!(Identifier { value: b("$bar") }))
             }),
         ]),
-        r#loop: Some(vec![
+        r#loop: Some(list![
             n!(ExprVariable {
                 name: Some(n!(Identifier { value: b("$foo") }))
             }),
@@ -753,11 +753,11 @@ fn test_formatter_stmt_for() {
             }),
         ]),
         stmt: Some(n!(StmtStmtList {
-            stmts: Some(vec![n!(StmtNop {})])
+            stmts: Some(list![n!(StmtNop {})])
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -777,11 +777,11 @@ fn test_formatter_stmt_foreach() {
             name: Some(n!(Identifier { value: b("$val") }))
         })),
         stmt: Some(n!(StmtStmtList {
-            stmts: Some(vec![n!(StmtNop {})])
+            stmts: Some(list![n!(StmtNop {})])
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -802,11 +802,11 @@ fn test_formatter_stmt_foreach_reference() {
             name: Some(n!(Identifier { value: b("$val") }))
         })),
         stmt: Some(n!(StmtStmtList {
-            stmts: Some(vec![n!(StmtNop {})])
+            stmts: Some(list![n!(StmtNop {})])
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -829,11 +829,11 @@ fn test_formatter_stmt_foreach_key() {
             name: Some(n!(Identifier { value: b("$val") }))
         })),
         stmt: Some(n!(StmtStmtList {
-            stmts: Some(vec![n!(StmtNop {})])
+            stmts: Some(list![n!(StmtNop {})])
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -847,10 +847,10 @@ fn test_formatter_stmt_foreach_key() {
 fn test_formatter_stmt_function() {
     let mut node = n!(StmtFunction {
         name: Some(n!(Identifier { value: b("foo") })),
-        stmts: Some(vec![n!(StmtNop {})]),
+        stmts: Some(list![n!(StmtNop {})]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -865,10 +865,10 @@ fn test_formatter_stmt_function_ref() {
     let mut node = n!(StmtFunction {
         ampersand_tkn: Some(Token::default()),
         name: Some(n!(Identifier { value: b("foo") })),
-        stmts: Some(vec![n!(StmtNop {})]),
+        stmts: Some(list![n!(StmtNop {})]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -882,7 +882,7 @@ fn test_formatter_stmt_function_ref() {
 fn test_formatter_stmt_function_params() {
     let mut node = n!(StmtFunction {
         name: Some(n!(Identifier { value: b("foo") })),
-        params: Some(vec![
+        params: Some(list![
             n!(Parameter {
                 var: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$a") }))
@@ -894,10 +894,10 @@ fn test_formatter_stmt_function_params() {
                 })),
             }),
         ]),
-        stmts: Some(vec![n!(StmtNop {})]),
+        stmts: Some(list![n!(StmtNop {})]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -912,12 +912,12 @@ fn test_formatter_stmt_function_return_type() {
     let mut node = n!(StmtFunction {
         name: Some(n!(Identifier { value: b("foo") })),
         return_type: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("bar") })])
+            parts: Some(list![n!(NamePart { value: b("bar") })])
         })),
-        stmts: Some(vec![n!(StmtNop {})]),
+        stmts: Some(list![n!(StmtNop {})]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -930,7 +930,7 @@ fn test_formatter_stmt_function_return_type() {
 #[test]
 fn test_formatter_stmt_global() {
     let mut node = n!(StmtGlobal {
-        vars: Some(vec![
+        vars: Some(list![
             n!(ExprVariable {
                 name: Some(n!(Identifier { value: b("$a") }))
             }),
@@ -940,7 +940,7 @@ fn test_formatter_stmt_global() {
         ]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -954,7 +954,7 @@ fn test_formatter_stmt_goto() {
         label: Some(n!(Identifier { value: b("FOO") }))
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -966,7 +966,7 @@ fn test_formatter_stmt_goto() {
 fn test_formatter_stmt_halt_compiler() {
     let mut node = n!(StmtHaltCompiler {});
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -981,11 +981,11 @@ fn test_formatter_stmt_if() {
             name: Some(n!(Identifier { value: b("$foo") }))
         })),
         stmt: Some(n!(StmtStmtList {
-            stmts: Some(vec![n!(StmtNop {})])
+            stmts: Some(list![n!(StmtNop {})])
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1002,15 +1002,15 @@ fn test_formatter_stmt_if_else_if() {
             name: Some(n!(Identifier { value: b("$foo") }))
         })),
         stmt: Some(n!(StmtStmtList {
-            stmts: Some(vec![n!(StmtNop {})])
+            stmts: Some(list![n!(StmtNop {})])
         })),
-        else_if: Some(vec![
+        else_if: Some(list![
             n!(StmtElseIf {
                 cond: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$bar") }))
                 })),
                 stmt: Some(n!(StmtStmtList {
-                    stmts: Some(vec![n!(StmtNop {})])
+                    stmts: Some(list![n!(StmtNop {})])
                 })),
             }),
             n!(StmtElseIf {
@@ -1018,13 +1018,13 @@ fn test_formatter_stmt_if_else_if() {
                     name: Some(n!(Identifier { value: b("$baz") }))
                 })),
                 stmt: Some(n!(StmtStmtList {
-                    stmts: Some(vec![n!(StmtNop {})])
+                    stmts: Some(list![n!(StmtNop {})])
                 })),
             }),
         ]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1045,16 +1045,16 @@ fn test_formatter_stmt_if_else() {
             name: Some(n!(Identifier { value: b("$foo") }))
         })),
         stmt: Some(n!(StmtStmtList {
-            stmts: Some(vec![n!(StmtNop {})])
+            stmts: Some(list![n!(StmtNop {})])
         })),
         r#else: Some(n!(StmtElse {
             stmt: Some(n!(StmtStmtList {
-                stmts: Some(vec![n!(StmtNop {})])
+                stmts: Some(list![n!(StmtNop {})])
             })),
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1069,14 +1069,14 @@ fn test_formatter_stmt_if_else() {
 #[test]
 fn test_formatter_stmt_inline_html() {
     let mut node = n!(Root {
-        stmts: Some(vec![n!(StmtStmtList {
-            stmts: Some(vec![
+        stmts: Some(list![n!(StmtStmtList {
+            stmts: Some(list![
                 n!(StmtNop {}),
                 n!(StmtInlineHtml {
                     value: b("<div></div>")
                 }),
                 n!(StmtEcho {
-                    exprs: Some(vec![n!(ExprVariable {
+                    exprs: Some(list![n!(ExprVariable {
                         name: Some(n!(Identifier { value: b("$foo") })),
                     }),]),
                 }),
@@ -1087,7 +1087,7 @@ fn test_formatter_stmt_inline_html() {
             ]),
         }),]),
     });
-    node.accept(&mut Formatter::new());
+    node.accept(&mut Formatter::new(arena()));
     let expected = r#"<?php
 
 {
@@ -1101,18 +1101,18 @@ fn test_formatter_stmt_inline_html() {
 #[test]
 fn test_formatter_root_starting_with_inline_html() {
     let mut node = n!(Root {
-        stmts: Some(vec![
+        stmts: Some(list![
             n!(StmtInlineHtml { value: b("<b>") }),
             n!(StmtInlineHtml { value: b("<i>") }),
             n!(StmtEcho {
-                exprs: Some(vec![n!(ExprVariable {
+                exprs: Some(list![n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$foo") }))
                 })]),
             }),
             n!(StmtInlineHtml { value: b("</b>") }),
         ]),
     });
-    node.accept(&mut Formatter::new());
+    node.accept(&mut Formatter::new(arena()));
     let expected = r#"<b><i><?php
 echo $foo;?></b>"#;
     assert_eq!(print(&node, PrinterState::Html), expected);
@@ -1122,10 +1122,10 @@ echo $foo;?></b>"#;
 fn test_formatter_stmt_interface() {
     let mut node = n!(StmtInterface {
         name: Some(n!(Identifier { value: b("foo") })),
-        stmts: Some(vec![n!(StmtNop {})]),
+        stmts: Some(list![n!(StmtNop {})]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1139,13 +1139,13 @@ fn test_formatter_stmt_interface() {
 fn test_formatter_stmt_interface_extends() {
     let mut node = n!(StmtInterface {
         name: Some(n!(Identifier { value: b("foo") })),
-        extends: Some(vec![n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("bar") })])
+        extends: Some(list![n!(Name {
+            parts: Some(list![n!(NamePart { value: b("bar") })])
         })]),
-        stmts: Some(vec![n!(StmtNop {})]),
+        stmts: Some(list![n!(StmtNop {})]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1161,7 +1161,7 @@ fn test_formatter_stmt_label() {
         name: Some(n!(Identifier { value: b("FOO") }))
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1173,11 +1173,11 @@ fn test_formatter_stmt_label() {
 fn test_formatter_stmt_namespace_name() {
     let mut node = n!(StmtNamespace {
         name: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("foo") })])
+            parts: Some(list![n!(NamePart { value: b("foo") })])
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1188,10 +1188,10 @@ fn test_formatter_stmt_namespace_name() {
 #[test]
 fn test_formatter_stmt_namespace_stmts() {
     let mut node = n!(StmtNamespace {
-        stmts: Some(vec![n!(StmtNop {})])
+        stmts: Some(list![n!(StmtNop {})])
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1205,7 +1205,7 @@ fn test_formatter_stmt_namespace_stmts() {
 fn test_formatter_stmt_nop() {
     let mut node = n!(StmtNop {});
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1219,7 +1219,7 @@ fn test_formatter_stmt_property() {
         var: Some(n!(Identifier { value: b("$foo") }))
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1234,7 +1234,7 @@ fn test_formatter_stmt_property_expr() {
         expr: Some(n!(Identifier { value: b("$bar") })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1245,7 +1245,7 @@ fn test_formatter_stmt_property_expr() {
 #[test]
 fn test_formatter_stmt_property_list() {
     let mut node = n!(StmtPropertyList {
-        props: Some(vec![
+        props: Some(list![
             n!(StmtProperty {
                 var: Some(n!(Identifier { value: b("$foo") }))
             }),
@@ -1255,7 +1255,7 @@ fn test_formatter_stmt_property_list() {
         ]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1266,32 +1266,32 @@ fn test_formatter_stmt_property_list() {
 #[test]
 fn test_formatter_stmt_property_list_hooks() {
     let mut node = n!(StmtPropertyList {
-        modifiers: Some(vec![n!(Identifier { value: b("public") })]),
-        props: Some(vec![n!(StmtProperty {
+        modifiers: Some(list![n!(Identifier { value: b("public") })]),
+        props: Some(list![n!(StmtProperty {
             var: Some(n!(Identifier { value: b("$foo") }))
         })]),
-        hooks: Some(vec![
+        hooks: Some(list![
             n!(PropertyHook {
                 name: Some(n!(Identifier { value: b("get") })),
                 expr: Some(n!(Identifier { value: b("$bar") })),
             }),
             n!(PropertyHook {
                 name: Some(n!(Identifier { value: b("set") })),
-                params: Some(vec![n!(Parameter {
+                params: Some(list![n!(Parameter {
                     var: Some(n!(Identifier { value: b("$value") }))
                 })]),
                 stmt: Some(n!(StmtStmtList {
-                    stmts: Some(vec![n!(StmtNop {})])
+                    stmts: Some(list![n!(StmtNop {})])
                 })),
             }),
             n!(PropertyHook {
-                modifiers: Some(vec![n!(Identifier { value: b("final") })]),
+                modifiers: Some(list![n!(Identifier { value: b("final") })]),
                 name: Some(n!(Identifier { value: b("get") })),
             }),
         ]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1308,11 +1308,11 @@ fn test_formatter_stmt_property_list_hooks() {
 #[test]
 fn test_formatter_stmt_property_list_modifiers() {
     let mut node = n!(StmtPropertyList {
-        modifiers: Some(vec![
+        modifiers: Some(list![
             n!(Identifier { value: b("public") }),
             n!(Identifier { value: b("static") })
         ]),
-        props: Some(vec![
+        props: Some(list![
             n!(StmtProperty {
                 var: Some(n!(Identifier { value: b("$foo") }))
             }),
@@ -1322,7 +1322,7 @@ fn test_formatter_stmt_property_list_modifiers() {
         ]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1334,7 +1334,7 @@ fn test_formatter_stmt_property_list_modifiers() {
 fn test_formatter_stmt_property_list_type() {
     let mut node = n!(StmtPropertyList {
         r#type: Some(n!(Identifier { value: b("array") })),
-        props: Some(vec![
+        props: Some(list![
             n!(StmtProperty {
                 var: Some(n!(Identifier { value: b("$foo") }))
             }),
@@ -1344,7 +1344,7 @@ fn test_formatter_stmt_property_list_type() {
         ]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1356,7 +1356,7 @@ fn test_formatter_stmt_property_list_type() {
 fn test_formatter_stmt_return() {
     let mut node = n!(StmtReturn {});
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1370,7 +1370,7 @@ fn test_formatter_stmt_return_expr() {
         expr: Some(n!(Identifier { value: b("$foo") }))
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1381,7 +1381,7 @@ fn test_formatter_stmt_return_expr() {
 #[test]
 fn test_formatter_stmt_static() {
     let mut node = n!(StmtStatic {
-        vars: Some(vec![
+        vars: Some(list![
             n!(StmtStaticVar {
                 var: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$a") }))
@@ -1395,7 +1395,7 @@ fn test_formatter_stmt_static() {
         ]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1411,7 +1411,7 @@ fn test_formatter_stmt_static_var() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1428,7 +1428,7 @@ fn test_formatter_stmt_static_var_expr() {
         expr: Some(n!(Identifier { value: b("$bar") })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1439,13 +1439,13 @@ fn test_formatter_stmt_static_var_expr() {
 #[test]
 fn test_formatter_stmt_stmt_list() {
     let mut node = n!(Root {
-        stmts: Some(vec![n!(StmtStmtList {
-            stmts: Some(vec![n!(StmtStmtList {
-                stmts: Some(vec![n!(StmtNop {})])
+        stmts: Some(list![n!(StmtStmtList {
+            stmts: Some(list![n!(StmtStmtList {
+                stmts: Some(list![n!(StmtNop {})])
             })]),
         }),]),
     });
-    node.accept(&mut Formatter::new());
+    node.accept(&mut Formatter::new(arena()));
     let expected = r#"<?php
 
 {
@@ -1462,18 +1462,18 @@ fn test_formatter_stmt_switch() {
         cond: Some(n!(ExprVariable {
             name: Some(n!(Identifier { value: b("$foo") }))
         })),
-        cases: Some(vec![
+        cases: Some(list![
             n!(StmtCase {
                 cond: Some(n!(ScalarString { value: b("'bar'") })),
-                stmts: Some(vec![n!(StmtBreak {})]),
+                stmts: Some(list![n!(StmtBreak {})]),
             }),
             n!(StmtDefault {
-                stmts: Some(vec![n!(StmtNop {})])
+                stmts: Some(list![n!(StmtNop {})])
             }),
         ]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1494,7 +1494,7 @@ fn test_formatter_stmt_throw() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1506,10 +1506,10 @@ fn test_formatter_stmt_throw() {
 fn test_formatter_stmt_trait() {
     let mut node = n!(StmtTrait {
         name: Some(n!(Identifier { value: b("foo") })),
-        stmts: Some(vec![n!(StmtNop {})]),
+        stmts: Some(list![n!(StmtNop {})]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1522,17 +1522,17 @@ fn test_formatter_stmt_trait() {
 #[test]
 fn test_formatter_stmt_trait_use() {
     let mut node = n!(StmtTraitUse {
-        traits: Some(vec![
+        traits: Some(list![
             n!(Name {
-                parts: Some(vec![n!(NamePart { value: b("foo") })])
+                parts: Some(list![n!(NamePart { value: b("foo") })])
             }),
             n!(Name {
-                parts: Some(vec![n!(NamePart { value: b("bar") })])
+                parts: Some(list![n!(NamePart { value: b("bar") })])
             }),
         ]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1543,21 +1543,21 @@ fn test_formatter_stmt_trait_use() {
 #[test]
 fn test_formatter_stmt_trait_use_adaptations() {
     let mut node = n!(StmtTraitUse {
-        traits: Some(vec![
+        traits: Some(list![
             n!(Name {
-                parts: Some(vec![n!(NamePart { value: b("foo") })])
+                parts: Some(list![n!(NamePart { value: b("foo") })])
             }),
             n!(Name {
-                parts: Some(vec![n!(NamePart { value: b("bar") })])
+                parts: Some(list![n!(NamePart { value: b("bar") })])
             }),
         ]),
-        adaptations: Some(vec![n!(StmtTraitUseAlias {
+        adaptations: Some(list![n!(StmtTraitUseAlias {
             method: Some(n!(Identifier { value: b("foo") })),
             alias: Some(n!(Identifier { value: b("baz") })),
         }),]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1575,7 +1575,7 @@ fn test_formatter_stmt_trait_use_alias() {
         alias: Some(n!(Identifier { value: b("bar") })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1587,14 +1587,14 @@ fn test_formatter_stmt_trait_use_alias() {
 fn test_formatter_stmt_trait_use_alias_trait() {
     let mut node = n!(StmtTraitUseAlias {
         r#trait: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("foo") })])
+            parts: Some(list![n!(NamePart { value: b("foo") })])
         })),
         method: Some(n!(Identifier { value: b("bar") })),
         modifier: Some(n!(Identifier { value: b("public") })),
         alias: Some(n!(Identifier { value: b("baz") })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1609,7 +1609,7 @@ fn test_formatter_stmt_trait_use_alias_alias() {
         alias: Some(n!(Identifier { value: b("bar") })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1624,7 +1624,7 @@ fn test_formatter_stmt_trait_use_alias_modifier() {
         modifier: Some(n!(Identifier { value: b("public") })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1636,17 +1636,17 @@ fn test_formatter_stmt_trait_use_alias_modifier() {
 fn test_formatter_stmt_trait_use_precedence() {
     let mut node = n!(StmtTraitUsePrecedence {
         method: Some(n!(Identifier { value: b("foo") })),
-        insteadof: Some(vec![
+        insteadof: Some(list![
             n!(Name {
-                parts: Some(vec![n!(NamePart { value: b("bar") })])
+                parts: Some(list![n!(NamePart { value: b("bar") })])
             }),
             n!(Name {
-                parts: Some(vec![n!(NamePart { value: b("baz") })])
+                parts: Some(list![n!(NamePart { value: b("baz") })])
             }),
         ]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1658,15 +1658,15 @@ fn test_formatter_stmt_trait_use_precedence() {
 fn test_formatter_stmt_trait_use_precedence_trait() {
     let mut node = n!(StmtTraitUsePrecedence {
         r#trait: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("foo") })])
+            parts: Some(list![n!(NamePart { value: b("foo") })])
         })),
         method: Some(n!(Identifier { value: b("bar") })),
-        insteadof: Some(vec![n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("baz") })])
+        insteadof: Some(list![n!(Name {
+            parts: Some(list![n!(NamePart { value: b("baz") })])
         })]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1677,10 +1677,10 @@ fn test_formatter_stmt_trait_use_precedence_trait() {
 #[test]
 fn test_formatter_stmt_try() {
     let mut node = n!(StmtTry {
-        stmts: Some(vec![n!(StmtNop {})])
+        stmts: Some(list![n!(StmtNop {})])
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1693,30 +1693,30 @@ fn test_formatter_stmt_try() {
 #[test]
 fn test_formatter_stmt_try_catch() {
     let mut node = n!(StmtTry {
-        stmts: Some(vec![n!(StmtNop {})]),
-        catches: Some(vec![
+        stmts: Some(list![n!(StmtNop {})]),
+        catches: Some(list![
             n!(StmtCatch {
-                types: Some(vec![n!(Name {
-                    parts: Some(vec![n!(NamePart { value: b("foo") })])
+                types: Some(list![n!(Name {
+                    parts: Some(list![n!(NamePart { value: b("foo") })])
                 })]),
                 var: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$bar") }))
                 })),
-                stmts: Some(vec![n!(StmtNop {})]),
+                stmts: Some(list![n!(StmtNop {})]),
             }),
             n!(StmtCatch {
-                types: Some(vec![n!(Name {
-                    parts: Some(vec![n!(NamePart { value: b("foo") })])
+                types: Some(list![n!(Name {
+                    parts: Some(list![n!(NamePart { value: b("foo") })])
                 })]),
                 var: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$bar") }))
                 })),
-                stmts: Some(vec![n!(StmtNop {})]),
+                stmts: Some(list![n!(StmtNop {})]),
             }),
         ]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1733,13 +1733,13 @@ fn test_formatter_stmt_try_catch() {
 #[test]
 fn test_formatter_stmt_try_finally() {
     let mut node = n!(StmtTry {
-        stmts: Some(vec![n!(StmtNop {})]),
+        stmts: Some(list![n!(StmtNop {})]),
         finally: Some(n!(StmtFinally {
-            stmts: Some(vec![n!(StmtNop {})])
+            stmts: Some(list![n!(StmtNop {})])
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1754,7 +1754,7 @@ fn test_formatter_stmt_try_finally() {
 #[test]
 fn test_formatter_stmt_unset() {
     let mut node = n!(StmtUnset {
-        vars: Some(vec![
+        vars: Some(list![
             n!(ExprVariable {
                 name: Some(n!(Identifier { value: b("$a") }))
             }),
@@ -1764,7 +1764,7 @@ fn test_formatter_stmt_unset() {
         ]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1775,21 +1775,21 @@ fn test_formatter_stmt_unset() {
 #[test]
 fn test_formatter_stmt_use() {
     let mut node = n!(StmtUseList {
-        uses: Some(vec![
+        uses: Some(list![
             n!(StmtUse {
                 r#use: Some(n!(Name {
-                    parts: Some(vec![n!(NamePart { value: b("foo") })])
+                    parts: Some(list![n!(NamePart { value: b("foo") })])
                 })),
             }),
             n!(StmtUse {
                 r#use: Some(n!(Name {
-                    parts: Some(vec![n!(NamePart { value: b("bar") })])
+                    parts: Some(list![n!(NamePart { value: b("bar") })])
                 })),
             }),
         ]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1803,14 +1803,14 @@ fn test_formatter_stmt_use_type() {
         r#type: Some(n!(Identifier {
             value: b("function")
         })),
-        uses: Some(vec![n!(StmtUse {
+        uses: Some(list![n!(StmtUse {
             r#use: Some(n!(Name {
-                parts: Some(vec![n!(NamePart { value: b("foo") })])
+                parts: Some(list![n!(NamePart { value: b("foo") })])
             })),
         }),]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1822,23 +1822,23 @@ fn test_formatter_stmt_use_type() {
 fn test_formatter_stmt_group_use() {
     let mut node = n!(StmtGroupUseList {
         prefix: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("foo") })])
+            parts: Some(list![n!(NamePart { value: b("foo") })])
         })),
-        uses: Some(vec![
+        uses: Some(list![
             n!(StmtUse {
                 r#use: Some(n!(Name {
-                    parts: Some(vec![n!(NamePart { value: b("bar") })])
+                    parts: Some(list![n!(NamePart { value: b("bar") })])
                 })),
             }),
             n!(StmtUse {
                 r#use: Some(n!(Name {
-                    parts: Some(vec![n!(NamePart { value: b("baz") })])
+                    parts: Some(list![n!(NamePart { value: b("baz") })])
                 })),
             }),
         ]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1853,23 +1853,23 @@ fn test_formatter_stmt_group_use_type() {
             value: b("function")
         })),
         prefix: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("foo") })])
+            parts: Some(list![n!(NamePart { value: b("foo") })])
         })),
-        uses: Some(vec![
+        uses: Some(list![
             n!(StmtUse {
                 r#use: Some(n!(Name {
-                    parts: Some(vec![n!(NamePart { value: b("bar") })])
+                    parts: Some(list![n!(NamePart { value: b("bar") })])
                 })),
             }),
             n!(StmtUse {
                 r#use: Some(n!(Name {
-                    parts: Some(vec![n!(NamePart { value: b("baz") })])
+                    parts: Some(list![n!(NamePart { value: b("baz") })])
                 })),
             }),
         ]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1881,11 +1881,11 @@ fn test_formatter_stmt_group_use_type() {
 fn test_formatter_stmt_use_declaration() {
     let mut node = n!(StmtUse {
         r#use: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("foo") })])
+            parts: Some(list![n!(NamePart { value: b("foo") })])
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1900,11 +1900,11 @@ fn test_formatter_stmt_use_declaration_type() {
             value: b("function")
         })),
         r#use: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("foo") })])
+            parts: Some(list![n!(NamePart { value: b("foo") })])
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1916,12 +1916,12 @@ fn test_formatter_stmt_use_declaration_type() {
 fn test_formatter_stmt_use_declaration_alias() {
     let mut node = n!(StmtUse {
         r#use: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("foo") })])
+            parts: Some(list![n!(NamePart { value: b("foo") })])
         })),
         alias: Some(n!(Identifier { value: b("bar") })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1938,7 +1938,7 @@ fn test_formatter_stmt_while() {
         stmt: Some(n!(StmtNop {})),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1949,7 +1949,7 @@ fn test_formatter_stmt_while() {
 #[test]
 fn test_formatter_expr_array() {
     let mut node = n!(ExprArray {
-        items: Some(vec![
+        items: Some(list![
             n!(ExprArrayItem {
                 val: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$a") }))
@@ -1963,7 +1963,7 @@ fn test_formatter_expr_array() {
         ]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1975,7 +1975,7 @@ fn test_formatter_expr_array() {
 fn test_formatter_expr_array_empty() {
     let mut node = n!(ExprArray {});
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -1994,7 +1994,7 @@ fn test_formatter_expr_array_dim_fetch() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2010,7 +2010,7 @@ fn test_formatter_expr_array_dim_fetch_without_dim() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2026,7 +2026,7 @@ fn test_formatter_expr_array_item() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2045,7 +2045,7 @@ fn test_formatter_expr_array_item_key() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2062,7 +2062,7 @@ fn test_formatter_expr_array_item_variadic() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2078,7 +2078,7 @@ fn test_formatter_expr_arrow_function() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2095,7 +2095,7 @@ fn test_formatter_expr_arrow_function_ref() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2106,7 +2106,7 @@ fn test_formatter_expr_arrow_function_ref() {
 #[test]
 fn test_formatter_expr_arrow_function_params() {
     let mut node = n!(ExprArrowFunction {
-        params: Some(vec![
+        params: Some(list![
             n!(Parameter {
                 var: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$a") }))
@@ -2123,7 +2123,7 @@ fn test_formatter_expr_arrow_function_params() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2135,14 +2135,14 @@ fn test_formatter_expr_arrow_function_params() {
 fn test_formatter_expr_arrow_function_return_type() {
     let mut node = n!(ExprArrowFunction {
         return_type: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("foo") })])
+            parts: Some(list![n!(NamePart { value: b("foo") })])
         })),
         expr: Some(n!(ExprVariable {
             name: Some(n!(Identifier { value: b("$bar") }))
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2158,7 +2158,7 @@ fn test_formatter_expr_bitwise_not() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2174,7 +2174,7 @@ fn test_formatter_expr_boolean_not() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2190,7 +2190,7 @@ fn test_formatter_expr_brackets() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2207,7 +2207,7 @@ fn test_formatter_expr_class_const_fetch() {
         r#const: Some(n!(Identifier { value: b("bar") })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2228,7 +2228,7 @@ fn test_formatter_expr_binary_pipe() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2240,14 +2240,14 @@ fn test_formatter_expr_binary_pipe() {
 fn test_formatter_expr_class_const_fetch_computed_name() {
     let mut node = n!(ExprClassConstFetch {
         class: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("Status") })])
+            parts: Some(list![n!(NamePart { value: b("Status") })])
         })),
         r#const: Some(n!(ExprVariable {
             name: Some(n!(Identifier { value: b("$name") }))
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2263,7 +2263,7 @@ fn test_formatter_expr_clone() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2274,10 +2274,10 @@ fn test_formatter_expr_clone() {
 #[test]
 fn test_formatter_expr_closure() {
     let mut node = n!(ExprClosure {
-        stmts: Some(vec![n!(StmtNop {})])
+        stmts: Some(list![n!(StmtNop {})])
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2291,10 +2291,10 @@ fn test_formatter_expr_closure() {
 fn test_formatter_expr_closure_ref() {
     let mut node = n!(ExprClosure {
         ampersand_tkn: Some(Token::default()),
-        stmts: Some(vec![n!(StmtNop {})]),
+        stmts: Some(list![n!(StmtNop {})]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2307,7 +2307,7 @@ fn test_formatter_expr_closure_ref() {
 #[test]
 fn test_formatter_expr_closure_params() {
     let mut node = n!(ExprClosure {
-        params: Some(vec![
+        params: Some(list![
             n!(Parameter {
                 var: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$a") }))
@@ -2319,10 +2319,10 @@ fn test_formatter_expr_closure_params() {
                 })),
             }),
         ]),
-        stmts: Some(vec![n!(StmtNop {})]),
+        stmts: Some(list![n!(StmtNop {})]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2336,12 +2336,12 @@ fn test_formatter_expr_closure_params() {
 fn test_formatter_expr_closure_return_type() {
     let mut node = n!(ExprClosure {
         return_type: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("foo") })])
+            parts: Some(list![n!(NamePart { value: b("foo") })])
         })),
-        stmts: Some(vec![n!(StmtNop {})]),
+        stmts: Some(list![n!(StmtNop {})]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2354,15 +2354,15 @@ fn test_formatter_expr_closure_return_type() {
 #[test]
 fn test_formatter_expr_closure_with_use() {
     let mut node = n!(ExprClosure {
-        uses: Some(vec![n!(ExprClosureUse {
+        uses: Some(list![n!(ExprClosureUse {
             var: Some(n!(ExprVariable {
                 name: Some(n!(Identifier { value: b("$foo") }))
             })),
         }),]),
-        stmts: Some(vec![n!(StmtNop {})]),
+        stmts: Some(list![n!(StmtNop {})]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2375,12 +2375,12 @@ fn test_formatter_expr_closure_with_use() {
 #[test]
 fn test_formatter_expr_closure_params_and_uses() {
     let mut node = n!(ExprClosure {
-        params: Some(vec![n!(Parameter {
+        params: Some(list![n!(Parameter {
             var: Some(n!(ExprVariable {
                 name: Some(n!(Identifier { value: b("$a") }))
             })),
         }),]),
-        uses: Some(vec![
+        uses: Some(list![
             n!(ExprClosureUse {
                 var: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$foo") }))
@@ -2392,10 +2392,10 @@ fn test_formatter_expr_closure_params_and_uses() {
                 })),
             }),
         ]),
-        stmts: Some(vec![n!(StmtNop {})]),
+        stmts: Some(list![n!(StmtNop {})]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2413,7 +2413,7 @@ fn test_formatter_expr_closure_use() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2430,7 +2430,7 @@ fn test_formatter_expr_closure_use_reference() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2442,11 +2442,11 @@ fn test_formatter_expr_closure_use_reference() {
 fn test_formatter_expr_const_fetch() {
     let mut node = n!(ExprConstFetch {
         r#const: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("FOO") })])
+            parts: Some(list![n!(NamePart { value: b("FOO") })])
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2462,7 +2462,7 @@ fn test_formatter_expr_empty() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2478,7 +2478,7 @@ fn test_formatter_expr_error_suppress() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2494,7 +2494,7 @@ fn test_formatter_expr_eval() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2506,7 +2506,7 @@ fn test_formatter_expr_eval() {
 fn test_formatter_expr_exit() {
     let mut node = n!(ExprExit {});
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2522,7 +2522,7 @@ fn test_formatter_expr_exit_expr() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2534,11 +2534,11 @@ fn test_formatter_expr_exit_expr() {
 fn test_formatter_expr_function_call() {
     let mut node = n!(ExprFunctionCall {
         function: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("foo") })])
+            parts: Some(list![n!(NamePart { value: b("foo") })])
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2550,14 +2550,14 @@ fn test_formatter_expr_function_call() {
 fn test_formatter_expr_function_call_first_class_callable() {
     let mut node = n!(ExprFunctionCall {
         function: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("foo") })])
+            parts: Some(list![n!(NamePart { value: b("foo") })])
         })),
-        args: Some(vec![n!(Argument {
+        args: Some(list![n!(Argument {
             variadic_tkn: Some(Token::default())
         })]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2569,16 +2569,16 @@ fn test_formatter_expr_function_call_first_class_callable() {
 fn test_formatter_expr_function_call_arguments() {
     let mut node = n!(ExprFunctionCall {
         function: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("foo") })])
+            parts: Some(list![n!(NamePart { value: b("foo") })])
         })),
-        args: Some(vec![n!(Argument {
+        args: Some(list![n!(Argument {
             expr: Some(n!(ExprVariable {
                 name: Some(n!(Identifier { value: b("$bar") }))
             })),
         }),]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2594,7 +2594,7 @@ fn test_formatter_expr_include() {
         }))
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2610,7 +2610,7 @@ fn test_formatter_expr_include_once() {
         }))
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2625,11 +2625,11 @@ fn test_formatter_expr_instance_of() {
             name: Some(n!(Identifier { value: b("$foo") }))
         })),
         class: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("bar") })])
+            parts: Some(list![n!(NamePart { value: b("bar") })])
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2640,7 +2640,7 @@ fn test_formatter_expr_instance_of() {
 #[test]
 fn test_formatter_expr_isset() {
     let mut node = n!(ExprIsset {
-        vars: Some(vec![
+        vars: Some(list![
             n!(ExprVariable {
                 name: Some(n!(Identifier { value: b("$a") }))
             }),
@@ -2650,7 +2650,7 @@ fn test_formatter_expr_isset() {
         ]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2661,7 +2661,7 @@ fn test_formatter_expr_isset() {
 #[test]
 fn test_formatter_expr_list() {
     let mut node = n!(ExprList {
-        items: Some(vec![
+        items: Some(list![
             n!(ExprArrayItem {
                 val: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$a") }))
@@ -2675,7 +2675,7 @@ fn test_formatter_expr_list() {
         ]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2686,7 +2686,7 @@ fn test_formatter_expr_list() {
 #[test]
 fn test_formatter_expr_list_with_skipped_item() {
     let mut node = n!(ExprList {
-        items: Some(vec![
+        items: Some(list![
             n!(ExprArrayItem {}),
             n!(ExprArrayItem {
                 val: Some(n!(ExprVariable {
@@ -2696,7 +2696,7 @@ fn test_formatter_expr_list_with_skipped_item() {
         ]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2713,7 +2713,7 @@ fn test_formatter_expr_method_call() {
         method: Some(n!(Identifier { value: b("bar") })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2730,7 +2730,7 @@ fn test_formatter_expr_method_call_expr() {
         method: Some(n!(ScalarString { value: b("'bar'") })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2745,7 +2745,7 @@ fn test_formatter_expr_method_call_arguments() {
             name: Some(n!(Identifier { value: b("$foo") }))
         })),
         method: Some(n!(Identifier { value: b("bar") })),
-        args: Some(vec![
+        args: Some(list![
             n!(Argument {
                 expr: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$a") }))
@@ -2759,7 +2759,7 @@ fn test_formatter_expr_method_call_arguments() {
         ]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2771,11 +2771,11 @@ fn test_formatter_expr_method_call_arguments() {
 fn test_formatter_expr_new() {
     let mut node = n!(ExprNew {
         class: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("foo") })])
+            parts: Some(list![n!(NamePart { value: b("foo") })])
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2787,9 +2787,9 @@ fn test_formatter_expr_new() {
 fn test_formatter_expr_new_arguments() {
     let mut node = n!(ExprNew {
         class: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("foo") })])
+            parts: Some(list![n!(NamePart { value: b("foo") })])
         })),
-        args: Some(vec![
+        args: Some(list![
             n!(Argument {
                 expr: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$a") }))
@@ -2803,7 +2803,7 @@ fn test_formatter_expr_new_arguments() {
         ]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2819,7 +2819,7 @@ fn test_formatter_expr_pre_dec() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2835,7 +2835,7 @@ fn test_formatter_expr_pre_inc() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2851,7 +2851,7 @@ fn test_formatter_expr_post_dec() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2867,7 +2867,7 @@ fn test_formatter_expr_post_inc() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2883,7 +2883,7 @@ fn test_formatter_expr_print() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2900,7 +2900,7 @@ fn test_formatter_expr_property_fetch() {
         prop: Some(n!(Identifier { value: b("bar") })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2917,7 +2917,7 @@ fn test_formatter_expr_property_fetch_expr() {
         prop: Some(n!(ScalarString { value: b("'bar'") })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2933,7 +2933,7 @@ fn test_formatter_expr_require() {
         }))
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2949,7 +2949,7 @@ fn test_formatter_expr_require_once() {
         }))
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2961,7 +2961,7 @@ fn test_formatter_expr_require_once() {
 fn test_formatter_expr_shell_exec() {
     let mut node = n!(ExprShellExec {});
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2972,10 +2972,10 @@ fn test_formatter_expr_shell_exec() {
 #[test]
 fn test_formatter_expr_shell_exec_part() {
     let mut node = n!(ExprShellExec {
-        parts: Some(vec![n!(ScalarEncapsedStringPart { value: b("foo") })]),
+        parts: Some(list![n!(ScalarEncapsedStringPart { value: b("foo") })]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -2986,7 +2986,7 @@ fn test_formatter_expr_shell_exec_part() {
 #[test]
 fn test_formatter_expr_shell_exec_parts() {
     let mut node = n!(ExprShellExec {
-        parts: Some(vec![
+        parts: Some(list![
             n!(ScalarEncapsedStringPart { value: b("foo ") }),
             n!(ExprVariable {
                 name: Some(n!(Identifier { value: b("$bar") }))
@@ -2995,7 +2995,7 @@ fn test_formatter_expr_shell_exec_parts() {
         ]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3007,12 +3007,12 @@ fn test_formatter_expr_shell_exec_parts() {
 fn test_formatter_expr_static_call() {
     let mut node = n!(ExprStaticCall {
         class: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("foo") })])
+            parts: Some(list![n!(NamePart { value: b("foo") })])
         })),
         call: Some(n!(Identifier { value: b("bar") })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3024,12 +3024,12 @@ fn test_formatter_expr_static_call() {
 fn test_formatter_expr_static_call_expr() {
     let mut node = n!(ExprStaticCall {
         class: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("foo") })])
+            parts: Some(list![n!(NamePart { value: b("foo") })])
         })),
         call: Some(n!(ScalarString { value: b("'bar'") })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3041,10 +3041,10 @@ fn test_formatter_expr_static_call_expr() {
 fn test_formatter_expr_static_call_arguments() {
     let mut node = n!(ExprStaticCall {
         class: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("foo") })])
+            parts: Some(list![n!(NamePart { value: b("foo") })])
         })),
         call: Some(n!(Identifier { value: b("bar") })),
-        args: Some(vec![
+        args: Some(list![
             n!(Argument {
                 expr: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$a") }))
@@ -3058,7 +3058,7 @@ fn test_formatter_expr_static_call_arguments() {
         ]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3070,14 +3070,14 @@ fn test_formatter_expr_static_call_arguments() {
 fn test_formatter_expr_static_property_fetch() {
     let mut node = n!(ExprStaticPropertyFetch {
         class: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("foo") })])
+            parts: Some(list![n!(NamePart { value: b("foo") })])
         })),
         prop: Some(n!(ExprVariable {
             name: Some(n!(Identifier { value: b("$bar") }))
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3099,7 +3099,7 @@ fn test_formatter_expr_ternary() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3118,7 +3118,7 @@ fn test_formatter_expr_ternary_short() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3134,7 +3134,7 @@ fn test_formatter_expr_unary_minus() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3150,7 +3150,7 @@ fn test_formatter_expr_unary_plus() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3164,7 +3164,7 @@ fn test_formatter_expr_variable() {
         name: Some(n!(Identifier { value: b("$foo") }))
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3180,7 +3180,7 @@ fn test_formatter_expr_variable_variable() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3199,7 +3199,7 @@ fn test_formatter_expr_array_dim_fetch_variable_variable() {
         dim: Some(n!(ScalarString { value: b("'bar'") })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3221,7 +3221,7 @@ fn test_formatter_expr_array_dim_fetch_variable_property() {
         dim: Some(n!(ScalarString { value: b("'baz'") })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3235,7 +3235,7 @@ fn test_formatter_expr_variable_expression() {
         name: Some(n!(ScalarString { value: b("'foo'") }))
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3251,7 +3251,7 @@ fn test_formatter_expr_yield() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3270,7 +3270,7 @@ fn test_formatter_expr_yield_key() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3286,7 +3286,7 @@ fn test_formatter_expr_yield_from() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3305,7 +3305,7 @@ fn test_formatter_expr_assign() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3324,7 +3324,7 @@ fn test_formatter_expr_assign_reference() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3343,7 +3343,7 @@ fn test_formatter_expr_assign_bitwise_and() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3362,7 +3362,7 @@ fn test_formatter_expr_assign_bitwise_or() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3381,7 +3381,7 @@ fn test_formatter_expr_assign_bitwise_xor() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3400,7 +3400,7 @@ fn test_formatter_expr_assign_coalesce() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3419,7 +3419,7 @@ fn test_formatter_expr_assign_concat() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3438,7 +3438,7 @@ fn test_formatter_expr_assign_div() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3457,7 +3457,7 @@ fn test_formatter_expr_assign_minus() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3476,7 +3476,7 @@ fn test_formatter_expr_assign_mod() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3495,7 +3495,7 @@ fn test_formatter_expr_assign_mul() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3514,7 +3514,7 @@ fn test_formatter_expr_assign_plus() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3533,7 +3533,7 @@ fn test_formatter_expr_assign_pow() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3552,7 +3552,7 @@ fn test_formatter_expr_assign_shift_left() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3571,7 +3571,7 @@ fn test_formatter_expr_assign_shift_right() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3590,7 +3590,7 @@ fn test_formatter_expr_binary_bitwise_and() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3609,7 +3609,7 @@ fn test_formatter_expr_binary_bitwise_or() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3628,7 +3628,7 @@ fn test_formatter_expr_binary_bitwise_xor() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3647,7 +3647,7 @@ fn test_formatter_expr_binary_boolean_and() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3666,7 +3666,7 @@ fn test_formatter_expr_binary_boolean_or() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3685,7 +3685,7 @@ fn test_formatter_expr_binary_coalesce() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3704,7 +3704,7 @@ fn test_formatter_expr_binary_concat() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3723,7 +3723,7 @@ fn test_formatter_expr_binary_div() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3742,7 +3742,7 @@ fn test_formatter_expr_binary_equal() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3761,7 +3761,7 @@ fn test_formatter_expr_binary_greater() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3780,7 +3780,7 @@ fn test_formatter_expr_binary_greater_or_equal() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3799,7 +3799,7 @@ fn test_formatter_expr_binary_identical() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3818,7 +3818,7 @@ fn test_formatter_expr_binary_logical_and() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3837,7 +3837,7 @@ fn test_formatter_expr_binary_logical_or() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3856,7 +3856,7 @@ fn test_formatter_expr_binary_logical_xor() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3875,7 +3875,7 @@ fn test_formatter_expr_binary_minus() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3894,7 +3894,7 @@ fn test_formatter_expr_binary_mod() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3913,7 +3913,7 @@ fn test_formatter_expr_binary_mul() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3932,7 +3932,7 @@ fn test_formatter_expr_binary_not_equal() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3951,7 +3951,7 @@ fn test_formatter_expr_binary_not_identical() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3970,7 +3970,7 @@ fn test_formatter_expr_binary_plus() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -3989,7 +3989,7 @@ fn test_formatter_expr_binary_pow() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4008,7 +4008,7 @@ fn test_formatter_expr_binary_shift_left() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4027,7 +4027,7 @@ fn test_formatter_expr_binary_shift_right() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4046,7 +4046,7 @@ fn test_formatter_expr_binary_smaller() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4065,7 +4065,7 @@ fn test_formatter_expr_binary_smaller_or_equal() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4084,7 +4084,7 @@ fn test_formatter_expr_binary_spaceship() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4100,7 +4100,7 @@ fn test_formatter_expr_cast_array() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4116,7 +4116,7 @@ fn test_formatter_expr_cast_bool() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4132,7 +4132,7 @@ fn test_formatter_expr_cast_double() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4148,7 +4148,7 @@ fn test_formatter_expr_cast_int() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4164,7 +4164,7 @@ fn test_formatter_expr_cast_object() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4180,7 +4180,7 @@ fn test_formatter_expr_cast_string() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4196,7 +4196,7 @@ fn test_formatter_expr_cast_unset() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4208,7 +4208,7 @@ fn test_formatter_expr_cast_unset() {
 fn test_formatter_scalar_dnumber() {
     let mut node = n!(ScalarDnumber { value: b("1234") });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4220,7 +4220,7 @@ fn test_formatter_scalar_dnumber() {
 fn test_formatter_scalar_encapsed() {
     let mut node = n!(ScalarEncapsed {});
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4231,10 +4231,10 @@ fn test_formatter_scalar_encapsed() {
 #[test]
 fn test_formatter_scalar_encapsed_part() {
     let mut node = n!(ScalarEncapsed {
-        parts: Some(vec![n!(ScalarEncapsedStringPart { value: b("foo") })]),
+        parts: Some(list![n!(ScalarEncapsedStringPart { value: b("foo") })]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4245,7 +4245,7 @@ fn test_formatter_scalar_encapsed_part() {
 #[test]
 fn test_formatter_scalar_encapsed_parts() {
     let mut node = n!(ScalarEncapsed {
-        parts: Some(vec![
+        parts: Some(list![
             n!(ScalarEncapsedStringPart { value: b("foo ") }),
             n!(ExprVariable {
                 name: Some(n!(Identifier { value: b("$bar") }))
@@ -4254,7 +4254,7 @@ fn test_formatter_scalar_encapsed_parts() {
         ]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4266,7 +4266,7 @@ fn test_formatter_scalar_encapsed_parts() {
 fn test_formatter_scalar_encapsed_string_part() {
     let mut node = n!(ScalarEncapsedStringPart { value: b("foo") });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4280,7 +4280,7 @@ fn test_formatter_scalar_encapsed_string_var() {
         name: Some(n!(Identifier { value: b("foo") }))
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4295,7 +4295,7 @@ fn test_formatter_scalar_encapsed_string_var_dim() {
         dim: Some(n!(ScalarString { value: b("'bar'") })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4311,7 +4311,7 @@ fn test_formatter_scalar_encapsed_string_brackets() {
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4323,7 +4323,7 @@ fn test_formatter_scalar_encapsed_string_brackets() {
 fn test_formatter_scalar_heredoc() {
     let mut node = n!(ScalarHeredoc {});
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4335,10 +4335,10 @@ EOT"#;
 #[test]
 fn test_formatter_scalar_heredoc_part() {
     let mut node = n!(ScalarHeredoc {
-        parts: Some(vec![n!(ScalarEncapsedStringPart { value: b("foo\n") })]),
+        parts: Some(list![n!(ScalarEncapsedStringPart { value: b("foo\n") })]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4351,7 +4351,7 @@ EOT"#;
 #[test]
 fn test_formatter_scalar_heredoc_parts() {
     let mut node = n!(ScalarHeredoc {
-        parts: Some(vec![
+        parts: Some(list![
             n!(ScalarEncapsedStringPart { value: b("foo ") }),
             n!(ExprVariable {
                 name: Some(n!(Identifier { value: b("$bar") }))
@@ -4360,7 +4360,7 @@ fn test_formatter_scalar_heredoc_parts() {
         ]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4374,7 +4374,7 @@ EOT"#;
 fn test_formatter_scalar_lnumber() {
     let mut node = n!(ScalarLnumber { value: b("1234") });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4388,7 +4388,7 @@ fn test_formatter_scalar_magic_constant() {
         value: b("__DIR__")
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4400,7 +4400,7 @@ fn test_formatter_scalar_magic_constant() {
 fn test_formatter_scalar_string() {
     let mut node = n!(ScalarString { value: b("'foo'") });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4411,13 +4411,13 @@ fn test_formatter_scalar_string() {
 #[test]
 fn test_formatter_name_name() {
     let mut node = n!(Name {
-        parts: Some(vec![
+        parts: Some(list![
             n!(NamePart { value: b("foo") }),
             n!(NamePart { value: b("bar") })
         ]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4428,13 +4428,13 @@ fn test_formatter_name_name() {
 #[test]
 fn test_formatter_name_fully_qualified() {
     let mut node = n!(NameFullyQualified {
-        parts: Some(vec![
+        parts: Some(list![
             n!(NamePart { value: b("foo") }),
             n!(NamePart { value: b("bar") })
         ]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4445,13 +4445,13 @@ fn test_formatter_name_fully_qualified() {
 #[test]
 fn test_formatter_name_relative() {
     let mut node = n!(NameRelative {
-        parts: Some(vec![
+        parts: Some(list![
             n!(NamePart { value: b("foo") }),
             n!(NamePart { value: b("bar") })
         ]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4463,7 +4463,7 @@ fn test_formatter_name_relative() {
 fn test_formatter_name_name_part() {
     let mut node = n!(NamePart { value: b("foo") });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4475,19 +4475,19 @@ fn test_formatter_name_name_part() {
 fn test_formatter_expr_new_anonymous_class() {
     let mut node = n!(ExprNew {
         class: Some(n!(StmtClass {
-            args: Some(vec![n!(Argument {
+            args: Some(list![n!(Argument {
                 expr: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$a") }))
                 })),
             }),]),
             extends: Some(n!(Name {
-                parts: Some(vec![n!(NamePart { value: b("bar") })])
+                parts: Some(list![n!(NamePart { value: b("bar") })])
             })),
-            stmts: Some(vec![n!(StmtNop {})]),
+            stmts: Some(list![n!(StmtNop {})]),
         })),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4503,7 +4503,7 @@ fn test_formatter_expr_new_empty_anonymous_class() {
         class: Some(n!(StmtClass {}))
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4516,15 +4516,15 @@ fn test_formatter_stmt_class_fully_qualified_parents() {
     let mut node = n!(StmtClass {
         name: Some(n!(Identifier { value: b("foo") })),
         extends: Some(n!(NameFullyQualified {
-            parts: Some(vec![n!(NamePart { value: b("bar") })])
+            parts: Some(list![n!(NamePart { value: b("bar") })])
         })),
-        implements: Some(vec![n!(NameFullyQualified {
-            parts: Some(vec![n!(NamePart { value: b("baz") })])
+        implements: Some(list![n!(NameFullyQualified {
+            parts: Some(list![n!(NamePart { value: b("baz") })])
         }),]),
-        stmts: Some(vec![n!(StmtNop {})]),
+        stmts: Some(list![n!(StmtNop {})]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4538,13 +4538,13 @@ fn test_formatter_stmt_class_fully_qualified_parents() {
 fn test_formatter_stmt_interface_fully_qualified_extends() {
     let mut node = n!(StmtInterface {
         name: Some(n!(Identifier { value: b("foo") })),
-        extends: Some(vec![n!(NameFullyQualified {
-            parts: Some(vec![n!(NamePart { value: b("bar") })])
+        extends: Some(list![n!(NameFullyQualified {
+            parts: Some(list![n!(NamePart { value: b("bar") })])
         }),]),
-        stmts: Some(vec![n!(StmtNop {})]),
+        stmts: Some(list![n!(StmtNop {})]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4558,13 +4558,13 @@ fn test_formatter_stmt_interface_fully_qualified_extends() {
 fn test_formatter_stmt_enum_fully_qualified_implements() {
     let mut node = n!(StmtEnum {
         name: Some(n!(Identifier { value: b("foo") })),
-        implements: Some(vec![n!(NameFullyQualified {
-            parts: Some(vec![n!(NamePart { value: b("bar") })])
+        implements: Some(list![n!(NameFullyQualified {
+            parts: Some(list![n!(NamePart { value: b("bar") })])
         }),]),
-        stmts: Some(vec![n!(StmtNop {})]),
+        stmts: Some(list![n!(StmtNop {})]),
     });
     node.accept(
-        &mut Formatter::new()
+        &mut Formatter::new(arena())
             .with_state(FormatterState::Php)
             .with_indent(1),
     );
@@ -4578,7 +4578,7 @@ fn test_formatter_stmt_enum_fully_qualified_implements() {
 
 fn echo(value: &'static str) -> php_parser::ast::Node<'static> {
     n!(StmtEcho {
-        exprs: Some(vec![n!(ScalarLnumber { value: b(value) })])
+        exprs: Some(list![n!(ScalarLnumber { value: b(value) })])
     })
 }
 
@@ -4586,7 +4586,7 @@ fn variable(name: &str) -> php_parser::ast::Node<'static> {
     let value = format!("${name}").into_bytes();
     n!(ExprVariable {
         name: Some(n!(Identifier {
-            value: Some(std::borrow::Cow::Owned(value))
+            value: Some(arena().alloc_slice_copy(&value))
         }))
     })
 }
@@ -4615,7 +4615,7 @@ fn test_formatter_braces_dangling_else() {
         })),
     });
     let mut root = n!(Root {
-        stmts: Some(vec![
+        stmts: Some(list![
             n!(StmtIf {
                 cond: Some(variable("p")),
                 stmt: Some(inner),
@@ -4626,7 +4626,7 @@ fn test_formatter_braces_dangling_else() {
             n!(StmtIf {
                 cond: Some(variable("q")),
                 stmt: Some(echo("4")),
-                else_if: Some(vec![n!(StmtElseIf {
+                else_if: Some(list![n!(StmtElseIf {
                     cond: Some(variable("r")),
                     stmt: Some(while_loop)
                 })]),
@@ -4636,7 +4636,7 @@ fn test_formatter_braces_dangling_else() {
             }),
         ]),
     });
-    root.accept(&mut Formatter::new());
+    root.accept(&mut Formatter::new(arena()));
     let out = print(&root, PrinterState::Html);
 
     // Without the open tag, and with elseif spaced either way.
@@ -4652,11 +4652,11 @@ fn format_file(src: &str) -> String {
     let config = php_parser::Config {
         version: Some(php_parser::version::Version::new(8, 4)),
     };
-    let mut root = php_parser::parse(src.as_bytes(), config)
+    let mut root = php_parser::parse(arena(), src.as_bytes(), config)
         .unwrap()
         .root
         .expect("root node");
-    root.accept(&mut Formatter::new());
+    root.accept(&mut Formatter::new(arena()));
     print(&root, PrinterState::Html)
 }
 
@@ -4728,7 +4728,7 @@ fn test_formatter_open_tag_of_removed_statements() {
         version: Some(php_parser::version::Version::new(8, 4)),
     };
     let src = "<?php\necho 1;\n#comment\n";
-    let mut root = php_parser::parse(src.as_bytes(), config)
+    let mut root = php_parser::parse(arena(), src.as_bytes(), config)
         .unwrap()
         .root
         .expect("root node");
@@ -4736,7 +4736,7 @@ fn test_formatter_open_tag_of_removed_statements() {
         panic!("not a root node");
     };
     root_node.stmts = None;
-    root.accept(&mut Formatter::new());
+    root.accept(&mut Formatter::new(arena()));
     let got = print(&root, PrinterState::Html);
     assert_eq!(got, format_file("<?php\n#comment\n"), "formatted {got:?}");
     assert_eq!(got, format_file(&got), "formatted {got:?}");

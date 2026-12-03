@@ -11,6 +11,7 @@ mod scalar;
 mod stmt;
 mod tables;
 
+use crate::ast::Arena;
 use crate::errors::Error;
 use crate::parser::ParseResult;
 use crate::version::Version;
@@ -18,8 +19,8 @@ use crate::version::Version;
 use parser::Parser;
 
 /// Parse `source` with the php5 grammar.
-pub fn parse(source: &[u8], version: Version) -> ParseResult<'_> {
-    let mut parser = Parser::new(source, version, None);
+pub fn parse<'a>(arena: &'a Arena, source: &'a [u8], version: Version) -> ParseResult<'a> {
+    let mut parser = Parser::new(arena, source, version, None);
     if let Ok(root) = parser.parse_root() {
         let semantic = std::mem::take(&mut parser.semantic);
         let lexer_errors = parser.into_lexer_errors();
@@ -34,7 +35,7 @@ pub fn parse(source: &[u8], version: Version) -> ParseResult<'_> {
         };
     }
 
-    let mut guide = recognizer::recognize(source, version);
+    let mut guide = recognizer::recognize(arena, source, version);
     let errors = std::mem::take(&mut guide.errors);
     if guide.aborted {
         return ParseResult {
@@ -42,7 +43,7 @@ pub fn parse(source: &[u8], version: Version) -> ParseResult<'_> {
             errors: errors.into_iter().map(|(_, e)| e).collect(),
         };
     }
-    let mut parser = Parser::new(source, version, Some(guide));
+    let mut parser = Parser::new(arena, source, version, Some(guide));
     let root = parser.parse_root().ok();
     let semantic = std::mem::take(&mut parser.semantic);
     let mut merged = Vec::with_capacity(errors.len() + semantic.len());

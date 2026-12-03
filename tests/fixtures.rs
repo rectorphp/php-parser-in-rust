@@ -34,7 +34,8 @@ fn run(kind: &str) {
         };
 
         let outcome = std::panic::catch_unwind(|| {
-            let result = php_parser::parse(&source, Config { version }).unwrap();
+            let arena = php_parser::Arena::new();
+            let result = php_parser::parse(&arena, &source, Config { version }).unwrap();
             let dump = match &result.root {
                 Some(root) => Dumper::new().with_tokens().with_positions().dump(root),
                 None => "<nil>\n".to_string(),

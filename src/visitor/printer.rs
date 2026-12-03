@@ -26,8 +26,8 @@ pub struct Printer<W: Write> {
     error: Option<io::Error>,
 }
 
-type Nodes<'a> = Option<Vec<Node<'a>>>;
-type Tokens<'a> = Option<Vec<Token<'a>>>;
+type Nodes<'a> = Option<crate::ast::Vec<'a, Node<'a>>>;
+type Tokens<'a> = Option<crate::ast::Vec<'a, Token<'a>>>;
 
 fn is_valid_var_name(c: u8) -> bool {
     c.is_ascii_alphanumeric() || c == b'_' || c >= 0x80
@@ -152,7 +152,7 @@ impl<W: Write> Printer<W> {
     }
 
     fn print_token(&mut self, token: &Token<'_>) {
-        for free_floating in token.free_floating.iter().flatten() {
+        for free_floating in token.free_floating.into_iter().flatten() {
             self.write(free_floating.bytes());
         }
         self.write(token.bytes());
@@ -250,7 +250,7 @@ impl<W: Write> Printer<W> {
                     self.t(&n.semi_colon_tkn, b";");
                 }
             }
-            Node::Identifier(n) => self.to(&n.identifier_tkn, n.value.as_deref()),
+            Node::Identifier(n) => self.to(&n.identifier_tkn, n.value),
             Node::Argument(n) => {
                 self.node(&n.name);
                 self.to(&n.colon_tkn, if_node(&n.name, b":"));
@@ -464,7 +464,7 @@ impl<W: Write> Printer<W> {
                 }
                 // The HTML itself is written as is, without an open tag.
                 self.state = PrinterState::Php;
-                self.to(&n.inline_html_tkn, n.value.as_deref());
+                self.to(&n.inline_html_tkn, n.value);
                 self.state = PrinterState::Html;
             }
             Node::StmtEnum(n) => {
@@ -923,13 +923,13 @@ impl<W: Write> Printer<W> {
             Node::ExprCastString(n) => self.prefix(&n.cast_tkn, b"(string)", &n.expr),
             Node::ExprCastUnset(n) => self.prefix(&n.cast_tkn, b"(unset)", &n.expr),
             Node::ExprCastVoid(n) => self.prefix(&n.cast_tkn, b"(void)", &n.expr),
-            Node::ScalarDnumber(n) => self.to(&n.number_tkn, n.value.as_deref()),
+            Node::ScalarDnumber(n) => self.to(&n.number_tkn, n.value),
             Node::ScalarEncapsed(n) => {
                 self.t(&n.open_quote_tkn, b"\"");
                 self.list(&n.parts);
                 self.t(&n.close_quote_tkn, b"\"");
             }
-            Node::ScalarEncapsedStringPart(n) => self.to(&n.encapsed_str_tkn, n.value.as_deref()),
+            Node::ScalarEncapsedStringPart(n) => self.to(&n.encapsed_str_tkn, n.value),
             Node::ScalarEncapsedStringVar(n) => {
                 self.prefix(&n.dollar_open_curly_bracket_tkn, b"${", &n.name);
                 self.to(&n.open_square_bracket_tkn, if_node(&n.dim, b"["));
@@ -946,11 +946,11 @@ impl<W: Write> Printer<W> {
                 self.list(&n.parts);
                 self.t(&n.close_heredoc_tkn, b"EOT");
             }
-            Node::ScalarLnumber(n) => self.to(&n.number_tkn, n.value.as_deref()),
-            Node::ScalarMagicConstant(n) => self.to(&n.magic_const_tkn, n.value.as_deref()),
+            Node::ScalarLnumber(n) => self.to(&n.number_tkn, n.value),
+            Node::ScalarMagicConstant(n) => self.to(&n.magic_const_tkn, n.value),
             Node::ScalarString(n) => {
                 self.t0(&n.minus_tkn);
-                self.to(&n.string_tkn, n.value.as_deref());
+                self.to(&n.string_tkn, n.value);
             }
             Node::Name(n) => self.sep_list(&n.parts, &n.separator_tkns, b"\\"),
             Node::NameFullyQualified(n) => {
@@ -962,7 +962,7 @@ impl<W: Write> Printer<W> {
                 self.t(&n.ns_separator_tkn, b"\\");
                 self.sep_list(&n.parts, &n.separator_tkns, b"\\");
             }
-            Node::NamePart(n) => self.to(&n.string_tkn, n.value.as_deref()),
+            Node::NamePart(n) => self.to(&n.string_tkn, n.value),
         }
     }
 }

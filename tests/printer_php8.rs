@@ -1,5 +1,6 @@
 //! Port of the Go PHP 8 printer tests: parse, print, compare with the source.
 
+#[macro_use]
 mod common;
 
 use common::*;
@@ -1208,7 +1209,7 @@ abstract class Bar extends Baz
     let config = php_parser::Config {
         version: Some(Version::new(7, 4)),
     };
-    let mut root = php_parser::parse(src.as_bytes(), config)
+    let mut root = php_parser::parse(arena(), src.as_bytes(), config)
         .unwrap()
         .root
         .expect("root node");
@@ -1226,11 +1227,8 @@ abstract class Bar extends Baz
         panic!("not a name");
     };
     name.parts
-        .get_or_insert_with(Vec::new)
-        .push(php_parser::ast::Node::from(php_parser::ast::NamePart {
-            value: b("Quuz"),
-            ..Default::default()
-        }));
+        .get_or_insert_with(|| list![])
+        .push(n!(NamePart { value: b("Quuz") }));
 
     let expected = "<?php
 

@@ -1,67 +1,71 @@
-use std::borrow::Cow;
-
 use php_parser::ast::*;
 
 #[test]
 fn attribute_bag_set_get() {
+    let arena = Arena::new();
     let mut bag = Attributes::default();
 
-    assert!(
-        bag.get::<&str>("type").is_none(),
-        "empty bag reported a value"
-    );
+    assert!(bag.get("type").is_none(), "empty bag reported a value");
 
-    bag.set("type", "User");
-    assert_eq!(Some(&"User"), bag.get::<&str>("type"));
+    bag.set(&arena, "type", "User");
+    assert_eq!(Some("User"), bag.get("type"));
 
-    bag.set("type", "Admin");
-    assert_eq!(Some(&"Admin"), bag.get::<&str>("type"), "overwrite failed");
+    bag.set(&arena, "type", "Admin");
+    assert_eq!(Some("Admin"), bag.get("type"), "overwrite failed");
 }
 
 /// Every node carries attributes.
 #[test]
 fn node_carries_attributes() {
-    let mut node: Node<'_> = ExprVariable::default().into();
-    node.attributes_mut().set("type", "string");
-    assert_eq!(Some(&"string"), node.attributes().get::<&str>("type"));
+    let arena = Arena::new();
+    let mut node: Node<'_> = ExprVariable::default().node(&arena);
+    node.attributes_mut().set(&arena, "type", "string");
+    assert_eq!(Some("string"), node.attributes().get("type"));
 }
 
-fn name_part(value: &'static str) -> Node<'static> {
+fn name_part<'a>(arena: &'a Arena, value: &'static str) -> Node<'a> {
     NamePart {
-        value: Some(Cow::Borrowed(value.as_bytes())),
+        value: Some(value.as_bytes()),
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
 #[test]
 fn to_string_of_names() {
+    let arena = Arena::new();
     let name: Node<'_> = Name {
-        parts: Some(vec![
-            name_part("App"),
-            name_part("Entity"),
-            name_part("User"),
-        ]),
+        parts: Some(Vec::from_iter_in(
+            [
+                name_part(&arena, "App"),
+                name_part(&arena, "Entity"),
+                name_part(&arena, "User"),
+            ],
+            &arena,
+        )),
         ..Default::default()
     }
-    .into();
+    .node(&arena);
     assert_eq!("App\\Entity\\User", to_string(&name));
 
     let fully_qualified: Node<'_> = NameFullyQualified {
-        parts: Some(vec![name_part("App"), name_part("User")]),
+        parts: Some(Vec::from_iter_in(
+            [name_part(&arena, "App"), name_part(&arena, "User")],
+            &arena,
+        )),
         ..Default::default()
     }
-    .into();
+    .node(&arena);
     assert_eq!("App\\User", to_string(&fully_qualified));
 
-    assert_eq!("User", to_string(&name_part("User")));
+    assert_eq!("User", to_string(&name_part(&arena, "User")));
     let identifier: Node<'_> = Identifier {
-        value: Some(Cow::Borrowed(b"string")),
+        value: Some(b"string"),
         ..Default::default()
     }
-    .into();
+    .node(&arena);
     assert_eq!("string", to_string(&identifier));
-    assert_eq!("", to_string(&Root::default().into()));
+    assert_eq!("", to_string(&Root::default().node(&arena)));
 }
 
 #[test]

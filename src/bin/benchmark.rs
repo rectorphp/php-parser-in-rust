@@ -38,7 +38,8 @@ fn parse_all(files: &[PathBuf], config: Config) -> usize {
                         continue;
                     };
                     // broken fixtures return errors; the parse work is what we time
-                    let result = php_parser::parse(&content, config);
+                    let arena = php_parser::Arena::new();
+                    let result = php_parser::parse(&arena, &content, config);
                     std::hint::black_box(&result);
                     parsed.fetch_add(1, Ordering::Relaxed);
                 }

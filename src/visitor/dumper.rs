@@ -47,7 +47,7 @@ impl Dumper {
         self.dump_node(node);
     }
 
-    pub(crate) fn dump_vertex_list(&mut self, key: &str, list: Option<&Vec<Node<'_>>>) {
+    pub(crate) fn dump_vertex_list(&mut self, key: &str, list: Option<&[Node<'_>]>) {
         let Some(list) = list else { return };
         if list.is_empty() {
             self.print(self.indent, &format!("{key}: []ast.Vertex{{}},\n"));
@@ -84,12 +84,12 @@ impl Dumper {
             );
         }
         self.dump_position(token.position.as_ref());
-        self.dump_token_list("FreeFloating", token.free_floating.as_ref());
+        self.dump_token_list("FreeFloating", token.free_floating);
         self.indent -= 1;
         self.print(self.indent, "},\n");
     }
 
-    pub(crate) fn dump_token_list(&mut self, key: &str, list: Option<&Vec<Token<'_>>>) {
+    pub(crate) fn dump_token_list(&mut self, key: &str, list: Option<&[Token<'_>]>) {
         if !self.with_tokens {
             return;
         }

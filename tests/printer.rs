@@ -9,28 +9,28 @@ use php_parser::visitor::printer::PrinterState;
 #[test]
 fn test_printer_print_file() {
     let node = n!(Root {
-        stmts: Some(vec![
+        stmts: Some(list![
             n!(StmtNamespace {
                 name: Some(n!(Name {
-                    parts: Some(vec![n!(NamePart { value: b("Foo") })])
+                    parts: Some(list![n!(NamePart { value: b("Foo") })])
                 })),
             }),
             n!(StmtClass {
-                modifiers: Some(vec![n!(Identifier {
+                modifiers: Some(list![n!(Identifier {
                     value: b("abstract")
                 })]),
                 name: Some(n!(Name {
-                    parts: Some(vec![n!(NamePart { value: b("Bar") })])
+                    parts: Some(list![n!(NamePart { value: b("Bar") })])
                 })),
                 extends: Some(n!(Name {
-                    parts: Some(vec![n!(NamePart { value: b("Baz") })])
+                    parts: Some(list![n!(NamePart { value: b("Baz") })])
                 })),
-                stmts: Some(vec![n!(StmtClassMethod {
-                    modifiers: Some(vec![n!(Identifier { value: b("public") })]),
+                stmts: Some(list![n!(StmtClassMethod {
+                    modifiers: Some(list![n!(Identifier { value: b("public") })]),
                     name: Some(n!(Identifier { value: b("greet") })),
                     stmt: Some(n!(StmtStmtList {
-                        stmts: Some(vec![n!(StmtEcho {
-                            exprs: Some(vec![n!(ScalarString {
+                        stmts: Some(list![n!(StmtEcho {
+                            exprs: Some(list![n!(ScalarString {
                                 value: b("'Hello world'")
                             })]),
                         }),]),
@@ -46,18 +46,18 @@ fn test_printer_print_file() {
 #[test]
 fn test_printer_print_file_inline_html() {
     let node = n!(Root {
-        stmts: Some(vec![
+        stmts: Some(list![
             n!(StmtInlineHtml {
                 value: b("<div>HTML</div>")
             }),
             n!(StmtEcho {
-                exprs: Some(vec![n!(ScalarString { value: b("\"a\"") })])
+                exprs: Some(list![n!(ScalarString { value: b("\"a\"") })])
             }),
             n!(StmtInlineHtml {
                 value: b("<div>HTML</div>")
             }),
             n!(StmtEcho {
-                exprs: Some(vec![n!(ScalarString { value: b("\"b\"") })])
+                exprs: Some(list![n!(ScalarString { value: b("\"b\"") })])
             }),
         ]),
     });
@@ -68,7 +68,7 @@ fn test_printer_print_file_inline_html() {
 #[test]
 fn test_printer_print_file_adjacent_inline_html() {
     let node = n!(Root {
-        stmts: Some(vec![
+        stmts: Some(list![
             n!(StmtInlineHtml { value: b("<b>") }),
             n!(StmtInlineHtml { value: b("</b>") }),
         ]),
@@ -88,7 +88,7 @@ fn test_printer_print_identifier() {
 fn test_printer_print_parameter() {
     let node = n!(Parameter {
         r#type: Some(n!(NameFullyQualified {
-            parts: Some(vec![n!(NamePart { value: b("Foo") })])
+            parts: Some(list![n!(NamePart { value: b("Foo") })])
         })),
         variadic_tkn: Some(t("...")),
         var: Some(n!(ExprVariable {
@@ -107,7 +107,7 @@ fn test_printer_print_nullable() {
     let node = n!(Nullable {
         expr: Some(n!(Parameter {
             r#type: Some(n!(NameFullyQualified {
-                parts: Some(vec![n!(NamePart { value: b("Foo") })])
+                parts: Some(list![n!(NamePart { value: b("Foo") })])
             })),
             ampersand_tkn: Some(t("&")),
             var: Some(n!(ExprVariable {
@@ -149,21 +149,21 @@ fn test_printer_print_argument_by_ref() {
 #[test]
 fn test_printer_print_attribute_group() {
     let node = n!(AttributeGroup {
-        attrs: Some(vec![
+        attrs: Some(list![
             n!(Attribute {
                 name: Some(n!(Name {
-                    parts: Some(vec![n!(NamePart {
+                    parts: Some(list![n!(NamePart {
                         value: b("FooAttribute")
                     })])
                 })),
             }),
             n!(Attribute {
                 name: Some(n!(Name {
-                    parts: Some(vec![n!(NamePart {
+                    parts: Some(list![n!(NamePart {
                         value: b("BarAttribute")
                     })])
                 })),
-                args: Some(vec![n!(Argument {
+                args: Some(list![n!(Argument {
                     expr: Some(n!(ExprVariable {
                         name: Some(n!(Identifier { value: b("$arg") })),
                     })),
@@ -185,7 +185,7 @@ fn test_printer_print_name_name_part() {
 #[test]
 fn test_printer_print_name_name() {
     let node = n!(Name {
-        parts: Some(vec![
+        parts: Some(list![
             n!(NamePart { value: b("Foo") }),
             n!(NamePart { value: b("Bar") })
         ]),
@@ -197,7 +197,7 @@ fn test_printer_print_name_name() {
 #[test]
 fn test_printer_print_name_fully_qualified() {
     let node = n!(NameFullyQualified {
-        parts: Some(vec![
+        parts: Some(list![
             n!(NamePart { value: b("Foo") }),
             n!(NamePart { value: b("Bar") })
         ]),
@@ -209,7 +209,7 @@ fn test_printer_print_name_fully_qualified() {
 #[test]
 fn test_printer_print_name_relative() {
     let node = n!(NameRelative {
-        parts: Some(vec![
+        parts: Some(list![
             n!(NamePart { value: b("Foo") }),
             n!(NamePart { value: b("Bar") })
         ]),
@@ -253,7 +253,7 @@ fn test_printer_print_scalar_encapsed_string_part() {
 #[test]
 fn test_printer_print_scalar_encapsed() {
     let node = n!(ScalarEncapsed {
-        parts: Some(vec![
+        parts: Some(list![
             n!(ScalarEncapsedStringPart { value: b("hello ") }),
             n!(ExprVariable {
                 name: Some(n!(Identifier { value: b("$var") }))
@@ -268,7 +268,7 @@ fn test_printer_print_scalar_encapsed() {
 #[test]
 fn test_printer_print_scalar_heredoc() {
     let node = n!(ScalarHeredoc {
-        parts: Some(vec![
+        parts: Some(list![
             n!(ScalarEncapsedStringPart { value: b("hello ") }),
             n!(ExprVariable {
                 name: Some(n!(Identifier { value: b("$var") }))
@@ -1014,7 +1014,7 @@ fn test_printer_print_expr_array_item_unpack() {
 fn test_printer_print_expr_array() {
     let node = n!(ExprArray {
         array_tkn: Some(t("array")),
-        items: Some(vec![
+        items: Some(list![
             n!(ExprArrayItem {
                 key: Some(n!(ScalarString {
                     value: b("'Hello'")
@@ -1166,12 +1166,12 @@ fn test_printer_print_expr_closure() {
     let node = n!(ExprClosure {
         static_tkn: Some(t("static")),
         ampersand_tkn: Some(t("&")),
-        params: Some(vec![n!(Parameter {
+        params: Some(list![n!(Parameter {
             var: Some(n!(ExprVariable {
                 name: Some(n!(Identifier { value: b("$var") }))
             })),
         }),]),
-        uses: Some(vec![
+        uses: Some(list![
             n!(ExprClosureUse {
                 ampersand_tkn: Some(t("&")),
                 var: Some(n!(ExprVariable {
@@ -1185,9 +1185,9 @@ fn test_printer_print_expr_closure() {
             }),
         ]),
         return_type: Some(n!(NameFullyQualified {
-            parts: Some(vec![n!(NamePart { value: b("Foo") })])
+            parts: Some(list![n!(NamePart { value: b("Foo") })])
         })),
-        stmts: Some(vec![n!(StmtExpression {
+        stmts: Some(list![n!(StmtExpression {
             expr: Some(n!(ExprVariable {
                 name: Some(n!(Identifier { value: b("$a") }))
             })),
@@ -1203,14 +1203,14 @@ fn test_printer_print_expr_arrow_function() {
         expr: Some(n!(ExprArrowFunction {
             static_tkn: Some(t("static")),
             ampersand_tkn: Some(t("&")),
-            params: Some(vec![n!(Parameter {
+            params: Some(list![n!(Parameter {
                 ampersand_tkn: Some(t("&")),
                 var: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$var") }))
                 })),
             }),]),
             return_type: Some(n!(NameFullyQualified {
-                parts: Some(vec![n!(NamePart { value: b("Foo") })])
+                parts: Some(list![n!(NamePart { value: b("Foo") })])
             })),
             expr: Some(n!(ExprVariable {
                 name: Some(n!(Identifier { value: b("$a") }))
@@ -1225,7 +1225,7 @@ fn test_printer_print_expr_arrow_function() {
 fn test_printer_print_expr_const_fetch() {
     let node = n!(ExprConstFetch {
         r#const: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("null") })])
+            parts: Some(list![n!(NamePart { value: b("null") })])
         })),
     });
     let expected = "null";
@@ -1294,7 +1294,7 @@ fn test_printer_print_function_call() {
         function: Some(n!(ExprVariable {
             name: Some(n!(Identifier { value: b("$var") }))
         })),
-        args: Some(vec![
+        args: Some(list![
             n!(Argument {
                 ampersand_tkn: Some(t("&")),
                 expr: Some(n!(ExprVariable {
@@ -1343,7 +1343,7 @@ fn test_printer_print_instance_of() {
             name: Some(n!(Identifier { value: b("$var") }))
         })),
         class: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("Foo") })])
+            parts: Some(list![n!(NamePart { value: b("Foo") })])
         })),
     });
     let expected = "$var instanceof Foo";
@@ -1353,7 +1353,7 @@ fn test_printer_print_instance_of() {
 #[test]
 fn test_printer_print_isset() {
     let node = n!(ExprIsset {
-        vars: Some(vec![
+        vars: Some(list![
             n!(ExprVariable {
                 name: Some(n!(Identifier { value: b("$a") }))
             }),
@@ -1369,7 +1369,7 @@ fn test_printer_print_isset() {
 #[test]
 fn test_printer_print_list() {
     let node = n!(ExprList {
-        items: Some(vec![
+        items: Some(list![
             n!(ExprArrayItem {
                 val: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$a") }))
@@ -1377,7 +1377,7 @@ fn test_printer_print_list() {
             }),
             n!(ExprArrayItem {
                 val: Some(n!(ExprList {
-                    items: Some(vec![
+                    items: Some(list![
                         n!(ExprArrayItem {
                             val: Some(n!(ExprVariable {
                                 name: Some(n!(Identifier { value: b("$b") })),
@@ -1404,7 +1404,7 @@ fn test_printer_print_method_call() {
             name: Some(n!(Identifier { value: b("$foo") }))
         })),
         method: Some(n!(Identifier { value: b("bar") })),
-        args: Some(vec![
+        args: Some(list![
             n!(Argument {
                 expr: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$a") }))
@@ -1425,9 +1425,9 @@ fn test_printer_print_method_call() {
 fn test_printer_print_new() {
     let node = n!(ExprNew {
         class: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("Foo") })])
+            parts: Some(list![n!(NamePart { value: b("Foo") })])
         })),
-        args: Some(vec![
+        args: Some(list![
             n!(Argument {
                 expr: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$a") }))
@@ -1532,7 +1532,7 @@ fn test_printer_print_require_once() {
 #[test]
 fn test_printer_print_shell_exec() {
     let node = n!(ExprShellExec {
-        parts: Some(vec![
+        parts: Some(list![
             n!(ScalarEncapsedStringPart { value: b("hello ") }),
             n!(ExprVariable {
                 name: Some(n!(Identifier { value: b("$world") }))
@@ -1547,7 +1547,7 @@ fn test_printer_print_shell_exec() {
 #[test]
 fn test_printer_print_expr_short_array() {
     let node = n!(ExprArray {
-        items: Some(vec![
+        items: Some(list![
             n!(ExprArrayItem {
                 key: Some(n!(ScalarString {
                     value: b("'Hello'")
@@ -1578,7 +1578,7 @@ fn test_printer_print_expr_short_array() {
 fn test_printer_print_short_list() {
     let node = n!(ExprList {
         open_bracket_tkn: Some(t("[")),
-        items: Some(vec![
+        items: Some(list![
             n!(ExprArrayItem {
                 val: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$a") }))
@@ -1586,7 +1586,7 @@ fn test_printer_print_short_list() {
             }),
             n!(ExprArrayItem {
                 val: Some(n!(ExprList {
-                    items: Some(vec![
+                    items: Some(list![
                         n!(ExprArrayItem {
                             val: Some(n!(ExprVariable {
                                 name: Some(n!(Identifier { value: b("$b") })),
@@ -1612,7 +1612,7 @@ fn test_printer_print_static_call() {
     let node = n!(ExprStaticCall {
         class: Some(n!(Identifier { value: b("Foo") })),
         call: Some(n!(Identifier { value: b("bar") })),
-        args: Some(vec![
+        args: Some(list![
             n!(Argument {
                 expr: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$a") }))
@@ -1752,7 +1752,7 @@ fn test_printer_print_alt_else_if() {
         })),
         colon_tkn: Some(t(":")),
         stmt: Some(n!(StmtStmtList {
-            stmts: Some(vec![n!(StmtExpression {
+            stmts: Some(list![n!(StmtExpression {
                 expr: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$b") }))
                 })),
@@ -1781,7 +1781,7 @@ fn test_printer_print_alt_else() {
     let node = n!(StmtElse {
         colon_tkn: Some(t(":")),
         stmt: Some(n!(StmtStmtList {
-            stmts: Some(vec![n!(StmtExpression {
+            stmts: Some(list![n!(StmtExpression {
                 expr: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$b") }))
                 })),
@@ -1805,18 +1805,18 @@ fn test_printer_print_alt_else_empty() {
 #[test]
 fn test_printer_print_alt_for() {
     let node = n!(StmtFor {
-        init: Some(vec![n!(ExprVariable {
+        init: Some(list![n!(ExprVariable {
             name: Some(n!(Identifier { value: b("$a") }))
         })]),
-        cond: Some(vec![n!(ExprVariable {
+        cond: Some(list![n!(ExprVariable {
             name: Some(n!(Identifier { value: b("$b") }))
         })]),
-        r#loop: Some(vec![n!(ExprVariable {
+        r#loop: Some(list![n!(ExprVariable {
             name: Some(n!(Identifier { value: b("$c") }))
         })]),
         colon_tkn: Some(t(":")),
         stmt: Some(n!(StmtStmtList {
-            stmts: Some(vec![n!(StmtExpression {
+            stmts: Some(list![n!(StmtExpression {
                 expr: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$d") }))
                 })),
@@ -1841,7 +1841,7 @@ fn test_printer_print_alt_foreach() {
         })),
         colon_tkn: Some(t(":")),
         stmt: Some(n!(StmtStmtList {
-            stmts: Some(vec![n!(StmtExpression {
+            stmts: Some(list![n!(StmtExpression {
                 expr: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$d") }))
                 })),
@@ -1867,7 +1867,7 @@ fn test_printer_print_alt_foreach_reference() {
         })),
         colon_tkn: Some(t(":")),
         stmt: Some(n!(StmtStmtList {
-            stmts: Some(vec![n!(StmtExpression {
+            stmts: Some(list![n!(StmtExpression {
                 expr: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$d") }))
                 })),
@@ -1886,20 +1886,20 @@ fn test_printer_print_alt_if() {
         })),
         colon_tkn: Some(t(":")),
         stmt: Some(n!(StmtStmtList {
-            stmts: Some(vec![n!(StmtExpression {
+            stmts: Some(list![n!(StmtExpression {
                 expr: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$d") }))
                 })),
             }),]),
         })),
-        else_if: Some(vec![
+        else_if: Some(list![
             n!(StmtElseIf {
                 cond: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$b") }))
                 })),
                 colon_tkn: Some(t(":")),
                 stmt: Some(n!(StmtStmtList {
-                    stmts: Some(vec![n!(StmtExpression {
+                    stmts: Some(list![n!(StmtExpression {
                         expr: Some(n!(ExprVariable {
                             name: Some(n!(Identifier { value: b("$b") })),
                         })),
@@ -1917,7 +1917,7 @@ fn test_printer_print_alt_if() {
         r#else: Some(n!(StmtElse {
             colon_tkn: Some(t(":")),
             stmt: Some(n!(StmtStmtList {
-                stmts: Some(vec![n!(StmtExpression {
+                stmts: Some(list![n!(StmtExpression {
                     expr: Some(n!(ExprVariable {
                         name: Some(n!(Identifier { value: b("$b") }))
                     })),
@@ -1936,10 +1936,10 @@ fn test_printer_print_stmt_alt_switch() {
             name: Some(n!(Identifier { value: b("$var") }))
         })),
         colon_tkn: Some(t(":")),
-        cases: Some(vec![
+        cases: Some(list![
             n!(StmtCase {
                 cond: Some(n!(ScalarString { value: b("'a'") })),
-                stmts: Some(vec![n!(StmtExpression {
+                stmts: Some(list![n!(StmtExpression {
                     expr: Some(n!(ExprVariable {
                         name: Some(n!(Identifier { value: b("$a") }))
                     })),
@@ -1947,7 +1947,7 @@ fn test_printer_print_stmt_alt_switch() {
             }),
             n!(StmtCase {
                 cond: Some(n!(ScalarString { value: b("'b'") })),
-                stmts: Some(vec![n!(StmtExpression {
+                stmts: Some(list![n!(StmtExpression {
                     expr: Some(n!(ExprVariable {
                         name: Some(n!(Identifier { value: b("$b") }))
                     })),
@@ -1967,7 +1967,7 @@ fn test_printer_print_alt_while() {
         })),
         colon_tkn: Some(t(":")),
         stmt: Some(n!(StmtStmtList {
-            stmts: Some(vec![n!(StmtExpression {
+            stmts: Some(list![n!(StmtExpression {
                 expr: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$b") }))
                 })),
@@ -1993,7 +1993,7 @@ fn test_printer_print_stmt_case() {
         cond: Some(n!(ExprVariable {
             name: Some(n!(Identifier { value: b("$a") }))
         })),
-        stmts: Some(vec![n!(StmtExpression {
+        stmts: Some(list![n!(StmtExpression {
             expr: Some(n!(ExprVariable {
                 name: Some(n!(Identifier { value: b("$a") }))
             })),
@@ -2009,7 +2009,7 @@ fn test_printer_print_stmt_case_empty() {
         cond: Some(n!(ExprVariable {
             name: Some(n!(Identifier { value: b("$a") }))
         })),
-        stmts: Some(vec![]),
+        stmts: Some(list![]),
     });
     let expected = "case$a:";
     assert_eq!(print(&node, PrinterState::Php), expected);
@@ -2018,14 +2018,14 @@ fn test_printer_print_stmt_case_empty() {
 #[test]
 fn test_printer_print_stmt_catch() {
     let node = n!(StmtCatch {
-        types: Some(vec![
+        types: Some(list![
             n!(Name {
-                parts: Some(vec![n!(NamePart {
+                parts: Some(list![n!(NamePart {
                     value: b("Exception")
                 })])
             }),
             n!(NameFullyQualified {
-                parts: Some(vec![n!(NamePart {
+                parts: Some(list![n!(NamePart {
                     value: b("RuntimeException")
                 })]),
             }),
@@ -2033,7 +2033,7 @@ fn test_printer_print_stmt_catch() {
         var: Some(n!(ExprVariable {
             name: Some(n!(Identifier { value: b("$e") }))
         })),
-        stmts: Some(vec![n!(StmtExpression {
+        stmts: Some(list![n!(StmtExpression {
             expr: Some(n!(ExprVariable {
                 name: Some(n!(Identifier { value: b("$a") }))
             })),
@@ -2046,14 +2046,14 @@ fn test_printer_print_stmt_catch() {
 #[test]
 fn test_printer_print_stmt_class_method() {
     let node = n!(StmtClassMethod {
-        modifiers: Some(vec![n!(Identifier { value: b("public") })]),
+        modifiers: Some(list![n!(Identifier { value: b("public") })]),
         ampersand_tkn: Some(t("&")),
         name: Some(n!(Identifier { value: b("foo") })),
-        params: Some(vec![
+        params: Some(list![
             n!(Parameter {
                 r#type: Some(n!(Nullable {
                     expr: Some(n!(Name {
-                        parts: Some(vec![n!(NamePart { value: b("int") })])
+                        parts: Some(list![n!(NamePart { value: b("int") })])
                     })),
                 })),
                 ampersand_tkn: Some(t("&")),
@@ -2062,7 +2062,7 @@ fn test_printer_print_stmt_class_method() {
                 })),
                 default_value: Some(n!(ExprConstFetch {
                     r#const: Some(n!(Name {
-                        parts: Some(vec![n!(NamePart { value: b("null") })])
+                        parts: Some(list![n!(NamePart { value: b("null") })])
                     })),
                 })),
             }),
@@ -2074,10 +2074,10 @@ fn test_printer_print_stmt_class_method() {
             }),
         ]),
         return_type: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("void") })])
+            parts: Some(list![n!(NamePart { value: b("void") })])
         })),
         stmt: Some(n!(StmtStmtList {
-            stmts: Some(vec![n!(StmtExpression {
+            stmts: Some(list![n!(StmtExpression {
                 expr: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$a") }))
                 })),
@@ -2091,17 +2091,17 @@ fn test_printer_print_stmt_class_method() {
 #[test]
 fn test_printer_print_stmt_abstract_class_method() {
     let node = n!(StmtClassMethod {
-        modifiers: Some(vec![
+        modifiers: Some(list![
             n!(Identifier { value: b("public") }),
             n!(Identifier { value: b("static") })
         ]),
         ampersand_tkn: Some(t("&")),
         name: Some(n!(Identifier { value: b("foo") })),
-        params: Some(vec![
+        params: Some(list![
             n!(Parameter {
                 r#type: Some(n!(Nullable {
                     expr: Some(n!(Name {
-                        parts: Some(vec![n!(NamePart { value: b("int") })])
+                        parts: Some(list![n!(NamePart { value: b("int") })])
                     })),
                 })),
                 ampersand_tkn: Some(t("&")),
@@ -2110,7 +2110,7 @@ fn test_printer_print_stmt_abstract_class_method() {
                 })),
                 default_value: Some(n!(ExprConstFetch {
                     r#const: Some(n!(Name {
-                        parts: Some(vec![n!(NamePart { value: b("null") })])
+                        parts: Some(list![n!(NamePart { value: b("null") })])
                     })),
                 })),
             }),
@@ -2122,7 +2122,7 @@ fn test_printer_print_stmt_abstract_class_method() {
             }),
         ]),
         return_type: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("void") })])
+            parts: Some(list![n!(NamePart { value: b("void") })])
         })),
         stmt: Some(n!(StmtNop {})),
     });
@@ -2133,27 +2133,27 @@ fn test_printer_print_stmt_abstract_class_method() {
 #[test]
 fn test_printer_print_stmt_class() {
     let node = n!(StmtClass {
-        modifiers: Some(vec![n!(Identifier {
+        modifiers: Some(list![n!(Identifier {
             value: b("abstract")
         })]),
         name: Some(n!(Identifier { value: b("Foo") })),
         extends: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("Bar") })])
+            parts: Some(list![n!(NamePart { value: b("Bar") })])
         })),
-        implements: Some(vec![
+        implements: Some(list![
             n!(Name {
-                parts: Some(vec![n!(NamePart { value: b("Baz") })])
+                parts: Some(list![n!(NamePart { value: b("Baz") })])
             }),
             n!(Name {
-                parts: Some(vec![n!(NamePart { value: b("Quuz") })])
+                parts: Some(list![n!(NamePart { value: b("Quuz") })])
             }),
         ]),
-        stmts: Some(vec![n!(StmtClassConstList {
-            modifiers: Some(vec![
+        stmts: Some(list![n!(StmtClassConstList {
+            modifiers: Some(list![
                 n!(Identifier { value: b("public") }),
                 n!(Identifier { value: b("static") }),
             ]),
-            consts: Some(vec![n!(StmtConstant {
+            consts: Some(list![n!(StmtConstant {
                 name: Some(n!(Identifier { value: b("FOO") })),
                 expr: Some(n!(ScalarString { value: b("'bar'") })),
             }),]),
@@ -2167,10 +2167,10 @@ fn test_printer_print_stmt_class() {
 #[test]
 fn test_printer_print_stmt_anonymous_class() {
     let node = n!(StmtClass {
-        modifiers: Some(vec![n!(Identifier {
+        modifiers: Some(list![n!(Identifier {
             value: b("abstract")
         })]),
-        args: Some(vec![
+        args: Some(list![
             n!(Argument {
                 expr: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$a") }))
@@ -2183,19 +2183,19 @@ fn test_printer_print_stmt_anonymous_class() {
             }),
         ]),
         extends: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("Bar") })])
+            parts: Some(list![n!(NamePart { value: b("Bar") })])
         })),
-        implements: Some(vec![
+        implements: Some(list![
             n!(Name {
-                parts: Some(vec![n!(NamePart { value: b("Baz") })])
+                parts: Some(list![n!(NamePart { value: b("Baz") })])
             }),
             n!(Name {
-                parts: Some(vec![n!(NamePart { value: b("Quuz") })])
+                parts: Some(list![n!(NamePart { value: b("Quuz") })])
             }),
         ]),
-        stmts: Some(vec![n!(StmtClassConstList {
-            modifiers: Some(vec![n!(Identifier { value: b("public") })]),
-            consts: Some(vec![n!(StmtConstant {
+        stmts: Some(list![n!(StmtClassConstList {
+            modifiers: Some(list![n!(Identifier { value: b("public") })]),
+            consts: Some(list![n!(StmtConstant {
                 name: Some(n!(Identifier { value: b("FOO") })),
                 expr: Some(n!(ScalarString { value: b("'bar'") })),
             }),]),
@@ -2208,8 +2208,8 @@ fn test_printer_print_stmt_anonymous_class() {
 #[test]
 fn test_printer_print_stmt_class_const_list() {
     let node = n!(StmtClassConstList {
-        modifiers: Some(vec![n!(Identifier { value: b("public") })]),
-        consts: Some(vec![
+        modifiers: Some(list![n!(Identifier { value: b("public") })]),
+        consts: Some(list![
             n!(StmtConstant {
                 name: Some(n!(Identifier { value: b("FOO") })),
                 expr: Some(n!(ScalarString { value: b("'a'") })),
@@ -2227,7 +2227,7 @@ fn test_printer_print_stmt_class_const_list() {
 #[test]
 fn test_printer_print_stmt_const_list() {
     let node = n!(StmtConstList {
-        consts: Some(vec![
+        consts: Some(list![
             n!(StmtConstant {
                 name: Some(n!(Identifier { value: b("FOO") })),
                 expr: Some(n!(ScalarString { value: b("'a'") })),
@@ -2264,12 +2264,12 @@ fn test_printer_print_stmt_continue() {
 #[test]
 fn test_printer_print_stmt_declare_stmts() {
     let node = n!(StmtDeclare {
-        consts: Some(vec![n!(StmtConstant {
+        consts: Some(list![n!(StmtConstant {
             name: Some(n!(Identifier { value: b("FOO") })),
             expr: Some(n!(ScalarString { value: b("'bar'") })),
         }),]),
         stmt: Some(n!(StmtStmtList {
-            stmts: Some(vec![n!(StmtNop {})])
+            stmts: Some(list![n!(StmtNop {})])
         })),
     });
     let expected = "declare(FOO='bar'){;}";
@@ -2279,7 +2279,7 @@ fn test_printer_print_stmt_declare_stmts() {
 #[test]
 fn test_printer_print_stmt_declare_expr() {
     let node = n!(StmtDeclare {
-        consts: Some(vec![n!(StmtConstant {
+        consts: Some(list![n!(StmtConstant {
             name: Some(n!(Identifier { value: b("FOO") })),
             expr: Some(n!(ScalarString { value: b("'bar'") })),
         }),]),
@@ -2294,7 +2294,7 @@ fn test_printer_print_stmt_declare_expr() {
 #[test]
 fn test_printer_print_stmt_declare_nop() {
     let node = n!(StmtDeclare {
-        consts: Some(vec![n!(StmtConstant {
+        consts: Some(list![n!(StmtConstant {
             name: Some(n!(Identifier { value: b("FOO") })),
             expr: Some(n!(ScalarString { value: b("'bar'") })),
         }),]),
@@ -2307,7 +2307,7 @@ fn test_printer_print_stmt_declare_nop() {
 #[test]
 fn test_printer_print_stmt_defalut() {
     let node = n!(StmtDefault {
-        stmts: Some(vec![n!(StmtExpression {
+        stmts: Some(list![n!(StmtExpression {
             expr: Some(n!(ExprVariable {
                 name: Some(n!(Identifier { value: b("$a") }))
             })),
@@ -2320,7 +2320,7 @@ fn test_printer_print_stmt_defalut() {
 #[test]
 fn test_printer_print_stmt_defalut_empty() {
     let node = n!(StmtDefault {
-        stmts: Some(vec![])
+        stmts: Some(list![])
     });
     let expected = "default:";
     assert_eq!(print(&node, PrinterState::Php), expected);
@@ -2345,7 +2345,7 @@ fn test_printer_print_stmt_do_stmt_list() {
     let node = n!(StmtDo {
         cond: Some(n!(ScalarLnumber { value: b("1") })),
         stmt: Some(n!(StmtStmtList {
-            stmts: Some(vec![n!(StmtExpression {
+            stmts: Some(list![n!(StmtExpression {
                 expr: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$a") }))
                 })),
@@ -2359,8 +2359,8 @@ fn test_printer_print_stmt_do_stmt_list() {
 #[test]
 fn test_printer_print_stmt_echo_html_state() {
     let node = n!(Root {
-        stmts: Some(vec![n!(StmtEcho {
-            exprs: Some(vec![
+        stmts: Some(list![n!(StmtEcho {
+            exprs: Some(list![
                 n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$a") }))
                 }),
@@ -2377,7 +2377,7 @@ fn test_printer_print_stmt_echo_html_state() {
 #[test]
 fn test_printer_print_stmt_echo_php_state() {
     let node = n!(StmtEcho {
-        exprs: Some(vec![
+        exprs: Some(list![
             n!(ExprVariable {
                 name: Some(n!(Identifier { value: b("$a") }))
             }),
@@ -2397,7 +2397,7 @@ fn test_printer_print_stmt_else_if_stmts() {
             name: Some(n!(Identifier { value: b("$a") }))
         })),
         stmt: Some(n!(StmtStmtList {
-            stmts: Some(vec![n!(StmtNop {})])
+            stmts: Some(list![n!(StmtNop {})])
         })),
     });
     let expected = "elseif($a){;}";
@@ -2434,7 +2434,7 @@ fn test_printer_print_stmt_else_if_nop() {
 fn test_printer_print_stmt_else_stmts() {
     let node = n!(StmtElse {
         stmt: Some(n!(StmtStmtList {
-            stmts: Some(vec![n!(StmtNop {})])
+            stmts: Some(list![n!(StmtNop {})])
         }))
     });
     let expected = "else{;}";
@@ -2475,7 +2475,7 @@ fn test_printer_print_expression() {
 #[test]
 fn test_printer_print_stmt_finally() {
     let node = n!(StmtFinally {
-        stmts: Some(vec![n!(StmtNop {})])
+        stmts: Some(list![n!(StmtNop {})])
     });
     let expected = "finally{;}";
     assert_eq!(print(&node, PrinterState::Php), expected);
@@ -2484,7 +2484,7 @@ fn test_printer_print_stmt_finally() {
 #[test]
 fn test_printer_print_stmt_for() {
     let node = n!(StmtFor {
-        init: Some(vec![
+        init: Some(list![
             n!(ExprVariable {
                 name: Some(n!(Identifier { value: b("$a") }))
             }),
@@ -2492,7 +2492,7 @@ fn test_printer_print_stmt_for() {
                 name: Some(n!(Identifier { value: b("$b") }))
             }),
         ]),
-        cond: Some(vec![
+        cond: Some(list![
             n!(ExprVariable {
                 name: Some(n!(Identifier { value: b("$c") }))
             }),
@@ -2500,7 +2500,7 @@ fn test_printer_print_stmt_for() {
                 name: Some(n!(Identifier { value: b("$d") }))
             }),
         ]),
-        r#loop: Some(vec![
+        r#loop: Some(list![
             n!(ExprVariable {
                 name: Some(n!(Identifier { value: b("$e") }))
             }),
@@ -2509,7 +2509,7 @@ fn test_printer_print_stmt_for() {
             }),
         ]),
         stmt: Some(n!(StmtStmtList {
-            stmts: Some(vec![n!(StmtNop {})])
+            stmts: Some(list![n!(StmtNop {})])
         })),
     });
     let expected = "for($a,$b;$c,$d;$e,$f){;}";
@@ -2529,7 +2529,7 @@ fn test_printer_print_stmt_foreach() {
             name: Some(n!(Identifier { value: b("$v") }))
         })),
         stmt: Some(n!(StmtStmtList {
-            stmts: Some(vec![n!(StmtNop {})])
+            stmts: Some(list![n!(StmtNop {})])
         })),
     });
     let expected = "foreach($a as$k=>$v){;}";
@@ -2550,7 +2550,7 @@ fn test_printer_print_stmt_foreach_reference() {
             name: Some(n!(Identifier { value: b("$v") }))
         })),
         stmt: Some(n!(StmtStmtList {
-            stmts: Some(vec![n!(StmtNop {})])
+            stmts: Some(list![n!(StmtNop {})])
         })),
     });
     let expected = "foreach($a as$k=>&$v){;}";
@@ -2562,16 +2562,16 @@ fn test_printer_print_stmt_function() {
     let node = n!(StmtFunction {
         ampersand_tkn: Some(t("&")),
         name: Some(n!(Identifier { value: b("foo") })),
-        params: Some(vec![n!(Parameter {
+        params: Some(list![n!(Parameter {
             ampersand_tkn: Some(t("&")),
             var: Some(n!(ExprVariable {
                 name: Some(n!(Identifier { value: b("$var") }))
             })),
         }),]),
         return_type: Some(n!(NameFullyQualified {
-            parts: Some(vec![n!(NamePart { value: b("Foo") })])
+            parts: Some(list![n!(NamePart { value: b("Foo") })])
         })),
-        stmts: Some(vec![n!(StmtNop {})]),
+        stmts: Some(list![n!(StmtNop {})]),
     });
     let expected = "function&foo(&$var):\\Foo{;}";
     assert_eq!(print(&node, PrinterState::Php), expected);
@@ -2580,7 +2580,7 @@ fn test_printer_print_stmt_function() {
 #[test]
 fn test_printer_print_stmt_global() {
     let node = n!(StmtGlobal {
-        vars: Some(vec![
+        vars: Some(list![
             n!(ExprVariable {
                 name: Some(n!(Identifier { value: b("$a") }))
             }),
@@ -2620,13 +2620,13 @@ fn test_printer_print_if_expression() {
                 name: Some(n!(Identifier { value: b("$b") }))
             })),
         })),
-        else_if: Some(vec![
+        else_if: Some(list![
             n!(StmtElseIf {
                 cond: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$c") }))
                 })),
                 stmt: Some(n!(StmtStmtList {
-                    stmts: Some(vec![n!(StmtExpression {
+                    stmts: Some(list![n!(StmtExpression {
                         expr: Some(n!(ExprVariable {
                             name: Some(n!(Identifier { value: b("$d") })),
                         })),
@@ -2659,7 +2659,7 @@ fn test_printer_print_if_stmt_list() {
             name: Some(n!(Identifier { value: b("$a") }))
         })),
         stmt: Some(n!(StmtStmtList {
-            stmts: Some(vec![n!(StmtExpression {
+            stmts: Some(list![n!(StmtExpression {
                 expr: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$b") }))
                 })),
@@ -2685,7 +2685,7 @@ fn test_printer_print_if_nop() {
 #[test]
 fn test_printer_print_inline_html() {
     let node = n!(Root {
-        stmts: Some(vec![n!(StmtInlineHtml { value: b("test") })])
+        stmts: Some(list![n!(StmtInlineHtml { value: b("test") })])
     });
     let expected = "test";
     assert_eq!(print(&node, PrinterState::Php), expected);
@@ -2695,22 +2695,22 @@ fn test_printer_print_inline_html() {
 fn test_printer_print_interface() {
     let node = n!(StmtInterface {
         name: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("Foo") })])
+            parts: Some(list![n!(NamePart { value: b("Foo") })])
         })),
-        extends: Some(vec![
+        extends: Some(list![
             n!(Name {
-                parts: Some(vec![n!(NamePart { value: b("Bar") })])
+                parts: Some(list![n!(NamePart { value: b("Bar") })])
             }),
             n!(Name {
-                parts: Some(vec![n!(NamePart { value: b("Baz") })])
+                parts: Some(list![n!(NamePart { value: b("Baz") })])
             }),
         ]),
-        stmts: Some(vec![n!(StmtClassMethod {
-            modifiers: Some(vec![n!(Identifier { value: b("public") })]),
+        stmts: Some(list![n!(StmtClassMethod {
+            modifiers: Some(list![n!(Identifier { value: b("public") })]),
             name: Some(n!(Identifier { value: b("foo") })),
-            params: Some(vec![]),
+            params: Some(list![]),
             stmt: Some(n!(StmtStmtList {
-                stmts: Some(vec![n!(StmtExpression {
+                stmts: Some(list![n!(StmtExpression {
                     expr: Some(n!(ExprVariable {
                         name: Some(n!(Identifier { value: b("$a") })),
                     })),
@@ -2735,7 +2735,7 @@ fn test_printer_print_label() {
 fn test_printer_print_namespace() {
     let node = n!(StmtNamespace {
         name: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("Foo") })])
+            parts: Some(list![n!(NamePart { value: b("Foo") })])
         })),
     });
     let expected = "namespace Foo;";
@@ -2746,9 +2746,9 @@ fn test_printer_print_namespace() {
 fn test_printer_print_namespace_with_stmts() {
     let node = n!(StmtNamespace {
         name: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("Foo") })])
+            parts: Some(list![n!(NamePart { value: b("Foo") })])
         })),
-        stmts: Some(vec![n!(StmtExpression {
+        stmts: Some(list![n!(StmtExpression {
             expr: Some(n!(ExprVariable {
                 name: Some(n!(Identifier { value: b("$a") }))
             })),
@@ -2768,14 +2768,14 @@ fn test_printer_print_nop() {
 #[test]
 fn test_printer_print_property_list() {
     let node = n!(StmtPropertyList {
-        modifiers: Some(vec![
+        modifiers: Some(list![
             n!(Identifier { value: b("public") }),
             n!(Identifier { value: b("static") })
         ]),
         r#type: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("Foo") })])
+            parts: Some(list![n!(NamePart { value: b("Foo") })])
         })),
-        props: Some(vec![
+        props: Some(list![
             n!(StmtProperty {
                 var: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$a") }))
@@ -2829,7 +2829,7 @@ fn test_printer_print_static_var() {
 #[test]
 fn test_printer_print_static() {
     let node = n!(StmtStatic {
-        vars: Some(vec![
+        vars: Some(list![
             n!(StmtStaticVar {
                 var: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$a") }))
@@ -2849,7 +2849,7 @@ fn test_printer_print_static() {
 #[test]
 fn test_printer_print_stmt_list() {
     let node = n!(StmtStmtList {
-        stmts: Some(vec![
+        stmts: Some(list![
             n!(StmtExpression {
                 expr: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$a") }))
@@ -2869,21 +2869,21 @@ fn test_printer_print_stmt_list() {
 #[test]
 fn test_printer_print_stmt_list_nested() {
     let node = n!(StmtStmtList {
-        stmts: Some(vec![
+        stmts: Some(list![
             n!(StmtExpression {
                 expr: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$a") }))
                 })),
             }),
             n!(StmtStmtList {
-                stmts: Some(vec![
+                stmts: Some(list![
                     n!(StmtExpression {
                         expr: Some(n!(ExprVariable {
                             name: Some(n!(Identifier { value: b("$b") }))
                         })),
                     }),
                     n!(StmtStmtList {
-                        stmts: Some(vec![n!(StmtExpression {
+                        stmts: Some(list![n!(StmtExpression {
                             expr: Some(n!(ExprVariable {
                                 name: Some(n!(Identifier { value: b("$c") })),
                             })),
@@ -2903,10 +2903,10 @@ fn test_printer_print_stmt_switch() {
         cond: Some(n!(ExprVariable {
             name: Some(n!(Identifier { value: b("$var") }))
         })),
-        cases: Some(vec![
+        cases: Some(list![
             n!(StmtCase {
                 cond: Some(n!(ScalarString { value: b("'a'") })),
-                stmts: Some(vec![n!(StmtExpression {
+                stmts: Some(list![n!(StmtExpression {
                     expr: Some(n!(ExprVariable {
                         name: Some(n!(Identifier { value: b("$a") }))
                     })),
@@ -2914,7 +2914,7 @@ fn test_printer_print_stmt_switch() {
             }),
             n!(StmtCase {
                 cond: Some(n!(ScalarString { value: b("'b'") })),
-                stmts: Some(vec![n!(StmtExpression {
+                stmts: Some(list![n!(StmtExpression {
                     expr: Some(n!(ExprVariable {
                         name: Some(n!(Identifier { value: b("$b") }))
                     })),
@@ -2941,7 +2941,7 @@ fn test_printer_print_stmt_throw() {
 fn test_printer_print_stmt_trait_use_alias() {
     let node = n!(StmtTraitUseAlias {
         r#trait: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("Foo") })])
+            parts: Some(list![n!(NamePart { value: b("Foo") })])
         })),
         method: Some(n!(Identifier { value: b("a") })),
         modifier: Some(n!(Identifier { value: b("public") })),
@@ -2955,15 +2955,15 @@ fn test_printer_print_stmt_trait_use_alias() {
 fn test_printer_print_stmt_trait_use_precedence() {
     let node = n!(StmtTraitUsePrecedence {
         r#trait: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("Foo") })])
+            parts: Some(list![n!(NamePart { value: b("Foo") })])
         })),
         method: Some(n!(Identifier { value: b("a") })),
-        insteadof: Some(vec![
+        insteadof: Some(list![
             n!(Name {
-                parts: Some(vec![n!(NamePart { value: b("Bar") })])
+                parts: Some(list![n!(NamePart { value: b("Bar") })])
             }),
             n!(Name {
-                parts: Some(vec![n!(NamePart { value: b("Baz") })])
+                parts: Some(list![n!(NamePart { value: b("Baz") })])
             }),
         ]),
     });
@@ -2974,12 +2974,12 @@ fn test_printer_print_stmt_trait_use_precedence() {
 #[test]
 fn test_printer_print_stmt_trait_use() {
     let node = n!(StmtTraitUse {
-        traits: Some(vec![
+        traits: Some(list![
             n!(Name {
-                parts: Some(vec![n!(NamePart { value: b("Foo") })])
+                parts: Some(list![n!(NamePart { value: b("Foo") })])
             }),
             n!(Name {
-                parts: Some(vec![n!(NamePart { value: b("Bar") })])
+                parts: Some(list![n!(NamePart { value: b("Bar") })])
             }),
         ]),
     });
@@ -2990,17 +2990,17 @@ fn test_printer_print_stmt_trait_use() {
 #[test]
 fn test_printer_print_stmt_trait_adaptations() {
     let node = n!(StmtTraitUse {
-        traits: Some(vec![
+        traits: Some(list![
             n!(Name {
-                parts: Some(vec![n!(NamePart { value: b("Foo") })])
+                parts: Some(list![n!(NamePart { value: b("Foo") })])
             }),
             n!(Name {
-                parts: Some(vec![n!(NamePart { value: b("Bar") })])
+                parts: Some(list![n!(NamePart { value: b("Bar") })])
             }),
         ]),
-        adaptations: Some(vec![n!(StmtTraitUseAlias {
+        adaptations: Some(list![n!(StmtTraitUseAlias {
             r#trait: Some(n!(Name {
-                parts: Some(vec![n!(NamePart { value: b("Foo") })])
+                parts: Some(list![n!(NamePart { value: b("Foo") })])
             })),
             method: Some(n!(Identifier { value: b("a") })),
             alias: Some(n!(Identifier { value: b("b") })),
@@ -3014,14 +3014,14 @@ fn test_printer_print_stmt_trait_adaptations() {
 fn test_printer_print_trait() {
     let node = n!(StmtTrait {
         name: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("Foo") })])
+            parts: Some(list![n!(NamePart { value: b("Foo") })])
         })),
-        stmts: Some(vec![n!(StmtClassMethod {
-            modifiers: Some(vec![n!(Identifier { value: b("public") })]),
+        stmts: Some(list![n!(StmtClassMethod {
+            modifiers: Some(list![n!(Identifier { value: b("public") })]),
             name: Some(n!(Identifier { value: b("foo") })),
-            params: Some(vec![]),
+            params: Some(list![]),
             stmt: Some(n!(StmtStmtList {
-                stmts: Some(vec![n!(StmtExpression {
+                stmts: Some(list![n!(StmtExpression {
                     expr: Some(n!(ExprVariable {
                         name: Some(n!(Identifier { value: b("$a") })),
                     })),
@@ -3036,20 +3036,20 @@ fn test_printer_print_trait() {
 #[test]
 fn test_printer_print_stmt_try() {
     let node = n!(StmtTry {
-        stmts: Some(vec![n!(StmtExpression {
+        stmts: Some(list![n!(StmtExpression {
             expr: Some(n!(ExprVariable {
                 name: Some(n!(Identifier { value: b("$a") }))
             })),
         }),]),
-        catches: Some(vec![n!(StmtCatch {
-            types: Some(vec![
+        catches: Some(list![n!(StmtCatch {
+            types: Some(list![
                 n!(Name {
-                    parts: Some(vec![n!(NamePart {
+                    parts: Some(list![n!(NamePart {
                         value: b("Exception")
                     })])
                 }),
                 n!(NameFullyQualified {
-                    parts: Some(vec![n!(NamePart {
+                    parts: Some(list![n!(NamePart {
                         value: b("RuntimeException")
                     })]),
                 }),
@@ -3057,14 +3057,14 @@ fn test_printer_print_stmt_try() {
             var: Some(n!(ExprVariable {
                 name: Some(n!(Identifier { value: b("$e") }))
             })),
-            stmts: Some(vec![n!(StmtExpression {
+            stmts: Some(list![n!(StmtExpression {
                 expr: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$b") }))
                 })),
             }),]),
         }),]),
         finally: Some(n!(StmtFinally {
-            stmts: Some(vec![n!(StmtNop {})])
+            stmts: Some(list![n!(StmtNop {})])
         })),
     });
     let expected = "try{$a;}catch(Exception|\\RuntimeException$e){$b;}finally{;}";
@@ -3074,7 +3074,7 @@ fn test_printer_print_stmt_try() {
 #[test]
 fn test_printer_print_stmt_unset() {
     let node = n!(StmtUnset {
-        vars: Some(vec![
+        vars: Some(list![
             n!(ExprVariable {
                 name: Some(n!(Identifier { value: b("$a") }))
             }),
@@ -3093,16 +3093,16 @@ fn test_printer_print_use() {
         r#type: Some(n!(Identifier {
             value: b("function")
         })),
-        uses: Some(vec![
+        uses: Some(list![
             n!(StmtUse {
                 r#use: Some(n!(Name {
-                    parts: Some(vec![n!(NamePart { value: b("Foo") })])
+                    parts: Some(list![n!(NamePart { value: b("Foo") })])
                 })),
                 alias: Some(n!(Identifier { value: b("Bar") })),
             }),
             n!(StmtUse {
                 r#use: Some(n!(Name {
-                    parts: Some(vec![n!(NamePart { value: b("Baz") })])
+                    parts: Some(list![n!(NamePart { value: b("Baz") })])
                 })),
             }),
         ]),
@@ -3118,18 +3118,18 @@ fn test_printer_print_stmt_group_use() {
             value: b("function")
         })),
         prefix: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("Foo") })])
+            parts: Some(list![n!(NamePart { value: b("Foo") })])
         })),
-        uses: Some(vec![
+        uses: Some(list![
             n!(StmtUse {
                 r#use: Some(n!(Name {
-                    parts: Some(vec![n!(NamePart { value: b("Foo") })])
+                    parts: Some(list![n!(NamePart { value: b("Foo") })])
                 })),
                 alias: Some(n!(Identifier { value: b("Bar") })),
             }),
             n!(StmtUse {
                 r#use: Some(n!(Name {
-                    parts: Some(vec![n!(NamePart { value: b("Baz") })])
+                    parts: Some(list![n!(NamePart { value: b("Baz") })])
                 })),
             }),
         ]),
@@ -3145,7 +3145,7 @@ fn test_printer_print_use_declaration() {
             value: b("function")
         })),
         r#use: Some(n!(Name {
-            parts: Some(vec![n!(NamePart { value: b("Foo") })])
+            parts: Some(list![n!(NamePart { value: b("Foo") })])
         })),
         alias: Some(n!(Identifier { value: b("Bar") })),
     });
@@ -3160,7 +3160,7 @@ fn test_printer_print_while_stmt_list() {
             name: Some(n!(Identifier { value: b("$a") }))
         })),
         stmt: Some(n!(StmtStmtList {
-            stmts: Some(vec![n!(StmtExpression {
+            stmts: Some(list![n!(StmtExpression {
                 expr: Some(n!(ExprVariable {
                     name: Some(n!(Identifier { value: b("$a") }))
                 })),

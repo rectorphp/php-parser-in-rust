@@ -110,23 +110,23 @@ pub(super) fn opt_list_toks(list: &Option<Vec<Node<'_>>>, token: &Token<'_>, b: 
 /// Go `ParserSeparatedList`.
 #[derive(Default)]
 pub(super) struct SepList<'a> {
-    pub items: Option<Vec<Node<'a>>>,
-    pub seps: Option<Vec<Token<'a>>>,
+    pub items: Option<Vec<'a, Node<'a>>>,
+    pub seps: Option<Vec<'a, Token<'a>>>,
 }
 
 impl<'a> SepList<'a> {
     #[inline]
-    pub fn one(item: Node<'a>) -> Self {
+    pub fn one(arena: &'a Arena, item: Node<'a>) -> Self {
         SepList {
-            items: Some(vec![item]),
+            items: Some(bumpalo::vec![in arena; item]),
             seps: None,
         }
     }
 
     #[inline]
-    pub fn push(&mut self, sep: Token<'a>, item: Node<'a>) {
-        push_tok(&mut self.seps, sep);
-        push_node(&mut self.items, item);
+    pub fn push(&mut self, arena: &'a Arena, sep: Token<'a>, item: Node<'a>) {
+        push_tok(arena, &mut self.seps, sep);
+        push_node(arena, &mut self.items, item);
     }
 }
 
@@ -135,8 +135,8 @@ impl<'a> SepList<'a> {
 pub(super) struct ArgList<'a> {
     pub pos: Pos,
     pub open: Option<Token<'a>>,
-    pub args: Option<Vec<Node<'a>>>,
-    pub seps: Option<Vec<Token<'a>>>,
+    pub args: Option<Vec<'a, Node<'a>>>,
+    pub seps: Option<Vec<'a, Token<'a>>>,
     pub close: Option<Token<'a>>,
 }
 
@@ -152,7 +152,7 @@ pub(super) struct Brackets<'a> {
 pub(super) struct Adaptations<'a> {
     pub pos: Pos,
     pub open: Token<'a>,
-    pub list: Option<Vec<Node<'a>>>,
+    pub list: Option<Vec<'a, Node<'a>>>,
     pub close: Token<'a>,
 }
 
@@ -188,144 +188,152 @@ impl Member<'_> {
 }
 
 #[inline]
-pub(super) fn push_tok<'a>(list: &mut Option<Vec<Token<'a>>>, token: Token<'a>) {
-    list.get_or_insert_with(Vec::new).push(token);
+pub(super) fn push_tok<'a>(
+    arena: &'a Arena,
+    list: &mut Option<Vec<'a, Token<'a>>>,
+    token: Token<'a>,
+) {
+    list.get_or_insert_with(|| Vec::new_in(arena)).push(token);
 }
 
 #[inline]
-pub(super) fn push_node<'a>(list: &mut Option<Vec<Node<'a>>>, node: Node<'a>) {
-    list.get_or_insert_with(Vec::new).push(node);
+pub(super) fn push_node<'a>(
+    arena: &'a Arena,
+    list: &mut Option<Vec<'a, Node<'a>>>,
+    node: Node<'a>,
+) {
+    list.get_or_insert_with(|| Vec::new_in(arena)).push(node);
 }
 
 #[inline]
-pub(super) fn ident(token: Token<'_>) -> Node<'_> {
+pub(super) fn ident<'a>(arena: &'a Arena, token: Token<'a>) -> Node<'a> {
     Identifier {
         position: tok(&token),
-        value: token.value.clone(),
+        value: token.value,
         identifier_tkn: Some(token),
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
 #[inline]
-pub(super) fn var(token: Token<'_>) -> Node<'_> {
+pub(super) fn var<'a>(arena: &'a Arena, token: Token<'a>) -> Node<'a> {
     let position = tok(&token);
     ExprVariable {
         position,
-        name: Some(ident(token)),
+        name: Some(ident(arena, token)),
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
 #[inline]
-pub(super) fn name_part(token: Token<'_>) -> Node<'_> {
+pub(super) fn name_part<'a>(arena: &'a Arena, token: Token<'a>) -> Node<'a> {
     NamePart {
         position: tok(&token),
-        value: token.value.clone(),
+        value: token.value,
         string_tkn: Some(token),
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
 #[inline]
-pub(super) fn name(parts: SepList<'_>) -> Node<'_> {
+pub(super) fn name<'a>(arena: &'a Arena, parts: SepList<'a>) -> Node<'a> {
     Name {
         position: list(&parts.items),
         parts: parts.items,
         separator_tkns: parts.seps,
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
 #[inline]
-pub(super) fn encapsed_part(token: Token<'_>) -> Node<'_> {
+pub(super) fn encapsed_part<'a>(arena: &'a Arena, token: Token<'a>) -> Node<'a> {
     ScalarEncapsedStringPart {
         position: tok(&token),
-        value: token.value.clone(),
+        value: token.value,
         encapsed_str_tkn: Some(token),
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
 #[inline]
-pub(super) fn scalar_string(token: Token<'_>) -> Node<'_> {
+pub(super) fn scalar_string<'a>(arena: &'a Arena, token: Token<'a>) -> Node<'a> {
     ScalarString {
         position: tok(&token),
-        value: token.value.clone(),
+        value: token.value,
         string_tkn: Some(token),
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
 #[inline]
-pub(super) fn lnumber(token: Token<'_>) -> Node<'_> {
+pub(super) fn lnumber<'a>(arena: &'a Arena, token: Token<'a>) -> Node<'a> {
     ScalarLnumber {
         position: tok(&token),
-        value: token.value.clone(),
+        value: token.value,
         number_tkn: Some(token),
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
 #[inline]
-pub(super) fn dnumber(token: Token<'_>) -> Node<'_> {
+pub(super) fn dnumber<'a>(arena: &'a Arena, token: Token<'a>) -> Node<'a> {
     ScalarDnumber {
         position: tok(&token),
-        value: token.value.clone(),
+        value: token.value,
         number_tkn: Some(token),
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
 #[inline]
-pub(super) fn magic_const(token: Token<'_>) -> Node<'_> {
+pub(super) fn magic_const<'a>(arena: &'a Arena, token: Token<'a>) -> Node<'a> {
     ScalarMagicConstant {
         position: tok(&token),
-        value: token.value.clone(),
+        value: token.value,
         magic_const_tkn: Some(token),
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
 #[inline]
-pub(super) fn inline_html(token: Token<'_>) -> Node<'_> {
+pub(super) fn inline_html<'a>(arena: &'a Arena, token: Token<'a>) -> Node<'a> {
     StmtInlineHtml {
         position: tok(&token),
-        value: token.value.clone(),
+        value: token.value,
         inline_html_tkn: Some(token),
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
 #[inline]
-pub(super) fn nop(token: Token<'_>) -> Node<'_> {
+pub(super) fn nop<'a>(arena: &'a Arena, token: Token<'a>) -> Node<'a> {
     StmtNop {
         position: tok(&token),
         semi_colon_tkn: Some(token),
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
 /// Statement list of an alternative syntax body.
 #[inline]
-pub(super) fn stmt_list(stmts: Option<Vec<Node<'_>>>) -> Node<'_> {
+pub(super) fn stmt_list<'a>(arena: &'a Arena, stmts: Option<Vec<'a, Node<'a>>>) -> Node<'a> {
     StmtStmtList {
         position: list(&stmts),
         stmts,
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
 /// Go `strconv.Atoi` succeeds.
@@ -359,37 +367,41 @@ pub(super) fn atoi_ok(value: &[u8]) -> bool {
 }
 
 /// `encaps_var_offset: T_NUM_STRING`.
-pub(super) fn num_string(token: Token<'_>) -> Node<'_> {
+pub(super) fn num_string<'a>(arena: &'a Arena, token: Token<'a>) -> Node<'a> {
     if atoi_ok(token.bytes()) {
-        lnumber(token)
+        lnumber(arena, token)
     } else {
-        scalar_string(token)
+        scalar_string(arena, token)
     }
 }
 
 /// `encaps_var_offset: '-' T_NUM_STRING`.
-pub(super) fn negative_num_string<'a>(minus: Token<'a>, token: Token<'a>) -> Node<'a> {
+pub(super) fn negative_num_string<'a>(
+    arena: &'a Arena,
+    minus: Token<'a>,
+    token: Token<'a>,
+) -> Node<'a> {
     let position = toks(&minus, &token);
     if atoi_ok(token.bytes()) {
         ExprUnaryMinus {
             position,
             minus_tkn: Some(minus),
-            expr: Some(lnumber(token)),
+            expr: Some(lnumber(arena, token)),
             ..Default::default()
         }
-        .into()
+        .node(arena)
     } else {
-        let mut value = Vec::with_capacity(token.bytes().len() + 1);
+        let mut value = Vec::with_capacity_in(token.bytes().len() + 1, arena);
         value.push(b'-');
         value.extend_from_slice(token.bytes());
         ScalarString {
             position,
             minus_tkn: Some(minus),
             string_tkn: Some(token),
-            value: Some(value.into()),
+            value: Some(value.into_bump_slice()),
             ..Default::default()
         }
-        .into()
+        .node(arena)
     }
 }
 
@@ -410,6 +422,7 @@ pub(super) fn array_pair_list(mut pairs: SepList<'_>) -> SepList<'_> {
 /// `parameter`, with or without a default value.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn parameter<'a>(
+    arena: &'a Arena,
     ty: Option<Node<'a>>,
     ampersand: Option<Token<'a>>,
     variadic: Option<Token<'a>>,
@@ -442,16 +455,17 @@ pub(super) fn parameter<'a>(
         r#type: ty,
         ampersand_tkn: ampersand,
         variadic_tkn: variadic,
-        var: Some(var(variable)),
+        var: Some(var(arena, variable)),
         equal_tkn: equal,
         default_value: default,
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
 /// Binary expression for the operator token `op`.
 pub(super) fn binary<'a>(
+    arena: &'a Arena,
     left: Option<Node<'a>>,
     op: Token<'a>,
     right: Option<Node<'a>>,
@@ -466,7 +480,7 @@ pub(super) fn binary<'a>(
                 right,
                 ..Default::default()
             }
-            .into()
+            .node(arena)
         };
     }
     match op.id {
@@ -504,7 +518,12 @@ pub(super) fn binary<'a>(
 }
 
 /// Assignment for the operator token `op`, except `=&`.
-pub(super) fn assign<'a>(var: Option<Node<'a>>, op: Token<'a>, expr: Option<Node<'a>>) -> Node<'a> {
+pub(super) fn assign<'a>(
+    arena: &'a Arena,
+    var: Option<Node<'a>>,
+    op: Token<'a>,
+    expr: Option<Node<'a>>,
+) -> Node<'a> {
     let position = nodes(np(&var), np(&expr));
     macro_rules! asg {
         ($ty:ident) => {
@@ -515,7 +534,7 @@ pub(super) fn assign<'a>(var: Option<Node<'a>>, op: Token<'a>, expr: Option<Node
                 expr,
                 ..Default::default()
             }
-            .into()
+            .node(arena)
         };
     }
     match op.id {
@@ -538,7 +557,7 @@ pub(super) fn assign<'a>(var: Option<Node<'a>>, op: Token<'a>, expr: Option<Node
 
 /// Prefix expression for the operator token `op`: casts, unary operators and
 /// the keywords taking one expression.
-pub(super) fn prefix<'a>(op: Token<'a>, expr: Option<Node<'a>>) -> Node<'a> {
+pub(super) fn prefix<'a>(arena: &'a Arena, op: Token<'a>, expr: Option<Node<'a>>) -> Node<'a> {
     let position = tok_node(&op, np(&expr));
     let id = op.id;
     let op = Some(op);
@@ -550,7 +569,7 @@ pub(super) fn prefix<'a>(op: Token<'a>, expr: Option<Node<'a>>) -> Node<'a> {
                 expr,
                 ..Default::default()
             }
-            .into()
+            .node(arena)
         };
     }
     match id {
@@ -580,7 +599,7 @@ pub(super) fn prefix<'a>(op: Token<'a>, expr: Option<Node<'a>>) -> Node<'a> {
 }
 
 /// `T_INC variable`, `T_DEC variable`.
-pub(super) fn pre_inc_dec<'a>(op: Token<'a>, var: Option<Node<'a>>) -> Node<'a> {
+pub(super) fn pre_inc_dec<'a>(arena: &'a Arena, op: Token<'a>, var: Option<Node<'a>>) -> Node<'a> {
     let position = tok_node(&op, np(&var));
     if op.id == TokenId::T_INC {
         ExprPreInc {
@@ -589,7 +608,7 @@ pub(super) fn pre_inc_dec<'a>(op: Token<'a>, var: Option<Node<'a>>) -> Node<'a> 
             var,
             ..Default::default()
         }
-        .into()
+        .node(arena)
     } else {
         ExprPreDec {
             position,
@@ -597,12 +616,12 @@ pub(super) fn pre_inc_dec<'a>(op: Token<'a>, var: Option<Node<'a>>) -> Node<'a> 
             var,
             ..Default::default()
         }
-        .into()
+        .node(arena)
     }
 }
 
 /// `variable T_INC`, `variable T_DEC`.
-pub(super) fn post_inc_dec<'a>(var: Option<Node<'a>>, op: Token<'a>) -> Node<'a> {
+pub(super) fn post_inc_dec<'a>(arena: &'a Arena, var: Option<Node<'a>>, op: Token<'a>) -> Node<'a> {
     let position = node_tok(np(&var), &op);
     if op.id == TokenId::T_INC {
         ExprPostInc {
@@ -611,7 +630,7 @@ pub(super) fn post_inc_dec<'a>(var: Option<Node<'a>>, op: Token<'a>) -> Node<'a>
             inc_tkn: Some(op),
             ..Default::default()
         }
-        .into()
+        .node(arena)
     } else {
         ExprPostDec {
             position,
@@ -619,14 +638,15 @@ pub(super) fn post_inc_dec<'a>(var: Option<Node<'a>>, op: Token<'a>) -> Node<'a>
             dec_tkn: Some(op),
             ..Default::default()
         }
-        .into()
+        .node(arena)
     }
 }
 
 /// `T_START_HEREDOC T_ENCAPSED_AND_WHITESPACE T_END_HEREDOC` and friends.
 pub(super) fn heredoc<'a>(
+    arena: &'a Arena,
     open: Token<'a>,
-    parts: Option<Vec<Node<'a>>>,
+    parts: Option<Vec<'a, Node<'a>>>,
     close: Token<'a>,
 ) -> Node<'a> {
     ScalarHeredoc {
@@ -636,12 +656,17 @@ pub(super) fn heredoc<'a>(
         close_heredoc_tkn: Some(close),
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
 /// `expr_without_variable: '(' expr ')'` and its `dereferencable` twins.
 #[inline]
-pub(super) fn brackets<'a>(open: Token<'a>, expr: Option<Node<'a>>, close: Token<'a>) -> Node<'a> {
+pub(super) fn brackets<'a>(
+    arena: &'a Arena,
+    open: Token<'a>,
+    expr: Option<Node<'a>>,
+    close: Token<'a>,
+) -> Node<'a> {
     ExprBrackets {
         position: toks(&open, &close),
         open_parenthesis_tkn: Some(open),
@@ -649,12 +674,13 @@ pub(super) fn brackets<'a>(open: Token<'a>, expr: Option<Node<'a>>, close: Token
         close_parenthesis_tkn: Some(close),
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
 /// `ExprArrayDimFetch` of `var[dim]` or `var{dim}`.
 #[inline]
 pub(super) fn dim_fetch<'a>(
+    arena: &'a Arena,
     var: Option<Node<'a>>,
     open: Token<'a>,
     dim: Option<Node<'a>>,
@@ -668,11 +694,12 @@ pub(super) fn dim_fetch<'a>(
         close_bracket_tkn: Some(close),
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
 /// `var->prop`.
 pub(super) fn property_fetch<'a>(
+    arena: &'a Arena,
     var: Option<Node<'a>>,
     arrow: Token<'a>,
     prop: Member<'a>,
@@ -692,11 +719,12 @@ pub(super) fn property_fetch<'a>(
             fetch.close_curly_bracket_tkn = Some(b.close);
         }
     }
-    fetch.into()
+    fetch.node(arena)
 }
 
 /// `var->method(args)`.
 pub(super) fn method_call<'a>(
+    arena: &'a Arena,
     var: Option<Node<'a>>,
     arrow: Token<'a>,
     method: Member<'a>,
@@ -720,11 +748,12 @@ pub(super) fn method_call<'a>(
             call.close_curly_bracket_tkn = Some(b.close);
         }
     }
-    call.into()
+    call.node(arena)
 }
 
 /// `class::method(args)`.
 pub(super) fn static_call<'a>(
+    arena: &'a Arena,
     class: Option<Node<'a>>,
     double_colon: Token<'a>,
     method: Member<'a>,
@@ -748,12 +777,16 @@ pub(super) fn static_call<'a>(
             call.close_curly_bracket_tkn = Some(b.close);
         }
     }
-    call.into()
+    call.node(arena)
 }
 
 /// `function(args)`.
 #[inline]
-pub(super) fn function_call<'a>(function: Option<Node<'a>>, args: ArgList<'a>) -> Node<'a> {
+pub(super) fn function_call<'a>(
+    arena: &'a Arena,
+    function: Option<Node<'a>>,
+    args: ArgList<'a>,
+) -> Node<'a> {
     ExprFunctionCall {
         position: nodes(np(&function), args.pos),
         function,
@@ -763,12 +796,13 @@ pub(super) fn function_call<'a>(function: Option<Node<'a>>, args: ArgList<'a>) -
         close_parenthesis_tkn: args.close,
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
 /// `class::$prop`.
 #[inline]
 pub(super) fn static_prop<'a>(
+    arena: &'a Arena,
     class: Option<Node<'a>>,
     double_colon: Token<'a>,
     prop: Option<Node<'a>>,
@@ -780,12 +814,13 @@ pub(super) fn static_prop<'a>(
         prop,
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
 /// `class::CONST`.
 #[inline]
 pub(super) fn class_const<'a>(
+    arena: &'a Arena,
     class: Option<Node<'a>>,
     double_colon: Token<'a>,
     name: Token<'a>,
@@ -794,15 +829,16 @@ pub(super) fn class_const<'a>(
         position: node_tok(np(&class), &name),
         class,
         double_colon_tkn: Some(double_colon),
-        r#const: Some(ident(name)),
+        r#const: Some(ident(arena, name)),
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
 /// `ExprList` of `list(...)` or `[...]`.
 #[inline]
 pub(super) fn expr_list<'a>(
+    arena: &'a Arena,
     list_tkn: Option<Token<'a>>,
     open: Token<'a>,
     pairs: SepList<'a>,
@@ -817,12 +853,13 @@ pub(super) fn expr_list<'a>(
         close_bracket_tkn: Some(close),
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
 /// `ExprArray` of `array(...)` or `[...]`.
 #[inline]
 pub(super) fn expr_array<'a>(
+    arena: &'a Arena,
     array_tkn: Option<Token<'a>>,
     open: Token<'a>,
     pairs: SepList<'a>,
@@ -837,11 +874,12 @@ pub(super) fn expr_array<'a>(
         close_bracket_tkn: Some(close),
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
 /// `T_EXIT exit_expr`.
 pub(super) fn exit<'a>(
+    arena: &'a Arena,
     exit: Token<'a>,
     parens: Option<(Token<'a>, Option<Node<'a>>, Token<'a>)>,
 ) -> Node<'a> {
@@ -851,7 +889,7 @@ pub(super) fn exit<'a>(
             exit_tkn: Some(exit),
             ..Default::default()
         }
-        .into(),
+        .node(arena),
         Some((open, expr, close)) => ExprExit {
             position: toks(&exit, &close),
             exit_tkn: Some(exit),
@@ -860,6 +898,6 @@ pub(super) fn exit<'a>(
             close_parenthesis_tkn: Some(close),
             ..Default::default()
         }
-        .into(),
+        .node(arena),
     }
 }

@@ -9,33 +9,39 @@ use super::*;
 /// `ParserSeparatedList` of the Go parser.
 #[derive(Default)]
 pub(super) struct SepList<'a> {
-    pub(super) items: Option<Vec<Node<'a>>>,
-    pub(super) seps: Option<Vec<Token<'a>>>,
+    pub(super) items: Option<Vec<'a, Node<'a>>>,
+    pub(super) seps: Option<Vec<'a, Token<'a>>>,
 }
 
 impl<'a> SepList<'a> {
     #[inline]
-    pub(super) fn one(item: Node<'a>) -> Self {
+    pub(super) fn one(arena: &'a Arena, item: Node<'a>) -> Self {
         SepList {
-            items: Some(vec![item]),
+            items: Some(bumpalo::vec![in arena; item]),
             seps: None,
         }
     }
 
     #[inline]
-    pub(super) fn push(&mut self, item: Node<'a>) {
-        self.items.get_or_insert_with(Vec::new).push(item);
+    pub(super) fn push(&mut self, arena: &'a Arena, item: Node<'a>) {
+        self.items
+            .get_or_insert_with(|| Vec::new_in(arena))
+            .push(item);
     }
 
     #[inline]
-    pub(super) fn push_sep(&mut self, sep: Token<'a>) {
-        push_sep(&mut self.seps, sep);
+    pub(super) fn push_sep(&mut self, arena: &'a Arena, sep: Token<'a>) {
+        push_sep(arena, &mut self.seps, sep);
     }
 }
 
 #[inline]
-pub(super) fn push_sep<'a>(seps: &mut Option<Vec<Token<'a>>>, sep: Token<'a>) {
-    seps.get_or_insert_with(Vec::new).push(sep);
+pub(super) fn push_sep<'a>(
+    arena: &'a Arena,
+    seps: &mut Option<Vec<'a, Token<'a>>>,
+    sep: Token<'a>,
+) {
+    seps.get_or_insert_with(|| Vec::new_in(arena)).push(sep);
 }
 
 impl<'a> Parser<'a> {
@@ -56,7 +62,7 @@ impl<'a> Parser<'a> {
                     semi_colon_tkn: Some(semi),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             TokenId::T_ATTRIBUTE => {
                 let attrs = self.attributes()?;
@@ -102,7 +108,7 @@ impl<'a> Parser<'a> {
     }
 
     /// `attributed_statement` other than a function.
-    fn attributed_declaration(&mut self, attrs: Option<Vec<Node<'a>>>) -> PResult<Node<'a>> {
+    fn attributed_declaration(&mut self, attrs: Option<Vec<'a, Node<'a>>>) -> PResult<Node<'a>> {
         match self.kind {
             TokenId::T_FUNCTION => self.function_declaration(attrs),
             TokenId::T_ABSTRACT | TokenId::T_FINAL | TokenId::T_READONLY | TokenId::T_CLASS => {
@@ -121,7 +127,7 @@ impl<'a> Parser<'a> {
         match kind {
             LBRACE => {
                 let open = self.bump();
-                let mut stmts = Vec::new();
+                let mut stmts = Vec::new_in(self.arena);
                 self.stmt_list(&mut stmts, TERM_RBRACE, false, false)?;
                 let close = self.expect(RBRACE)?;
                 Ok(StmtStmtList {
@@ -131,7 +137,7 @@ impl<'a> Parser<'a> {
                     close_curly_bracket_tkn: Some(close),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             TokenId::T_IF => self.if_statement(),
             TokenId::T_WHILE => self.while_statement(),
@@ -152,7 +158,7 @@ impl<'a> Parser<'a> {
                     semi_colon_tkn: Some(semi),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             TokenId::T_CONTINUE => {
                 let tkn = self.bump();
@@ -165,7 +171,7 @@ impl<'a> Parser<'a> {
                     semi_colon_tkn: Some(semi),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             TokenId::T_RETURN => {
                 let tkn = self.bump();
@@ -178,14 +184,14 @@ impl<'a> Parser<'a> {
                     semi_colon_tkn: Some(semi),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             TokenId::T_GLOBAL => {
                 let tkn = self.bump();
-                let mut vars = vec![self.simple_variable()?];
+                let mut vars = bumpalo::vec![in self.arena; self.simple_variable()?];
                 let mut seps = None;
                 while let Some(comma) = self.eat(COMMA) {
-                    push_sep(&mut seps, comma);
+                    push_sep(self.arena, &mut seps, comma);
                     vars.push(self.simple_variable()?);
                 }
                 let semi = self.expect(SEMI)?;
@@ -197,14 +203,14 @@ impl<'a> Parser<'a> {
                     semi_colon_tkn: Some(semi),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             TokenId::T_STATIC if self.peek(0) == TokenId::T_VARIABLE => {
                 let tkn = self.bump();
-                let mut vars = vec![self.static_var()?];
+                let mut vars = bumpalo::vec![in self.arena; self.static_var()?];
                 let mut seps = None;
                 while let Some(comma) = self.eat(COMMA) {
-                    push_sep(&mut seps, comma);
+                    push_sep(self.arena, &mut seps, comma);
                     vars.push(self.static_var()?);
                 }
                 let semi = self.expect(SEMI)?;
@@ -216,14 +222,14 @@ impl<'a> Parser<'a> {
                     semi_colon_tkn: Some(semi),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             TokenId::T_ECHO => {
                 let tkn = self.bump();
-                let mut exprs = vec![self.expr()?];
+                let mut exprs = bumpalo::vec![in self.arena; self.expr()?];
                 let mut seps = None;
                 while let Some(comma) = self.eat(COMMA) {
-                    push_sep(&mut seps, comma);
+                    push_sep(self.arena, &mut seps, comma);
                     exprs.push(self.expr()?);
                 }
                 let semi = self.expect(SEMI)?;
@@ -235,17 +241,17 @@ impl<'a> Parser<'a> {
                     semi_colon_tkn: Some(semi),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             TokenId::T_INLINE_HTML => {
                 let tkn = self.bump();
                 Ok(StmtInlineHtml {
                     position: pos::token(&tkn),
-                    value: tkn.value.clone(),
+                    value: tkn.value,
                     inline_html_tkn: Some(tkn),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             TokenId::T_VOID_CAST => {
                 let cast = self.bump();
@@ -260,19 +266,19 @@ impl<'a> Parser<'a> {
                 };
                 Ok(StmtExpression {
                     position,
-                    expr: Some(void.into()),
+                    expr: Some(void.node(self.arena)),
                     semi_colon_tkn: Some(semi),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             TokenId::T_UNSET => {
                 let tkn = self.bump();
                 let open = self.expect(LPAREN)?;
-                let mut vars = vec![self.variable()?];
+                let mut vars = bumpalo::vec![in self.arena; self.variable()?];
                 let mut seps = None;
                 while let Some(comma) = self.eat(COMMA) {
-                    push_sep(&mut seps, comma);
+                    push_sep(self.arena, &mut seps, comma);
                     if self.at(RPAREN) {
                         break;
                     }
@@ -290,7 +296,7 @@ impl<'a> Parser<'a> {
                     semi_colon_tkn: Some(semi),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             SEMI => {
                 let semi = self.bump();
@@ -299,7 +305,7 @@ impl<'a> Parser<'a> {
                     semi_colon_tkn: Some(semi),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             TokenId::T_THROW => {
                 let tkn = self.bump();
@@ -312,7 +318,7 @@ impl<'a> Parser<'a> {
                     semi_colon_tkn: Some(semi),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             TokenId::T_GOTO => {
                 let tkn = self.bump();
@@ -321,22 +327,22 @@ impl<'a> Parser<'a> {
                 Ok(StmtGoto {
                     position: pos::tokens(&tkn, &semi),
                     goto_tkn: Some(tkn),
-                    label: Some(Self::ident(label)),
+                    label: Some(Self::ident(self.arena, label)),
                     semi_colon_tkn: Some(semi),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             TokenId::T_STRING if self.peek(0) == COLON => {
                 let name = self.bump();
                 let colon = self.bump();
                 Ok(StmtLabel {
                     position: pos::tokens(&name, &colon),
-                    name: Some(Self::ident(name)),
+                    name: Some(Self::ident(self.arena, name)),
                     colon_tkn: Some(colon),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             _ => {
                 let expr = self.expr()?;
@@ -353,13 +359,13 @@ impl<'a> Parser<'a> {
             semi_colon_tkn: Some(semi),
             ..Default::default()
         }
-        .into())
+        .node(self.arena))
     }
 
     fn static_var(&mut self) -> PResult<Node<'a>> {
         let var = self.expect(TokenId::T_VARIABLE)?;
         let var_pos = pos::token(&var);
-        let var_node = Self::variable_node(var);
+        let var_node = Self::variable_node(self.arena, var);
         if let Some(equal) = self.eat(EQ) {
             let expr = self.expr()?;
             return Ok(StmtStaticVar {
@@ -369,25 +375,25 @@ impl<'a> Parser<'a> {
                 expr: Some(expr),
                 ..Default::default()
             }
-            .into());
+            .node(self.arena));
         }
         Ok(StmtStaticVar {
             position: var_pos,
             var: Some(var_node),
             ..Default::default()
         }
-        .into())
+        .node(self.arena))
     }
 
     /// `ExprVariable` of a T_VARIABLE token.
     #[inline]
-    pub(super) fn variable_node(var: Token<'a>) -> Node<'a> {
+    pub(super) fn variable_node(arena: &'a Arena, var: Token<'a>) -> Node<'a> {
         ExprVariable {
             position: pos::token(&var),
-            name: Some(Self::ident(var)),
+            name: Some(Self::ident(arena, var)),
             ..Default::default()
         }
-        .into()
+        .node(arena)
     }
 
     pub(super) fn optional_expr(&mut self) -> PResult<Option<Node<'a>>> {
@@ -406,13 +412,13 @@ impl<'a> Parser<'a> {
         Ok((open, expr, close))
     }
 
-    fn stmt_list_node(stmts: Vec<Node<'a>>) -> Node<'a> {
+    fn stmt_list_node(arena: &'a Arena, stmts: Vec<'a, Node<'a>>) -> Node<'a> {
         StmtStmtList {
             position: pos::node_list(Some(&stmts)),
             stmts: Some(stmts),
             ..Default::default()
         }
-        .into()
+        .node(arena)
     }
 
     /// `':' inner_statement_list T_ENDxxx ';'` of the alternative syntax. The list stays
@@ -421,8 +427,8 @@ impl<'a> Parser<'a> {
         &mut self,
         terms: Terms,
         end: TokenId,
-    ) -> PResult<(Vec<Node<'a>>, Token<'a>, Token<'a>)> {
-        let mut stmts = Vec::new();
+    ) -> PResult<(Vec<'a, Node<'a>>, Token<'a>, Token<'a>)> {
+        let mut stmts = Vec::new_in(self.arena);
         let mut recovering = false;
         loop {
             self.stmt_list(&mut stmts, terms, false, recovering)?;
@@ -467,18 +473,20 @@ impl<'a> Parser<'a> {
                 start.start_pos,
                 end.end_pos,
             ));
-            node.else_if.get_or_insert_with(Vec::new).push(
-                StmtElseIf {
-                    position: pos::token_node(&elseif, Some(&stmt)),
-                    else_if_tkn: Some(elseif),
-                    open_parenthesis_tkn: Some(open),
-                    cond: Some(cond),
-                    close_parenthesis_tkn: Some(close),
-                    stmt: Some(stmt),
-                    ..Default::default()
-                }
-                .into(),
-            );
+            node.else_if
+                .get_or_insert_with(|| Vec::new_in(self.arena))
+                .push(
+                    StmtElseIf {
+                        position: pos::token_node(&elseif, Some(&stmt)),
+                        else_if_tkn: Some(elseif),
+                        open_parenthesis_tkn: Some(open),
+                        cond: Some(cond),
+                        close_parenthesis_tkn: Some(close),
+                        stmt: Some(stmt),
+                        ..Default::default()
+                    }
+                    .node(self.arena),
+                );
         }
         if self.at(TokenId::T_ELSE) {
             let else_tkn = self.bump();
@@ -498,10 +506,10 @@ impl<'a> Parser<'a> {
                     stmt: Some(stmt),
                     ..Default::default()
                 }
-                .into(),
+                .node(self.arena),
             );
         }
-        Ok(node.into())
+        Ok(node.node(self.arena))
     }
 
     fn alt_if_statement(
@@ -512,7 +520,7 @@ impl<'a> Parser<'a> {
         close: Token<'a>,
     ) -> PResult<Node<'a>> {
         let colon = self.bump();
-        let mut stmts = Vec::new();
+        let mut stmts = Vec::new_in(self.arena);
         self.stmt_list(&mut stmts, TERM_ALT_IF, false, false)?;
         let mut node = StmtIf {
             position: pos::token_node_list(&if_tkn, Some(&stmts)),
@@ -521,28 +529,30 @@ impl<'a> Parser<'a> {
             cond: Some(cond),
             close_parenthesis_tkn: Some(close),
             colon_tkn: Some(colon),
-            stmt: Some(Self::stmt_list_node(stmts)),
+            stmt: Some(Self::stmt_list_node(self.arena, stmts)),
             ..Default::default()
         };
         while self.at(TokenId::T_ELSEIF) {
             let elseif = self.bump();
             let (open, cond, close) = self.paren_expr()?;
             let colon = self.expect(COLON)?;
-            let mut stmts = Vec::new();
+            let mut stmts = Vec::new_in(self.arena);
             self.stmt_list(&mut stmts, TERM_ALT_IF, false, false)?;
-            node.else_if.get_or_insert_with(Vec::new).push(
-                StmtElseIf {
-                    position: pos::token_node_list(&elseif, Some(&stmts)),
-                    else_if_tkn: Some(elseif),
-                    open_parenthesis_tkn: Some(open),
-                    cond: Some(cond),
-                    close_parenthesis_tkn: Some(close),
-                    colon_tkn: Some(colon),
-                    stmt: Some(Self::stmt_list_node(stmts)),
-                    ..Default::default()
-                }
-                .into(),
-            );
+            node.else_if
+                .get_or_insert_with(|| Vec::new_in(self.arena))
+                .push(
+                    StmtElseIf {
+                        position: pos::token_node_list(&elseif, Some(&stmts)),
+                        else_if_tkn: Some(elseif),
+                        open_parenthesis_tkn: Some(open),
+                        cond: Some(cond),
+                        close_parenthesis_tkn: Some(close),
+                        colon_tkn: Some(colon),
+                        stmt: Some(Self::stmt_list_node(self.arena, stmts)),
+                        ..Default::default()
+                    }
+                    .node(self.arena),
+                );
         }
         let (endif, semi) = if self.at(TokenId::T_ELSE) {
             let else_tkn = self.bump();
@@ -553,10 +563,10 @@ impl<'a> Parser<'a> {
                     position: pos::token_node_list(&else_tkn, Some(&stmts)),
                     else_tkn: Some(else_tkn),
                     colon_tkn: Some(colon),
-                    stmt: Some(Self::stmt_list_node(stmts)),
+                    stmt: Some(Self::stmt_list_node(self.arena, stmts)),
                     ..Default::default()
                 }
-                .into(),
+                .node(self.arena),
             );
             (endif, semi)
         } else {
@@ -574,7 +584,7 @@ impl<'a> Parser<'a> {
         ));
         node.end_if_tkn = Some(endif);
         node.semi_colon_tkn = Some(semi);
-        Ok(node.into())
+        Ok(node.node(self.arena))
     }
 
     fn while_statement(&mut self) -> PResult<Node<'a>> {
@@ -586,7 +596,7 @@ impl<'a> Parser<'a> {
             StmtWhile {
                 position: pos::tokens(&colon, &semi),
                 colon_tkn: Some(colon),
-                stmt: Some(Self::stmt_list_node(stmts)),
+                stmt: Some(Self::stmt_list_node(self.arena, stmts)),
                 end_while_tkn: Some(end),
                 semi_colon_tkn: Some(semi),
                 ..Default::default()
@@ -604,7 +614,7 @@ impl<'a> Parser<'a> {
         node.open_parenthesis_tkn = Some(open);
         node.cond = Some(cond);
         node.close_parenthesis_tkn = Some(close);
-        Ok(node.into())
+        Ok(node.node(self.arena))
     }
 
     fn do_statement(&mut self) -> PResult<Node<'a>> {
@@ -624,7 +634,7 @@ impl<'a> Parser<'a> {
             semi_colon_tkn: Some(semi),
             ..Default::default()
         }
-        .into())
+        .node(self.arena))
     }
 
     /// `for_exprs`.
@@ -643,13 +653,13 @@ impl<'a> Parser<'a> {
                     expr: Some(expr),
                     ..Default::default()
                 }
-                .into()
+                .node(self.arena)
             } else {
                 self.expr()?
             };
-            list.push(item);
+            list.push(self.arena, item);
             match self.eat(COMMA) {
-                Some(comma) => list.push_sep(comma),
+                Some(comma) => list.push_sep(self.arena, comma),
                 None => return Ok(list),
             }
         }
@@ -670,7 +680,7 @@ impl<'a> Parser<'a> {
             StmtFor {
                 position: pos::tokens(&colon, &semi),
                 colon_tkn: Some(colon),
-                stmt: Some(Self::stmt_list_node(stmts)),
+                stmt: Some(Self::stmt_list_node(self.arena, stmts)),
                 end_for_tkn: Some(end),
                 semi_colon_tkn: Some(semi),
                 ..Default::default()
@@ -695,7 +705,7 @@ impl<'a> Parser<'a> {
         node.r#loop = loop_exprs.items;
         node.loop_separator_tkns = loop_exprs.seps;
         node.close_parenthesis_tkn = Some(close);
-        Ok(node.into())
+        Ok(node.node(self.arena))
     }
 
     /// `foreach_variable`; a by-reference variable comes back with its `&`.
@@ -746,7 +756,7 @@ impl<'a> Parser<'a> {
             StmtForeach {
                 position: pos::tokens(&colon, &semi),
                 colon_tkn: Some(colon),
-                stmt: Some(Self::stmt_list_node(stmts)),
+                stmt: Some(Self::stmt_list_node(self.arena, stmts)),
                 end_foreach_tkn: Some(end),
                 semi_colon_tkn: Some(semi),
                 ..Default::default()
@@ -769,7 +779,7 @@ impl<'a> Parser<'a> {
         node.ampersand_tkn = amp;
         node.var = Some(var);
         node.close_parenthesis_tkn = Some(close);
-        Ok(node.into())
+        Ok(node.node(self.arena))
     }
 
     fn switch_statement(&mut self) -> PResult<Node<'a>> {
@@ -813,18 +823,18 @@ impl<'a> Parser<'a> {
         node.open_parenthesis_tkn = Some(open);
         node.cond = Some(cond);
         node.close_parenthesis_tkn = Some(close);
-        Ok(node.into())
+        Ok(node.node(self.arena))
     }
 
-    fn case_list(&mut self) -> PResult<Option<Vec<Node<'a>>>> {
-        let mut cases: Option<Vec<Node<'a>>> = None;
+    fn case_list(&mut self) -> PResult<Option<Vec<'a, Node<'a>>>> {
+        let mut cases: Option<Vec<'a, Node<'a>>> = None;
         loop {
             let case = match self.kind {
                 TokenId::T_CASE => {
                     let case_tkn = self.bump();
                     let cond = self.expr()?;
                     let separator = self.case_separator()?;
-                    let mut stmts = Vec::new();
+                    let mut stmts = Vec::new_in(self.arena);
                     self.stmt_list(&mut stmts, TERM_CASE, false, false)?;
                     StmtCase {
                         position: pos::token_node_list(&case_tkn, Some(&stmts)),
@@ -834,12 +844,12 @@ impl<'a> Parser<'a> {
                         stmts: Some(stmts),
                         ..Default::default()
                     }
-                    .into()
+                    .node(self.arena)
                 }
                 TokenId::T_DEFAULT => {
                     let default_tkn = self.bump();
                     let separator = self.case_separator()?;
-                    let mut stmts = Vec::new();
+                    let mut stmts = Vec::new_in(self.arena);
                     self.stmt_list(&mut stmts, TERM_CASE, false, false)?;
                     StmtDefault {
                         position: pos::token_node_list(&default_tkn, Some(&stmts)),
@@ -848,11 +858,13 @@ impl<'a> Parser<'a> {
                         stmts: Some(stmts),
                         ..Default::default()
                     }
-                    .into()
+                    .node(self.arena)
                 }
                 _ => return Ok(cases),
             };
-            cases.get_or_insert_with(Vec::new).push(case);
+            cases
+                .get_or_insert_with(|| Vec::new_in(self.arena))
+                .push(case);
         }
     }
 
@@ -865,10 +877,10 @@ impl<'a> Parser<'a> {
 
     /// `const_list` of `declare` and `const`: `T_STRING '=' expr`.
     fn const_list(&mut self) -> PResult<SepList<'a>> {
-        let mut list = SepList::one(self.const_decl()?);
+        let mut list = SepList::one(self.arena, self.const_decl()?);
         while let Some(comma) = self.eat(COMMA) {
-            list.push_sep(comma);
-            list.push(self.const_decl()?);
+            list.push_sep(self.arena, comma);
+            list.push(self.arena, self.const_decl()?);
         }
         Ok(list)
     }
@@ -879,12 +891,12 @@ impl<'a> Parser<'a> {
         let expr = self.expr()?;
         Ok(StmtConstant {
             position: pos::token_node(&name, Some(&expr)),
-            name: Some(Self::ident(name)),
+            name: Some(Self::ident(self.arena, name)),
             equal_tkn: Some(equal),
             expr: Some(expr),
             ..Default::default()
         }
-        .into())
+        .node(self.arena))
     }
 
     fn declare_statement(&mut self) -> PResult<Node<'a>> {
@@ -898,7 +910,7 @@ impl<'a> Parser<'a> {
             StmtDeclare {
                 position: pos::tokens(&colon, &semi),
                 colon_tkn: Some(colon),
-                stmt: Some(Self::stmt_list_node(stmts)),
+                stmt: Some(Self::stmt_list_node(self.arena, stmts)),
                 end_declare_tkn: Some(end),
                 semi_colon_tkn: Some(semi),
                 ..Default::default()
@@ -917,7 +929,7 @@ impl<'a> Parser<'a> {
         node.consts = consts.items;
         node.separator_tkns = consts.seps;
         node.close_parenthesis_tkn = Some(close);
-        Ok(node.into())
+        Ok(node.node(self.arena))
     }
 
     /// `T_TRY '{' inner_statement_list '}' catch_list finally_statement`. The body
@@ -926,7 +938,7 @@ impl<'a> Parser<'a> {
     fn try_statement(&mut self) -> PResult<Node<'a>> {
         let try_tkn = self.bump();
         let open = self.expect(LBRACE)?;
-        let mut stmts = Vec::new();
+        let mut stmts = Vec::new_in(self.arena);
         let mut recovering = false;
         let (close, catches, finally) = loop {
             self.stmt_list(&mut stmts, TERM_RBRACE, false, recovering)?;
@@ -955,25 +967,27 @@ impl<'a> Parser<'a> {
             finally,
             ..Default::default()
         }
-        .into())
+        .node(self.arena))
     }
 
     #[allow(clippy::type_complexity)]
-    fn catches_and_finally(&mut self) -> PResult<(Vec<Node<'a>>, Option<Node<'a>>)> {
-        let mut catches = Vec::new();
+    fn catches_and_finally(&mut self) -> PResult<(Vec<'a, Node<'a>>, Option<Node<'a>>)> {
+        let mut catches = Vec::new_in(self.arena);
         while self.at(TokenId::T_CATCH) {
             let catch_tkn = self.bump();
             let open = self.expect(LPAREN)?;
-            let mut types = vec![self.name()?];
+            let mut types = bumpalo::vec![in self.arena; self.name()?];
             let mut seps = None;
             while let Some(pipe) = self.eat(PIPE) {
-                push_sep(&mut seps, pipe);
+                push_sep(self.arena, &mut seps, pipe);
                 types.push(self.name()?);
             }
-            let var = self.eat(TokenId::T_VARIABLE).map(Self::variable_node);
+            let var = self
+                .eat(TokenId::T_VARIABLE)
+                .map(|var| Self::variable_node(self.arena, var));
             let close = self.expect(RPAREN)?;
             let open_curly = self.expect(LBRACE)?;
-            let mut stmts = Vec::new();
+            let mut stmts = Vec::new_in(self.arena);
             self.stmt_list(&mut stmts, TERM_RBRACE, false, false)?;
             let close_curly = self.expect(RBRACE)?;
             catches.push(
@@ -990,13 +1004,13 @@ impl<'a> Parser<'a> {
                     close_curly_bracket_tkn: Some(close_curly),
                     ..Default::default()
                 }
-                .into(),
+                .node(self.arena),
             );
         }
         let finally = if self.at(TokenId::T_FINALLY) {
             let finally_tkn = self.bump();
             let open = self.expect(LBRACE)?;
-            let mut stmts = Vec::new();
+            let mut stmts = Vec::new_in(self.arena);
             self.stmt_list(&mut stmts, TERM_RBRACE, false, false)?;
             let close = self.expect(RBRACE)?;
             Some(
@@ -1008,7 +1022,7 @@ impl<'a> Parser<'a> {
                     close_curly_bracket_tkn: Some(close),
                     ..Default::default()
                 }
-                .into(),
+                .node(self.arena),
             )
         } else {
             None
@@ -1030,14 +1044,14 @@ impl<'a> Parser<'a> {
             semi_colon_tkn: Some(semi),
             ..Default::default()
         }
-        .into())
+        .node(self.arena))
     }
 
     fn namespace_statement(&mut self) -> PResult<Node<'a>> {
         let ns_tkn = self.bump();
         if self.at(LBRACE) {
             let open = self.bump();
-            let mut stmts = Vec::new();
+            let mut stmts = Vec::new_in(self.arena);
             self.stmt_list(&mut stmts, TERM_RBRACE, true, false)?;
             let close = self.expect(RBRACE)?;
             return Ok(StmtNamespace {
@@ -1048,17 +1062,19 @@ impl<'a> Parser<'a> {
                 close_curly_bracket_tkn: Some(close),
                 ..Default::default()
             }
-            .into());
+            .node(self.arena));
         }
         let list = match self.kind {
             TokenId::T_NAME_QUALIFIED => {
-                let name = Self::name_qualified(self.bump());
+                let name = Self::name_qualified(self.arena, self.bump());
                 SepList {
                     items: name.parts,
                     seps: name.separator_tkns,
                 }
             }
-            kind if is_identifier(kind) => SepList::one(Self::name_part(self.bump())),
+            kind if is_identifier(kind) => {
+                SepList::one(self.arena, Self::name_part(self.arena, self.bump()))
+            }
             _ => return self.error(),
         };
         let name: Node<'a> = Name {
@@ -1067,7 +1083,7 @@ impl<'a> Parser<'a> {
             separator_tkns: list.seps,
             ..Default::default()
         }
-        .into();
+        .node(self.arena);
         match self.kind {
             SEMI => {
                 let semi = self.bump();
@@ -1078,11 +1094,11 @@ impl<'a> Parser<'a> {
                     semi_colon_tkn: Some(semi),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             LBRACE => {
                 let open = self.bump();
-                let mut stmts = Vec::new();
+                let mut stmts = Vec::new_in(self.arena);
                 self.stmt_list(&mut stmts, TERM_RBRACE, true, false)?;
                 let close = self.expect(RBRACE)?;
                 Ok(StmtNamespace {
@@ -1094,7 +1110,7 @@ impl<'a> Parser<'a> {
                     close_curly_bracket_tkn: Some(close),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             _ => self.error(),
         }
@@ -1103,7 +1119,7 @@ impl<'a> Parser<'a> {
     /// `use_type`: `function` or `const` as an Identifier.
     fn use_type(&mut self) -> Option<Node<'a>> {
         match self.kind {
-            TokenId::T_FUNCTION | TokenId::T_CONST => Some(Self::ident(self.bump())),
+            TokenId::T_FUNCTION | TokenId::T_CONST => Some(Self::ident(self.arena, self.bump())),
             _ => None,
         }
     }
@@ -1111,8 +1127,10 @@ impl<'a> Parser<'a> {
     /// `namespace_name`: T_STRING or T_NAME_QUALIFIED.
     fn namespace_name(&mut self) -> PResult<Node<'a>> {
         match self.kind {
-            TokenId::T_STRING => Ok(Self::name_from_string(self.bump())),
-            TokenId::T_NAME_QUALIFIED => Ok(Self::name_qualified(self.bump()).into()),
+            TokenId::T_STRING => Ok(Self::name_from_string(self.arena, self.bump())),
+            TokenId::T_NAME_QUALIFIED => {
+                Ok(Self::name_qualified(self.arena, self.bump()).node(self.arena))
+            }
             _ => self.error(),
         }
     }
@@ -1130,7 +1148,7 @@ impl<'a> Parser<'a> {
                 position: pos::node_token(Some(&name), &alias),
                 r#use: Some(name),
                 as_tkn: Some(as_tkn),
-                alias: Some(Self::ident(alias)),
+                alias: Some(Self::ident(self.arena, alias)),
                 ..Default::default()
             });
         }
@@ -1152,7 +1170,7 @@ impl<'a> Parser<'a> {
                     let mut decl = self.unprefixed_use()?;
                     decl.position = Some(position_from(&separator, decl.position));
                     decl.ns_separator_tkn = Some(separator);
-                    return Ok(decl.into());
+                    return Ok(decl.node(self.arena));
                 }
                 self.legacy_namespace_name()?
             }
@@ -1162,7 +1180,6 @@ impl<'a> Parser<'a> {
             let Some(Node::NameFullyQualified(fq)) = decl.r#use.take() else {
                 unreachable!()
             };
-            let fq = *fq;
             decl.ns_separator_tkn = fq.ns_separator_tkn;
             let mut position = fq.position;
             if let Some(position) = &mut position {
@@ -1171,20 +1188,22 @@ impl<'a> Parser<'a> {
             decl.r#use = Some(
                 Name {
                     position,
-                    parts: fq.parts,
-                    separator_tkns: fq.separator_tkns,
+                    parts: fq.parts.take(),
+                    separator_tkns: fq.separator_tkns.take(),
                     ..Default::default()
                 }
-                .into(),
+                .node(self.arena),
             );
         }
-        Ok(decl.into())
+        Ok(decl.node(self.arena))
     }
 
     /// `legacy_namespace_name`: `namespace_name` or T_NAME_FULLY_QUALIFIED.
     fn legacy_namespace_name(&mut self) -> PResult<Node<'a>> {
         match self.kind {
-            TokenId::T_NAME_FULLY_QUALIFIED => Ok(Self::name_fully_qualified(self.bump()).into()),
+            TokenId::T_NAME_FULLY_QUALIFIED => {
+                Ok(Self::name_fully_qualified(self.arena, self.bump()).node(self.arena))
+            }
             _ => self.namespace_name(),
         }
     }
@@ -1201,10 +1220,10 @@ impl<'a> Parser<'a> {
             }
             Some(prefix)
         };
-        let mut list = SepList::one(self.use_declaration(first)?);
+        let mut list = SepList::one(self.arena, self.use_declaration(first)?);
         while let Some(comma) = self.eat(COMMA) {
-            list.push_sep(comma);
-            list.push(self.use_declaration(None)?);
+            list.push_sep(self.arena, comma);
+            list.push(self.arena, self.use_declaration(None)?);
         }
         let semi = self.expect(SEMI)?;
         Ok(StmtUseList {
@@ -1216,7 +1235,7 @@ impl<'a> Parser<'a> {
             semi_colon_tkn: Some(semi),
             ..Default::default()
         }
-        .into())
+        .node(self.arena))
     }
 
     /// `group_use_declaration` (with a `use_type`) or `mixed_group_use_declaration`.
@@ -1229,15 +1248,15 @@ impl<'a> Parser<'a> {
         let ns_separator = self.bump();
         let open = self.expect(LBRACE)?;
         let mixed = use_type.is_none();
-        let mut list = SepList::one(self.group_use_item(mixed)?);
+        let mut list = SepList::one(self.arena, self.group_use_item(mixed)?);
         let mut close = None;
         while let Some(comma) = self.eat(COMMA) {
-            list.push_sep(comma);
+            list.push_sep(self.arena, comma);
             if self.at(RBRACE) {
                 close = Some(self.bump());
                 break;
             }
-            list.push(self.group_use_item(mixed)?);
+            list.push(self.arena, self.group_use_item(mixed)?);
         }
         let close = match close {
             Some(close) => close,
@@ -1258,7 +1277,6 @@ impl<'a> Parser<'a> {
         };
         match prefix {
             Node::NameFullyQualified(fq) => {
-                let fq = *fq;
                 node.leading_ns_separator_tkn = fq.ns_separator_tkn;
                 let mut position = fq.position;
                 if let Some(position) = &mut position {
@@ -1267,31 +1285,32 @@ impl<'a> Parser<'a> {
                 node.prefix = Some(
                     Name {
                         position,
-                        parts: fq.parts,
-                        separator_tkns: fq.separator_tkns,
+                        parts: fq.parts.take(),
+                        separator_tkns: fq.separator_tkns.take(),
                         ..Default::default()
                     }
-                    .into(),
+                    .node(self.arena),
                 );
             }
             prefix => node.prefix = Some(prefix),
         }
-        Ok(node.into())
+        Ok(node.node(self.arena))
     }
 
     /// `inline_use_declaration` (mixed) or `unprefixed_use_declaration`.
     fn group_use_item(&mut self, mixed: bool) -> PResult<Node<'a>> {
         if mixed && let Some(use_type) = self.use_type() {
             let mut decl = self.unprefixed_use()?;
-            let decl_node = Node::from(StmtNop {
+            let decl_node = StmtNop {
                 position: decl.position,
                 ..Default::default()
-            });
+            }
+            .node(self.arena);
             decl.position = pos::nodes(Some(&use_type), Some(&decl_node));
             decl.r#type = Some(use_type);
-            return Ok(decl.into());
+            return Ok(decl.node(self.arena));
         }
-        Ok(self.unprefixed_use()?.into())
+        Ok(self.unprefixed_use()?.node(self.arena))
     }
 }
 

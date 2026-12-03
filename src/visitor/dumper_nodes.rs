@@ -10,7 +10,7 @@ impl Dumper {
                 self.print(0, "&ast.Root{\n");
                 self.indent += 1;
                 self.dump_position(n.position.as_ref());
-                self.dump_vertex_list("Stmts", n.stmts.as_ref());
+                self.dump_vertex_list("Stmts", n.stmts.as_deref());
                 self.dump_token("EndTkn", n.end_tkn.as_ref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
@@ -28,8 +28,8 @@ impl Dumper {
                 self.print(0, "&ast.Union{\n");
                 self.indent += 1;
                 self.dump_position(n.position.as_ref());
-                self.dump_vertex_list("Types", n.types.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Types", n.types.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
             }
@@ -37,8 +37,8 @@ impl Dumper {
                 self.print(0, "&ast.Intersection{\n");
                 self.indent += 1;
                 self.dump_position(n.position.as_ref());
-                self.dump_vertex_list("Types", n.types.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Types", n.types.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
             }
@@ -46,8 +46,8 @@ impl Dumper {
                 self.print(0, "&ast.Parameter{\n");
                 self.indent += 1;
                 self.dump_position(n.position.as_ref());
-                self.dump_vertex_list("AttrGroups", n.attr_groups.as_ref());
-                self.dump_vertex_list("Modifiers", n.modifiers.as_ref());
+                self.dump_vertex_list("AttrGroups", n.attr_groups.as_deref());
+                self.dump_vertex_list("Modifiers", n.modifiers.as_deref());
                 self.dump_vertex("Type", n.r#type.as_ref());
                 self.dump_token("AmpersandTkn", n.ampersand_tkn.as_ref());
                 self.dump_token("VariadicTkn", n.variadic_tkn.as_ref());
@@ -55,7 +55,7 @@ impl Dumper {
                 self.dump_token("EqualTkn", n.equal_tkn.as_ref());
                 self.dump_vertex("DefaultValue", n.default_value.as_ref());
                 self.dump_token("OpenCurlyBracketTkn", n.open_curly_bracket_tkn.as_ref());
-                self.dump_vertex_list("Hooks", n.hooks.as_ref());
+                self.dump_vertex_list("Hooks", n.hooks.as_deref());
                 self.dump_token("CloseCurlyBracketTkn", n.close_curly_bracket_tkn.as_ref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
@@ -64,13 +64,13 @@ impl Dumper {
                 self.print(0, "&ast.PropertyHook{\n");
                 self.indent += 1;
                 self.dump_position(n.position.as_ref());
-                self.dump_vertex_list("AttrGroups", n.attr_groups.as_ref());
-                self.dump_vertex_list("Modifiers", n.modifiers.as_ref());
+                self.dump_vertex_list("AttrGroups", n.attr_groups.as_deref());
+                self.dump_vertex_list("Modifiers", n.modifiers.as_deref());
                 self.dump_token("AmpersandTkn", n.ampersand_tkn.as_ref());
                 self.dump_vertex("Name", n.name.as_ref());
                 self.dump_token("OpenParenthesisTkn", n.open_parenthesis_tkn.as_ref());
-                self.dump_vertex_list("Params", n.params.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Params", n.params.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.dump_token("CloseParenthesisTkn", n.close_parenthesis_tkn.as_ref());
                 self.dump_token("DoubleArrowTkn", n.double_arrow_tkn.as_ref());
                 self.dump_vertex("Expr", n.expr.as_ref());
@@ -107,8 +107,8 @@ impl Dumper {
                 self.dump_position(n.position.as_ref());
                 self.dump_vertex("Name", n.name.as_ref());
                 self.dump_token("OpenParenthesisTkn", n.open_parenthesis_tkn.as_ref());
-                self.dump_vertex_list("Args", n.args.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Args", n.args.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.dump_token("CloseParenthesisTkn", n.close_parenthesis_tkn.as_ref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
@@ -118,8 +118,8 @@ impl Dumper {
                 self.indent += 1;
                 self.dump_position(n.position.as_ref());
                 self.dump_token("OpenAttributeTkn", n.open_attribute_tkn.as_ref());
-                self.dump_vertex_list("Attrs", n.attrs.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Attrs", n.attrs.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.dump_token("CloseAttributeTkn", n.close_attribute_tkn.as_ref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
@@ -141,7 +141,7 @@ impl Dumper {
                 self.dump_token("CaseTkn", n.case_tkn.as_ref());
                 self.dump_vertex("Cond", n.cond.as_ref());
                 self.dump_token("CaseSeparatorTkn", n.case_separator_tkn.as_ref());
-                self.dump_vertex_list("Stmts", n.stmts.as_ref());
+                self.dump_vertex_list("Stmts", n.stmts.as_deref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
             }
@@ -151,12 +151,12 @@ impl Dumper {
                 self.dump_position(n.position.as_ref());
                 self.dump_token("CatchTkn", n.catch_tkn.as_ref());
                 self.dump_token("OpenParenthesisTkn", n.open_parenthesis_tkn.as_ref());
-                self.dump_vertex_list("Types", n.types.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Types", n.types.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.dump_vertex("Var", n.var.as_ref());
                 self.dump_token("CloseParenthesisTkn", n.close_parenthesis_tkn.as_ref());
                 self.dump_token("OpenCurlyBracketTkn", n.open_curly_bracket_tkn.as_ref());
-                self.dump_vertex_list("Stmts", n.stmts.as_ref());
+                self.dump_vertex_list("Stmts", n.stmts.as_deref());
                 self.dump_token("CloseCurlyBracketTkn", n.close_curly_bracket_tkn.as_ref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
@@ -165,24 +165,24 @@ impl Dumper {
                 self.print(0, "&ast.StmtClass{\n");
                 self.indent += 1;
                 self.dump_position(n.position.as_ref());
-                self.dump_vertex_list("AttrGroups", n.attr_groups.as_ref());
-                self.dump_vertex_list("Modifiers", n.modifiers.as_ref());
+                self.dump_vertex_list("AttrGroups", n.attr_groups.as_deref());
+                self.dump_vertex_list("Modifiers", n.modifiers.as_deref());
                 self.dump_token("ClassTkn", n.class_tkn.as_ref());
                 self.dump_vertex("Name", n.name.as_ref());
                 self.dump_token("OpenParenthesisTkn", n.open_parenthesis_tkn.as_ref());
-                self.dump_vertex_list("Args", n.args.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Args", n.args.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.dump_token("CloseParenthesisTkn", n.close_parenthesis_tkn.as_ref());
                 self.dump_token("ExtendsTkn", n.extends_tkn.as_ref());
                 self.dump_vertex("Extends", n.extends.as_ref());
                 self.dump_token("ImplementsTkn", n.implements_tkn.as_ref());
-                self.dump_vertex_list("Implements", n.implements.as_ref());
+                self.dump_vertex_list("Implements", n.implements.as_deref());
                 self.dump_token_list(
                     "ImplementsSeparatorTkns",
-                    n.implements_separator_tkns.as_ref(),
+                    n.implements_separator_tkns.as_deref(),
                 );
                 self.dump_token("OpenCurlyBracketTkn", n.open_curly_bracket_tkn.as_ref());
-                self.dump_vertex_list("Stmts", n.stmts.as_ref());
+                self.dump_vertex_list("Stmts", n.stmts.as_deref());
                 self.dump_token("CloseCurlyBracketTkn", n.close_curly_bracket_tkn.as_ref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
@@ -191,12 +191,12 @@ impl Dumper {
                 self.print(0, "&ast.StmtClassConstList{\n");
                 self.indent += 1;
                 self.dump_position(n.position.as_ref());
-                self.dump_vertex_list("AttrGroups", n.attr_groups.as_ref());
-                self.dump_vertex_list("Modifiers", n.modifiers.as_ref());
+                self.dump_vertex_list("AttrGroups", n.attr_groups.as_deref());
+                self.dump_vertex_list("Modifiers", n.modifiers.as_deref());
                 self.dump_token("ConstTkn", n.const_tkn.as_ref());
                 self.dump_vertex("Type", n.r#type.as_ref());
-                self.dump_vertex_list("Consts", n.consts.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Consts", n.consts.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.dump_token("SemiColonTkn", n.semi_colon_tkn.as_ref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
@@ -205,14 +205,14 @@ impl Dumper {
                 self.print(0, "&ast.StmtClassMethod{\n");
                 self.indent += 1;
                 self.dump_position(n.position.as_ref());
-                self.dump_vertex_list("AttrGroups", n.attr_groups.as_ref());
-                self.dump_vertex_list("Modifiers", n.modifiers.as_ref());
+                self.dump_vertex_list("AttrGroups", n.attr_groups.as_deref());
+                self.dump_vertex_list("Modifiers", n.modifiers.as_deref());
                 self.dump_token("FunctionTkn", n.function_tkn.as_ref());
                 self.dump_token("AmpersandTkn", n.ampersand_tkn.as_ref());
                 self.dump_vertex("Name", n.name.as_ref());
                 self.dump_token("OpenParenthesisTkn", n.open_parenthesis_tkn.as_ref());
-                self.dump_vertex_list("Params", n.params.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Params", n.params.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.dump_token("CloseParenthesisTkn", n.close_parenthesis_tkn.as_ref());
                 self.dump_token("ColonTkn", n.colon_tkn.as_ref());
                 self.dump_vertex("ReturnType", n.return_type.as_ref());
@@ -225,8 +225,8 @@ impl Dumper {
                 self.indent += 1;
                 self.dump_position(n.position.as_ref());
                 self.dump_token("ConstTkn", n.const_tkn.as_ref());
-                self.dump_vertex_list("Consts", n.consts.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Consts", n.consts.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.dump_token("SemiColonTkn", n.semi_colon_tkn.as_ref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
@@ -257,8 +257,8 @@ impl Dumper {
                 self.dump_position(n.position.as_ref());
                 self.dump_token("DeclareTkn", n.declare_tkn.as_ref());
                 self.dump_token("OpenParenthesisTkn", n.open_parenthesis_tkn.as_ref());
-                self.dump_vertex_list("Consts", n.consts.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Consts", n.consts.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.dump_token("CloseParenthesisTkn", n.close_parenthesis_tkn.as_ref());
                 self.dump_token("ColonTkn", n.colon_tkn.as_ref());
                 self.dump_vertex("Stmt", n.stmt.as_ref());
@@ -273,7 +273,7 @@ impl Dumper {
                 self.dump_position(n.position.as_ref());
                 self.dump_token("DefaultTkn", n.default_tkn.as_ref());
                 self.dump_token("CaseSeparatorTkn", n.case_separator_tkn.as_ref());
-                self.dump_vertex_list("Stmts", n.stmts.as_ref());
+                self.dump_vertex_list("Stmts", n.stmts.as_deref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
             }
@@ -296,8 +296,8 @@ impl Dumper {
                 self.indent += 1;
                 self.dump_position(n.position.as_ref());
                 self.dump_token("EchoTkn", n.echo_tkn.as_ref());
-                self.dump_vertex_list("Exprs", n.exprs.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Exprs", n.exprs.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.dump_token("SemiColonTkn", n.semi_colon_tkn.as_ref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
@@ -340,7 +340,7 @@ impl Dumper {
                 self.dump_position(n.position.as_ref());
                 self.dump_token("FinallyTkn", n.finally_tkn.as_ref());
                 self.dump_token("OpenCurlyBracketTkn", n.open_curly_bracket_tkn.as_ref());
-                self.dump_vertex_list("Stmts", n.stmts.as_ref());
+                self.dump_vertex_list("Stmts", n.stmts.as_deref());
                 self.dump_token("CloseCurlyBracketTkn", n.close_curly_bracket_tkn.as_ref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
@@ -351,14 +351,14 @@ impl Dumper {
                 self.dump_position(n.position.as_ref());
                 self.dump_token("ForTkn", n.for_tkn.as_ref());
                 self.dump_token("OpenParenthesisTkn", n.open_parenthesis_tkn.as_ref());
-                self.dump_vertex_list("Init", n.init.as_ref());
-                self.dump_token_list("InitSeparatorTkns", n.init_separator_tkns.as_ref());
+                self.dump_vertex_list("Init", n.init.as_deref());
+                self.dump_token_list("InitSeparatorTkns", n.init_separator_tkns.as_deref());
                 self.dump_token("InitSemiColonTkn", n.init_semi_colon_tkn.as_ref());
-                self.dump_vertex_list("Cond", n.cond.as_ref());
-                self.dump_token_list("CondSeparatorTkns", n.cond_separator_tkns.as_ref());
+                self.dump_vertex_list("Cond", n.cond.as_deref());
+                self.dump_token_list("CondSeparatorTkns", n.cond_separator_tkns.as_deref());
                 self.dump_token("CondSemiColonTkn", n.cond_semi_colon_tkn.as_ref());
-                self.dump_vertex_list("Loop", n.r#loop.as_ref());
-                self.dump_token_list("LoopSeparatorTkns", n.loop_separator_tkns.as_ref());
+                self.dump_vertex_list("Loop", n.r#loop.as_deref());
+                self.dump_token_list("LoopSeparatorTkns", n.loop_separator_tkns.as_deref());
                 self.dump_token("CloseParenthesisTkn", n.close_parenthesis_tkn.as_ref());
                 self.dump_token("ColonTkn", n.colon_tkn.as_ref());
                 self.dump_vertex("Stmt", n.stmt.as_ref());
@@ -391,18 +391,18 @@ impl Dumper {
                 self.print(0, "&ast.StmtFunction{\n");
                 self.indent += 1;
                 self.dump_position(n.position.as_ref());
-                self.dump_vertex_list("AttrGroups", n.attr_groups.as_ref());
+                self.dump_vertex_list("AttrGroups", n.attr_groups.as_deref());
                 self.dump_token("FunctionTkn", n.function_tkn.as_ref());
                 self.dump_token("AmpersandTkn", n.ampersand_tkn.as_ref());
                 self.dump_vertex("Name", n.name.as_ref());
                 self.dump_token("OpenParenthesisTkn", n.open_parenthesis_tkn.as_ref());
-                self.dump_vertex_list("Params", n.params.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Params", n.params.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.dump_token("CloseParenthesisTkn", n.close_parenthesis_tkn.as_ref());
                 self.dump_token("ColonTkn", n.colon_tkn.as_ref());
                 self.dump_vertex("ReturnType", n.return_type.as_ref());
                 self.dump_token("OpenCurlyBracketTkn", n.open_curly_bracket_tkn.as_ref());
-                self.dump_vertex_list("Stmts", n.stmts.as_ref());
+                self.dump_vertex_list("Stmts", n.stmts.as_deref());
                 self.dump_token("CloseCurlyBracketTkn", n.close_curly_bracket_tkn.as_ref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
@@ -412,8 +412,8 @@ impl Dumper {
                 self.indent += 1;
                 self.dump_position(n.position.as_ref());
                 self.dump_token("GlobalTkn", n.global_tkn.as_ref());
-                self.dump_vertex_list("Vars", n.vars.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Vars", n.vars.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.dump_token("SemiColonTkn", n.semi_colon_tkn.as_ref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
@@ -449,7 +449,7 @@ impl Dumper {
                 self.dump_token("CloseParenthesisTkn", n.close_parenthesis_tkn.as_ref());
                 self.dump_token("ColonTkn", n.colon_tkn.as_ref());
                 self.dump_vertex("Stmt", n.stmt.as_ref());
-                self.dump_vertex_list("ElseIf", n.else_if.as_ref());
+                self.dump_vertex_list("ElseIf", n.else_if.as_deref());
                 self.dump_vertex("Else", n.r#else.as_ref());
                 self.dump_token("EndIfTkn", n.end_if_tkn.as_ref());
                 self.dump_token("SemiColonTkn", n.semi_colon_tkn.as_ref());
@@ -469,19 +469,19 @@ impl Dumper {
                 self.print(0, "&ast.StmtEnum{\n");
                 self.indent += 1;
                 self.dump_position(n.position.as_ref());
-                self.dump_vertex_list("AttrGroups", n.attr_groups.as_ref());
+                self.dump_vertex_list("AttrGroups", n.attr_groups.as_deref());
                 self.dump_token("EnumTkn", n.enum_tkn.as_ref());
                 self.dump_vertex("Name", n.name.as_ref());
                 self.dump_token("ColonTkn", n.colon_tkn.as_ref());
                 self.dump_vertex("Type", n.r#type.as_ref());
                 self.dump_token("ImplementsTkn", n.implements_tkn.as_ref());
-                self.dump_vertex_list("Implements", n.implements.as_ref());
+                self.dump_vertex_list("Implements", n.implements.as_deref());
                 self.dump_token_list(
                     "ImplementsSeparatorTkns",
-                    n.implements_separator_tkns.as_ref(),
+                    n.implements_separator_tkns.as_deref(),
                 );
                 self.dump_token("OpenCurlyBracketTkn", n.open_curly_bracket_tkn.as_ref());
-                self.dump_vertex_list("Stmts", n.stmts.as_ref());
+                self.dump_vertex_list("Stmts", n.stmts.as_deref());
                 self.dump_token("CloseCurlyBracketTkn", n.close_curly_bracket_tkn.as_ref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
@@ -490,7 +490,7 @@ impl Dumper {
                 self.print(0, "&ast.StmtEnumCase{\n");
                 self.indent += 1;
                 self.dump_position(n.position.as_ref());
-                self.dump_vertex_list("AttrGroups", n.attr_groups.as_ref());
+                self.dump_vertex_list("AttrGroups", n.attr_groups.as_deref());
                 self.dump_token("CaseTkn", n.case_tkn.as_ref());
                 self.dump_vertex("Name", n.name.as_ref());
                 self.dump_token("EqualTkn", n.equal_tkn.as_ref());
@@ -503,14 +503,14 @@ impl Dumper {
                 self.print(0, "&ast.StmtInterface{\n");
                 self.indent += 1;
                 self.dump_position(n.position.as_ref());
-                self.dump_vertex_list("AttrGroups", n.attr_groups.as_ref());
+                self.dump_vertex_list("AttrGroups", n.attr_groups.as_deref());
                 self.dump_token("InterfaceTkn", n.interface_tkn.as_ref());
                 self.dump_vertex("Name", n.name.as_ref());
                 self.dump_token("ExtendsTkn", n.extends_tkn.as_ref());
-                self.dump_vertex_list("Extends", n.extends.as_ref());
-                self.dump_token_list("ExtendsSeparatorTkns", n.extends_separator_tkns.as_ref());
+                self.dump_vertex_list("Extends", n.extends.as_deref());
+                self.dump_token_list("ExtendsSeparatorTkns", n.extends_separator_tkns.as_deref());
                 self.dump_token("OpenCurlyBracketTkn", n.open_curly_bracket_tkn.as_ref());
-                self.dump_vertex_list("Stmts", n.stmts.as_ref());
+                self.dump_vertex_list("Stmts", n.stmts.as_deref());
                 self.dump_token("CloseCurlyBracketTkn", n.close_curly_bracket_tkn.as_ref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
@@ -531,7 +531,7 @@ impl Dumper {
                 self.dump_token("NsTkn", n.ns_tkn.as_ref());
                 self.dump_vertex("Name", n.name.as_ref());
                 self.dump_token("OpenCurlyBracketTkn", n.open_curly_bracket_tkn.as_ref());
-                self.dump_vertex_list("Stmts", n.stmts.as_ref());
+                self.dump_vertex_list("Stmts", n.stmts.as_deref());
                 self.dump_token("CloseCurlyBracketTkn", n.close_curly_bracket_tkn.as_ref());
                 self.dump_token("SemiColonTkn", n.semi_colon_tkn.as_ref());
                 self.indent -= 1;
@@ -559,14 +559,14 @@ impl Dumper {
                 self.print(0, "&ast.StmtPropertyList{\n");
                 self.indent += 1;
                 self.dump_position(n.position.as_ref());
-                self.dump_vertex_list("AttrGroups", n.attr_groups.as_ref());
-                self.dump_vertex_list("Modifiers", n.modifiers.as_ref());
+                self.dump_vertex_list("AttrGroups", n.attr_groups.as_deref());
+                self.dump_vertex_list("Modifiers", n.modifiers.as_deref());
                 self.dump_vertex("Type", n.r#type.as_ref());
-                self.dump_vertex_list("Props", n.props.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Props", n.props.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.dump_token("SemiColonTkn", n.semi_colon_tkn.as_ref());
                 self.dump_token("OpenCurlyBracketTkn", n.open_curly_bracket_tkn.as_ref());
-                self.dump_vertex_list("Hooks", n.hooks.as_ref());
+                self.dump_vertex_list("Hooks", n.hooks.as_deref());
                 self.dump_token("CloseCurlyBracketTkn", n.close_curly_bracket_tkn.as_ref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
@@ -586,8 +586,8 @@ impl Dumper {
                 self.indent += 1;
                 self.dump_position(n.position.as_ref());
                 self.dump_token("StaticTkn", n.static_tkn.as_ref());
-                self.dump_vertex_list("Vars", n.vars.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Vars", n.vars.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.dump_token("SemiColonTkn", n.semi_colon_tkn.as_ref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
@@ -607,7 +607,7 @@ impl Dumper {
                 self.indent += 1;
                 self.dump_position(n.position.as_ref());
                 self.dump_token("OpenCurlyBracketTkn", n.open_curly_bracket_tkn.as_ref());
-                self.dump_vertex_list("Stmts", n.stmts.as_ref());
+                self.dump_vertex_list("Stmts", n.stmts.as_deref());
                 self.dump_token("CloseCurlyBracketTkn", n.close_curly_bracket_tkn.as_ref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
@@ -623,7 +623,7 @@ impl Dumper {
                 self.dump_token("ColonTkn", n.colon_tkn.as_ref());
                 self.dump_token("OpenCurlyBracketTkn", n.open_curly_bracket_tkn.as_ref());
                 self.dump_token("CaseSeparatorTkn", n.case_separator_tkn.as_ref());
-                self.dump_vertex_list("Cases", n.cases.as_ref());
+                self.dump_vertex_list("Cases", n.cases.as_deref());
                 self.dump_token("CloseCurlyBracketTkn", n.close_curly_bracket_tkn.as_ref());
                 self.dump_token("EndSwitchTkn", n.end_switch_tkn.as_ref());
                 self.dump_token("SemiColonTkn", n.semi_colon_tkn.as_ref());
@@ -644,11 +644,11 @@ impl Dumper {
                 self.print(0, "&ast.StmtTrait{\n");
                 self.indent += 1;
                 self.dump_position(n.position.as_ref());
-                self.dump_vertex_list("AttrGroups", n.attr_groups.as_ref());
+                self.dump_vertex_list("AttrGroups", n.attr_groups.as_deref());
                 self.dump_token("TraitTkn", n.trait_tkn.as_ref());
                 self.dump_vertex("Name", n.name.as_ref());
                 self.dump_token("OpenCurlyBracketTkn", n.open_curly_bracket_tkn.as_ref());
-                self.dump_vertex_list("Stmts", n.stmts.as_ref());
+                self.dump_vertex_list("Stmts", n.stmts.as_deref());
                 self.dump_token("CloseCurlyBracketTkn", n.close_curly_bracket_tkn.as_ref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
@@ -658,10 +658,10 @@ impl Dumper {
                 self.indent += 1;
                 self.dump_position(n.position.as_ref());
                 self.dump_token("UseTkn", n.use_tkn.as_ref());
-                self.dump_vertex_list("Traits", n.traits.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Traits", n.traits.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.dump_token("OpenCurlyBracketTkn", n.open_curly_bracket_tkn.as_ref());
-                self.dump_vertex_list("Adaptations", n.adaptations.as_ref());
+                self.dump_vertex_list("Adaptations", n.adaptations.as_deref());
                 self.dump_token("CloseCurlyBracketTkn", n.close_curly_bracket_tkn.as_ref());
                 self.dump_token("SemiColonTkn", n.semi_colon_tkn.as_ref());
                 self.indent -= 1;
@@ -689,8 +689,8 @@ impl Dumper {
                 self.dump_token("DoubleColonTkn", n.double_colon_tkn.as_ref());
                 self.dump_vertex("Method", n.method.as_ref());
                 self.dump_token("InsteadofTkn", n.insteadof_tkn.as_ref());
-                self.dump_vertex_list("Insteadof", n.insteadof.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Insteadof", n.insteadof.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.dump_token("SemiColonTkn", n.semi_colon_tkn.as_ref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
@@ -701,9 +701,9 @@ impl Dumper {
                 self.dump_position(n.position.as_ref());
                 self.dump_token("TryTkn", n.try_tkn.as_ref());
                 self.dump_token("OpenCurlyBracketTkn", n.open_curly_bracket_tkn.as_ref());
-                self.dump_vertex_list("Stmts", n.stmts.as_ref());
+                self.dump_vertex_list("Stmts", n.stmts.as_deref());
                 self.dump_token("CloseCurlyBracketTkn", n.close_curly_bracket_tkn.as_ref());
-                self.dump_vertex_list("Catches", n.catches.as_ref());
+                self.dump_vertex_list("Catches", n.catches.as_deref());
                 self.dump_vertex("Finally", n.finally.as_ref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
@@ -714,8 +714,8 @@ impl Dumper {
                 self.dump_position(n.position.as_ref());
                 self.dump_token("UnsetTkn", n.unset_tkn.as_ref());
                 self.dump_token("OpenParenthesisTkn", n.open_parenthesis_tkn.as_ref());
-                self.dump_vertex_list("Vars", n.vars.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Vars", n.vars.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.dump_token("CloseParenthesisTkn", n.close_parenthesis_tkn.as_ref());
                 self.dump_token("SemiColonTkn", n.semi_colon_tkn.as_ref());
                 self.indent -= 1;
@@ -727,8 +727,8 @@ impl Dumper {
                 self.dump_position(n.position.as_ref());
                 self.dump_token("UseTkn", n.use_tkn.as_ref());
                 self.dump_vertex("Type", n.r#type.as_ref());
-                self.dump_vertex_list("Uses", n.uses.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Uses", n.uses.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.dump_token("SemiColonTkn", n.semi_colon_tkn.as_ref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
@@ -743,8 +743,8 @@ impl Dumper {
                 self.dump_vertex("Prefix", n.prefix.as_ref());
                 self.dump_token("NsSeparatorTkn", n.ns_separator_tkn.as_ref());
                 self.dump_token("OpenCurlyBracketTkn", n.open_curly_bracket_tkn.as_ref());
-                self.dump_vertex_list("Uses", n.uses.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Uses", n.uses.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.dump_token("CloseCurlyBracketTkn", n.close_curly_bracket_tkn.as_ref());
                 self.dump_token("SemiColonTkn", n.semi_colon_tkn.as_ref());
                 self.indent -= 1;
@@ -783,8 +783,8 @@ impl Dumper {
                 self.dump_position(n.position.as_ref());
                 self.dump_token("ArrayTkn", n.array_tkn.as_ref());
                 self.dump_token("OpenBracketTkn", n.open_bracket_tkn.as_ref());
-                self.dump_vertex_list("Items", n.items.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Items", n.items.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.dump_token("CloseBracketTkn", n.close_bracket_tkn.as_ref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
@@ -816,13 +816,13 @@ impl Dumper {
                 self.print(0, "&ast.ExprArrowFunction{\n");
                 self.indent += 1;
                 self.dump_position(n.position.as_ref());
-                self.dump_vertex_list("AttrGroups", n.attr_groups.as_ref());
+                self.dump_vertex_list("AttrGroups", n.attr_groups.as_deref());
                 self.dump_token("StaticTkn", n.static_tkn.as_ref());
                 self.dump_token("FnTkn", n.fn_tkn.as_ref());
                 self.dump_token("AmpersandTkn", n.ampersand_tkn.as_ref());
                 self.dump_token("OpenParenthesisTkn", n.open_parenthesis_tkn.as_ref());
-                self.dump_vertex_list("Params", n.params.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Params", n.params.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.dump_token("CloseParenthesisTkn", n.close_parenthesis_tkn.as_ref());
                 self.dump_token("ColonTkn", n.colon_tkn.as_ref());
                 self.dump_vertex("ReturnType", n.return_type.as_ref());
@@ -893,18 +893,18 @@ impl Dumper {
                 self.print(0, "&ast.ExprClosure{\n");
                 self.indent += 1;
                 self.dump_position(n.position.as_ref());
-                self.dump_vertex_list("AttrGroups", n.attr_groups.as_ref());
+                self.dump_vertex_list("AttrGroups", n.attr_groups.as_deref());
                 self.dump_token("StaticTkn", n.static_tkn.as_ref());
                 self.dump_token("FunctionTkn", n.function_tkn.as_ref());
                 self.dump_token("AmpersandTkn", n.ampersand_tkn.as_ref());
                 self.dump_token("OpenParenthesisTkn", n.open_parenthesis_tkn.as_ref());
-                self.dump_vertex_list("Params", n.params.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Params", n.params.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.dump_token("CloseParenthesisTkn", n.close_parenthesis_tkn.as_ref());
                 self.dump_token("UseTkn", n.use_tkn.as_ref());
                 self.dump_token("UseOpenParenthesisTkn", n.use_open_parenthesis_tkn.as_ref());
-                self.dump_vertex_list("Uses", n.uses.as_ref());
-                self.dump_token_list("UseSeparatorTkns", n.use_separator_tkns.as_ref());
+                self.dump_vertex_list("Uses", n.uses.as_deref());
+                self.dump_token_list("UseSeparatorTkns", n.use_separator_tkns.as_deref());
                 self.dump_token(
                     "UseCloseParenthesisTkn",
                     n.use_close_parenthesis_tkn.as_ref(),
@@ -912,7 +912,7 @@ impl Dumper {
                 self.dump_token("ColonTkn", n.colon_tkn.as_ref());
                 self.dump_vertex("ReturnType", n.return_type.as_ref());
                 self.dump_token("OpenCurlyBracketTkn", n.open_curly_bracket_tkn.as_ref());
-                self.dump_vertex_list("Stmts", n.stmts.as_ref());
+                self.dump_vertex_list("Stmts", n.stmts.as_deref());
                 self.dump_token("CloseCurlyBracketTkn", n.close_curly_bracket_tkn.as_ref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
@@ -982,8 +982,8 @@ impl Dumper {
                 self.dump_position(n.position.as_ref());
                 self.dump_vertex("Function", n.function.as_ref());
                 self.dump_token("OpenParenthesisTkn", n.open_parenthesis_tkn.as_ref());
-                self.dump_vertex_list("Args", n.args.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Args", n.args.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.dump_token("CloseParenthesisTkn", n.close_parenthesis_tkn.as_ref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
@@ -1022,8 +1022,8 @@ impl Dumper {
                 self.dump_position(n.position.as_ref());
                 self.dump_token("IssetTkn", n.isset_tkn.as_ref());
                 self.dump_token("OpenParenthesisTkn", n.open_parenthesis_tkn.as_ref());
-                self.dump_vertex_list("Vars", n.vars.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Vars", n.vars.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.dump_token("CloseParenthesisTkn", n.close_parenthesis_tkn.as_ref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
@@ -1034,8 +1034,8 @@ impl Dumper {
                 self.dump_position(n.position.as_ref());
                 self.dump_token("ListTkn", n.list_tkn.as_ref());
                 self.dump_token("OpenBracketTkn", n.open_bracket_tkn.as_ref());
-                self.dump_vertex_list("Items", n.items.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Items", n.items.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.dump_token("CloseBracketTkn", n.close_bracket_tkn.as_ref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
@@ -1050,8 +1050,8 @@ impl Dumper {
                 self.dump_vertex("Method", n.method.as_ref());
                 self.dump_token("CloseCurlyBracketTkn", n.close_curly_bracket_tkn.as_ref());
                 self.dump_token("OpenParenthesisTkn", n.open_parenthesis_tkn.as_ref());
-                self.dump_vertex_list("Args", n.args.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Args", n.args.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.dump_token("CloseParenthesisTkn", n.close_parenthesis_tkn.as_ref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
@@ -1066,8 +1066,8 @@ impl Dumper {
                 self.dump_vertex("Method", n.method.as_ref());
                 self.dump_token("CloseCurlyBracketTkn", n.close_curly_bracket_tkn.as_ref());
                 self.dump_token("OpenParenthesisTkn", n.open_parenthesis_tkn.as_ref());
-                self.dump_vertex_list("Args", n.args.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Args", n.args.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.dump_token("CloseParenthesisTkn", n.close_parenthesis_tkn.as_ref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
@@ -1091,8 +1091,8 @@ impl Dumper {
                 self.dump_token("NewTkn", n.new_tkn.as_ref());
                 self.dump_vertex("Class", n.class.as_ref());
                 self.dump_token("OpenParenthesisTkn", n.open_parenthesis_tkn.as_ref());
-                self.dump_vertex_list("Args", n.args.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Args", n.args.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.dump_token("CloseParenthesisTkn", n.close_parenthesis_tkn.as_ref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
@@ -1177,7 +1177,7 @@ impl Dumper {
                 self.indent += 1;
                 self.dump_position(n.position.as_ref());
                 self.dump_token("OpenBacktickTkn", n.open_backtick_tkn.as_ref());
-                self.dump_vertex_list("Parts", n.parts.as_ref());
+                self.dump_vertex_list("Parts", n.parts.as_deref());
                 self.dump_token("CloseBacktickTkn", n.close_backtick_tkn.as_ref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
@@ -1192,8 +1192,8 @@ impl Dumper {
                 self.dump_vertex("Call", n.call.as_ref());
                 self.dump_token("CloseCurlyBracketTkn", n.close_curly_bracket_tkn.as_ref());
                 self.dump_token("OpenParenthesisTkn", n.open_parenthesis_tkn.as_ref());
-                self.dump_vertex_list("Args", n.args.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Args", n.args.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.dump_token("CloseParenthesisTkn", n.close_parenthesis_tkn.as_ref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
@@ -1229,8 +1229,8 @@ impl Dumper {
                 self.dump_vertex("Expr", n.expr.as_ref());
                 self.dump_token("CloseParenthesisTkn", n.close_parenthesis_tkn.as_ref());
                 self.dump_token("OpenCurlyBracketTkn", n.open_curly_bracket_tkn.as_ref());
-                self.dump_vertex_list("Arms", n.arms.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Arms", n.arms.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.dump_token("CloseCurlyBracketTkn", n.close_curly_bracket_tkn.as_ref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
@@ -1240,8 +1240,8 @@ impl Dumper {
                 self.indent += 1;
                 self.dump_position(n.position.as_ref());
                 self.dump_token("DefaultTkn", n.default_tkn.as_ref());
-                self.dump_vertex_list("Exprs", n.exprs.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Exprs", n.exprs.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.dump_token("DoubleArrowTkn", n.double_arrow_tkn.as_ref());
                 self.dump_vertex("ReturnExpr", n.return_expr.as_ref());
                 self.indent -= 1;
@@ -1813,7 +1813,7 @@ impl Dumper {
                 self.indent += 1;
                 self.dump_position(n.position.as_ref());
                 self.dump_token("OpenQuoteTkn", n.open_quote_tkn.as_ref());
-                self.dump_vertex_list("Parts", n.parts.as_ref());
+                self.dump_vertex_list("Parts", n.parts.as_deref());
                 self.dump_token("CloseQuoteTkn", n.close_quote_tkn.as_ref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
@@ -1858,7 +1858,7 @@ impl Dumper {
                 self.indent += 1;
                 self.dump_position(n.position.as_ref());
                 self.dump_token("OpenHeredocTkn", n.open_heredoc_tkn.as_ref());
-                self.dump_vertex_list("Parts", n.parts.as_ref());
+                self.dump_vertex_list("Parts", n.parts.as_deref());
                 self.dump_token("CloseHeredocTkn", n.close_heredoc_tkn.as_ref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
@@ -1895,8 +1895,8 @@ impl Dumper {
                 self.print(0, "&ast.Name{\n");
                 self.indent += 1;
                 self.dump_position(n.position.as_ref());
-                self.dump_vertex_list("Parts", n.parts.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Parts", n.parts.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
             }
@@ -1905,8 +1905,8 @@ impl Dumper {
                 self.indent += 1;
                 self.dump_position(n.position.as_ref());
                 self.dump_token("NsSeparatorTkn", n.ns_separator_tkn.as_ref());
-                self.dump_vertex_list("Parts", n.parts.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Parts", n.parts.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
             }
@@ -1916,8 +1916,8 @@ impl Dumper {
                 self.dump_position(n.position.as_ref());
                 self.dump_token("NsTkn", n.ns_tkn.as_ref());
                 self.dump_token("NsSeparatorTkn", n.ns_separator_tkn.as_ref());
-                self.dump_vertex_list("Parts", n.parts.as_ref());
-                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_ref());
+                self.dump_vertex_list("Parts", n.parts.as_deref());
+                self.dump_token_list("SeparatorTkns", n.separator_tkns.as_deref());
                 self.indent -= 1;
                 self.print(self.indent, "},\n");
             }

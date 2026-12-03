@@ -44,7 +44,9 @@ fn dump_file(path: &str, out_dir: &Path, version: Version, version_string: &str)
             return;
         }
     };
+    let arena = php_parser::Arena::new();
     let result = php_parser::parse(
+        &arena,
         &source,
         Config {
             version: Some(version),

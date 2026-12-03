@@ -5,8 +5,8 @@ use crate::position::Position;
 
 mod ids;
 
-/// Token text: borrowed from the source, or owned when a visitor rewrites it.
-pub type Bytes<'a> = Cow<'a, [u8]>;
+/// Token text: borrowed from the source or from the arena.
+pub type Bytes<'a> = &'a [u8];
 
 /// Token id. Named tokens start at 57346; single-character tokens use their byte value.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -42,17 +42,17 @@ impl fmt::Display for TokenId {
 }
 
 /// Lexed token with the whitespace and comments that precede it.
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Token<'a> {
     pub id: TokenId,
     pub value: Option<Bytes<'a>>,
     pub position: Option<Position>,
-    pub free_floating: Option<Vec<Token<'a>>>,
+    pub free_floating: Option<&'a [Token<'a>]>,
 }
 
 impl<'a> Token<'a> {
     /// Token text, empty when the token has none.
-    pub fn bytes(&self) -> &[u8] {
-        self.value.as_deref().unwrap_or(&[])
+    pub fn bytes(&self) -> &'a [u8] {
+        self.value.unwrap_or(&[])
     }
 }

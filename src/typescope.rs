@@ -9,6 +9,7 @@
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use std::vec::Vec;
 
 use crate::ast::*;
 use crate::position::Position;
@@ -45,7 +46,11 @@ pub fn collect<'t, 'a>(class_node: &'t Node<'a>) -> Scopes<'t, 'a> {
         }
         // a parameter carrying a modifier declares a promoted property
         Node::Parameter(parameter) => {
-            if parameter.modifiers.as_ref().is_none_or(Vec::is_empty) {
+            if parameter
+                .modifiers
+                .as_ref()
+                .is_none_or(|modifiers| modifiers.is_empty())
+            {
                 return;
             }
             if let Some(name) = variable_name(parameter.var.as_ref()) {
@@ -280,7 +285,11 @@ impl<'t, 'a> Scopes<'t, 'a> {
         Some("int".to_string())
     }
 
-    fn add_scope(&mut self, position: Option<Position>, params: &'t Option<Vec<Node<'a>>>) {
+    fn add_scope(
+        &mut self,
+        position: Option<Position>,
+        params: &'t Option<crate::ast::Vec<'a, Node<'a>>>,
+    ) {
         let Some(position) = position else {
             return;
         };
@@ -362,7 +371,7 @@ fn builtin_call_return_type(call: &ExprFunctionCall<'_>) -> Option<&'static str>
     let [Node::NamePart(part)] = name.parts.as_deref()? else {
         return None;
     };
-    builtin_return_type(&bytes_to_string(part.value.as_deref()).to_lowercase())
+    builtin_return_type(&bytes_to_string(part.value).to_lowercase())
 }
 
 /// Internal functions returning the same scalar in every case across PHP 7
@@ -479,7 +488,7 @@ fn class_name_from_new(new: &ExprNew<'_>) -> Option<String> {
     let [Node::NamePart(part)] = name.parts.as_deref()? else {
         return None;
     };
-    Some(bytes_to_string(part.value.as_deref()))
+    Some(bytes_to_string(part.value))
 }
 
 fn is_numeric_type(type_name: &str) -> bool {
@@ -490,12 +499,12 @@ fn is_numeric_type(type_name: &str) -> bool {
 /// name. Nullable, union and intersection types are unresolved.
 fn builtin_type_name(type_node: Option<&Node<'_>>) -> Option<String> {
     match type_node? {
-        Node::Identifier(identifier) => Some(bytes_to_string(identifier.value.as_deref())),
+        Node::Identifier(identifier) => Some(bytes_to_string(identifier.value)),
         Node::Name(name) => {
             let [Node::NamePart(part)] = name.parts.as_deref()? else {
                 return None;
             };
-            Some(bytes_to_string(part.value.as_deref()))
+            Some(bytes_to_string(part.value))
         }
         _ => None,
     }
@@ -503,7 +512,7 @@ fn builtin_type_name(type_node: Option<&Node<'_>>) -> Option<String> {
 
 /// Every parameter name mapped to its declared type, untyped ones included.
 fn parameter_type_map<'t, 'a>(
-    params: &'t Option<Vec<Node<'a>>>,
+    params: &'t Option<crate::ast::Vec<'a, Node<'a>>>,
 ) -> HashMap<String, Option<&'t Node<'a>>> {
     let mut types = HashMap::new();
     for parameter in params.iter().flatten() {
@@ -525,7 +534,7 @@ fn parameter_type_map<'t, 'a>(
 /// unresolved.
 fn declared_type_name(type_node: &Node<'_>) -> Option<String> {
     match type_node {
-        Node::Identifier(identifier) => Some(bytes_to_string(identifier.value.as_deref())),
+        Node::Identifier(identifier) => Some(bytes_to_string(identifier.value)),
         Node::Nullable(nullable) => declared_type_name(nullable.expr.as_ref()?),
         Node::Name(name) => trailing_name_part(&name.parts),
         Node::NameFullyQualified(name) => trailing_name_part(&name.parts),
@@ -534,9 +543,9 @@ fn declared_type_name(type_node: &Node<'_>) -> Option<String> {
     }
 }
 
-fn trailing_name_part(parts: &Option<Vec<Node<'_>>>) -> Option<String> {
+fn trailing_name_part(parts: &Option<crate::ast::Vec<'_, Node<'_>>>) -> Option<String> {
     match parts.as_deref()?.last()? {
-        Node::NamePart(part) => Some(bytes_to_string(part.value.as_deref())),
+        Node::NamePart(part) => Some(bytes_to_string(part.value)),
         _ => None,
     }
 }
@@ -552,7 +561,7 @@ fn variable_name(node: Option<&Node<'_>>) -> Option<String> {
 
 fn identifier_name(node: Option<&Node<'_>>) -> Option<String> {
     match node {
-        Some(Node::Identifier(identifier)) => Some(bytes_to_string(identifier.value.as_deref())),
+        Some(Node::Identifier(identifier)) => Some(bytes_to_string(identifier.value)),
         _ => None,
     }
 }

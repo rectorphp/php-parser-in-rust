@@ -18,4 +18,5 @@ pub(crate) mod php8;
 pub(crate) mod pos_builder;
 pub(crate) mod scanner;
 
+pub use ast::Arena;
 pub use parser::{Config, ParseResult, parse};

@@ -3,6 +3,7 @@
 //! and where the Go parser detects errors, recovers and discards tokens, which
 //! the recursive descent parser then follows.
 
+use crate::ast::Arena;
 use crate::errors::Error;
 use crate::position::Position;
 use crate::scanner::Lexer;
@@ -109,14 +110,14 @@ fn error_shift(state: i32) -> Option<i32> {
     None
 }
 
-pub(super) fn recognize(source: &[u8], version: Version) -> Guide {
+pub(super) fn recognize<'a>(arena: &'a Arena, source: &'a [u8], version: Version) -> Guide {
     let mut guide = Guide {
         points: Vec::new(),
         discards: Vec::new(),
         errors: Vec::new(),
         aborted: false,
     };
-    let mut lexer = Lexer::new(source, version);
+    let mut lexer = Lexer::new(arena, source, version);
     let mut lexed: u32 = 0;
     let mut last_pos: Option<Position> = None;
     let mut stack: Vec<i32> = Vec::with_capacity(64);
