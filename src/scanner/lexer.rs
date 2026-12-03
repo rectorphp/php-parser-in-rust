@@ -1016,24 +1016,28 @@ impl<'a, const PHP8: bool> GenericLexer<'a, PHP8> {
     }
 
     /// End of a single quoted string body from `i`, or whether input ended after a backslash.
-    fn scan_single_quoted(&mut self, mut i: usize) -> Result<usize, bool> {
+    fn scan_single_quoted(&mut self, start: usize) -> Result<usize, bool> {
         let data = self.data;
-        let mut escaped = false;
-        while i < data.len() {
-            let c = data[i];
-            if is_newline(c) {
-                self.nl(i);
+        let mut i = start;
+        let result = loop {
+            match memchr::memchr2(b'\\', b'\'', &data[i..]) {
+                None => break Err(false),
+                Some(offset) if data[i + offset] == b'\'' => break Ok(i + offset + 1),
+                // a backslash escapes the next byte
+                Some(offset) if i + offset + 1 >= data.len() => break Err(true),
+                Some(offset) => i += offset + 2,
             }
-            if escaped {
-                escaped = false;
-            } else if c == b'\\' {
-                escaped = true;
-            } else if c == b'\'' {
-                return Ok(i + 1);
-            }
-            i += 1;
+        };
+        self.nl_range(start, result.unwrap_or(data.len()));
+        result
+    }
+
+    /// The Go `new_line` action for every line break in `data[from..to]`.
+    #[inline]
+    fn nl_range(&mut self, from: usize, to: usize) {
+        for offset in memchr::memchr2_iter(b'\n', b'\r', &self.data[from..to]) {
+            self.nl(from + offset);
         }
-        Err(escaped)
     }
 
     /// Resumes the string body after a stale `cs`: a closing quote ends a string token
@@ -1119,18 +1123,27 @@ impl<'a, const PHP8: bool> GenericLexer<'a, PHP8> {
     /// `line_comment` body from `i` up to a newline or `?>`.
     fn line_comment(&mut self, tkn: &mut Token<'a>, mut i: usize) -> Step {
         let data = self.data;
-        while i < data.len() {
-            let c = data[i];
-            let prev = data[i - 1];
-            let close_tag = c == b'?' && i + 1 < data.len() && data[i + 1] == b'>';
-            let after_newline = !(c == b'\n' && prev == b'\r') && is_newline(prev);
-            if close_tag || after_newline {
+        // ends after the first line break, or before a closing tag
+        loop {
+            let Some(offset) = memchr::memchr3(b'\n', b'\r', b'?', &data[i..]) else {
+                i = data.len();
                 break;
+            };
+            i += offset;
+            if data[i] == b'?' {
+                if self.peek_is(i + 1, b'>') {
+                    break;
+                }
+                i += 1;
+                continue;
             }
-            if is_newline(c) {
+            self.nl(i);
+            if data[i] == b'\r' && self.peek_is(i + 1, b'\n') {
+                i += 1;
                 self.nl(i);
             }
             i += 1;
+            break;
         }
         if data[self.ts..i].ends_with(b"?>") {
             i -= 2;
@@ -1139,17 +1152,11 @@ impl<'a, const PHP8: bool> GenericLexer<'a, PHP8> {
     }
 
     /// End of a block comment whose body starts at `i`, if it is closed.
-    fn block_comment_end(&mut self, mut i: usize) -> Option<usize> {
+    fn block_comment_end(&mut self, i: usize) -> Option<usize> {
         let data = self.data;
-        while i < data.len() {
-            match data[i] {
-                b'*' if self.peek_is(i + 1, b'/') => return Some(i + 2),
-                b'\r' | b'\n' => self.nl(i),
-                _ => {}
-            }
-            i += 1;
-        }
-        None
+        let end = memchr::memmem::find(&data[i..], b"*/").map(|offset| i + offset + 2);
+        self.nl_range(i, end.unwrap_or(data.len()));
+        end
     }
 
     fn block_comment(&mut self, tkn: &mut Token<'a>, end: usize) -> Step {
