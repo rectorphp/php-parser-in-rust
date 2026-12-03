@@ -22,6 +22,12 @@ CI reruns this on every push and every 12 hours, see the **Summary** of the Benc
 bench/compare.sh ./laravel
 ```
 
+What keeps it fast:
+
+- the whole tree lives in one arena, so there is no allocation per node and nothing to free node by node
+- the lexer allocates each token once; nodes hold a reference to it
+- comments and strings are scanned with SIMD search (`memchr`)
+
 ## Usage
 
 ```rust
