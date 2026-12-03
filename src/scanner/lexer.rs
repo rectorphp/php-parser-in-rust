@@ -5,8 +5,7 @@
 //! keeps the Go quirks (line breaks the Go lexer never records, the cursor moved
 //! by the flexible heredoc check, panics on some malformed input).
 
-use std::borrow::Cow;
-
+use crate::ast::Arena;
 use crate::errors::Error;
 use crate::position::Position;
 use crate::token::{Token, TokenId};
@@ -227,7 +226,10 @@ fn cast<const PHP8: bool>(word: &[u8]) -> Option<TokenId> {
 
 /// PHP lexer shared by the php8 (`PHP8 = true`) and legacy php5/php7 parsers.
 pub(crate) struct GenericLexer<'a, const PHP8: bool> {
+    arena: &'a Arena,
     data: &'a [u8],
+    /// Free-floating tokens collected for the next token.
+    skipped: Vec<Token<'a>>,
     /// Flexible heredoc closing labels, PHP 7.3 and later.
     flexible_heredoc: bool,
     p: usize,
@@ -246,9 +248,11 @@ pub(crate) struct GenericLexer<'a, const PHP8: bool> {
 }
 
 impl<'a, const PHP8: bool> GenericLexer<'a, PHP8> {
-    pub(crate) fn new(data: &'a [u8], version: Version) -> Self {
+    pub(crate) fn new(arena: &'a Arena, data: &'a [u8], version: Version) -> Self {
         GenericLexer {
+            arena,
             data,
+            skipped: Vec::new(),
             flexible_heredoc: version >= Version::new(7, 3),
             p: 0,
             ts: 0,
@@ -298,8 +302,9 @@ impl<'a, const PHP8: bool> GenericLexer<'a, PHP8> {
                 Step::Emit(id) => {
                     self.cs = self.state;
                     tkn.id = id;
-                    tkn.value = Some(Cow::Borrowed(&self.data[self.ts..self.te]));
+                    tkn.value = Some(&self.data[self.ts..self.te]);
                     tkn.position = Some(self.position());
+                    tkn.free_floating = self.take_skipped();
                     return tkn;
                 }
                 Step::Continue => {
@@ -311,8 +316,20 @@ impl<'a, const PHP8: bool> GenericLexer<'a, PHP8> {
                 Step::Fail => self.state = State::Error,
             }
         }
-        tkn.value = Some(Cow::Borrowed(&self.data[self.ts..self.te]));
+        tkn.value = Some(&self.data[self.ts..self.te]);
+        tkn.free_floating = self.take_skipped();
         tkn
+    }
+
+    /// Moves the collected free-floating tokens into the arena.
+    #[inline]
+    fn take_skipped(&mut self) -> Option<&'a [Token<'a>]> {
+        if self.skipped.is_empty() {
+            return None;
+        }
+        let list = self.arena.alloc_slice_copy(&self.skipped);
+        self.skipped.clear();
+        Some(list)
     }
 
     #[inline]
@@ -375,18 +392,16 @@ impl<'a, const PHP8: bool> GenericLexer<'a, PHP8> {
     }
 
     /// Adds `data[ts..end]` as a free-floating token and goes on scanning.
-    fn skip(&mut self, tkn: &mut Token<'a>, end: usize, id: TokenId) -> Step {
+    fn skip(&mut self, _tkn: &mut Token<'a>, end: usize, id: TokenId) -> Step {
         self.te = end;
         self.p = end;
         let skipped = Token {
             id,
-            value: Some(Cow::Borrowed(&self.data[self.ts..self.te])),
+            value: Some(&self.data[self.ts..self.te]),
             position: Some(self.position()),
             free_floating: None,
         };
-        tkn.free_floating
-            .get_or_insert_with(|| Vec::with_capacity(2))
-            .push(skipped);
+        self.skipped.push(skipped);
         Step::Continue
     }
 
