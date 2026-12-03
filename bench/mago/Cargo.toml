@@ -1,0 +1,17 @@
+[package]
+name = "bench-mago"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+mago-allocator = "1.62.0"
+mago-database = "1.62.0"
+mago-syntax = "1.62.0"
+
+[profile.release]
+codegen-units = 1
+lto = true
+
+# standalone, so mago stays out of the parser's dependencies
+[workspace]
