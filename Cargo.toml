@@ -5,6 +5,7 @@ edition = "2024"
 
 [dependencies]
 bumpalo = { version = "3", features = ["collections"] }
+memchr = "2"
 
 [profile.release]
 codegen-units = 1
