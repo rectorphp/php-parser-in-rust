@@ -1,12 +1,11 @@
-use std::borrow::Cow;
-
-use php_parser::ast::*;
+use php_parser::ast::{self, *};
 use php_parser::version::Version;
 use php_parser::visitor::classresolver::{Registry, resolve_names};
 use php_parser::{Config, parse};
 
-fn parse_root(source: &str, version: Version) -> Node<'_> {
+fn parse_root<'a>(arena: &'a Arena, source: &'a str, version: Version) -> Node<'a> {
     let result = parse(
+        arena,
         source.as_bytes(),
         Config {
             version: Some(version),
@@ -22,83 +21,93 @@ fn with_registry(source: &str, check: impl FnOnce(&Registry<'_, '_>)) {
 }
 
 fn with_registry_version(source: &str, version: Version, check: impl FnOnce(&Registry<'_, '_>)) {
-    let mut root = parse_root(source, version);
+    let arena = Arena::new();
+    let mut root = parse_root(&arena, source, version);
     let mut registry = Registry::new();
-    registry.collect(&mut root);
+    registry.collect(&arena, &mut root);
     check(&registry);
 }
 
-fn identifier(value: &'static str) -> Option<Node<'static>> {
+fn list<'a, const N: usize>(
+    arena: &'a Arena,
+    nodes: [Node<'a>; N],
+) -> Option<ast::Vec<'a, Node<'a>>> {
+    Some(ast::Vec::from_iter_in(nodes, arena))
+}
+
+fn identifier<'a>(arena: &'a Arena, value: &'static str) -> Option<Node<'a>> {
     Some(
         Identifier {
-            value: Some(Cow::Borrowed(value.as_bytes())),
+            value: Some(value.as_bytes()),
             ..Default::default()
         }
-        .into(),
+        .node(arena),
     )
 }
 
-fn method(name: &'static str, params: &[&'static str]) -> Node<'static> {
-    let params = params
-        .iter()
-        .map(|param| {
-            Parameter {
-                var: Some(
-                    ExprVariable {
-                        name: identifier(param),
-                        ..Default::default()
-                    }
-                    .into(),
-                ),
-                ..Default::default()
-            }
-            .into()
-        })
-        .collect();
+fn method<'a>(arena: &'a Arena, name: &'static str, params: &[&'static str]) -> Node<'a> {
+    let params = params.iter().map(|param| {
+        Parameter {
+            var: Some(
+                ExprVariable {
+                    name: identifier(arena, param),
+                    ..Default::default()
+                }
+                .node(arena),
+            ),
+            ..Default::default()
+        }
+        .node(arena)
+    });
     StmtClassMethod {
-        name: identifier(name),
-        params: Some(params),
+        name: identifier(arena, name),
+        params: Some(ast::Vec::from_iter_in(params, arena)),
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
 /// A hand-built tree: `class Base { function sum($a, $b) {} } class Child extends Base {}`.
 #[test]
 fn registry_hand_built_inherited_method() {
-    let mut root: Node<'static> = Root {
-        stmts: Some(vec![
-            StmtClass {
-                name: identifier("Base"),
-                stmts: Some(vec![method("sum", &["$a", "$b"])]),
-                ..Default::default()
-            }
-            .into(),
-            StmtClass {
-                name: identifier("Child"),
-                extends: Some(
-                    Name {
-                        parts: Some(vec![
-                            NamePart {
-                                value: Some(Cow::Borrowed(b"Base")),
-                                ..Default::default()
-                            }
-                            .into(),
-                        ]),
-                        ..Default::default()
-                    }
-                    .into(),
-                ),
-                ..Default::default()
-            }
-            .into(),
-        ]),
+    let arena = Arena::new();
+    let mut root: Node<'_> = Root {
+        stmts: list(
+            &arena,
+            [
+                StmtClass {
+                    name: identifier(&arena, "Base"),
+                    stmts: list(&arena, [method(&arena, "sum", &["$a", "$b"])]),
+                    ..Default::default()
+                }
+                .node(&arena),
+                StmtClass {
+                    name: identifier(&arena, "Child"),
+                    extends: Some(
+                        Name {
+                            parts: list(
+                                &arena,
+                                [NamePart {
+                                    value: Some(b"Base"),
+                                    ..Default::default()
+                                }
+                                .node(&arena)],
+                            ),
+                            ..Default::default()
+                        }
+                        .node(&arena),
+                    ),
+                    ..Default::default()
+                }
+                .node(&arena),
+            ],
+        ),
         ..Default::default()
     }
-    .into();
+    .node(&arena);
 
     let mut registry = Registry::new();
-    registry.collect(&mut root);
+    registry.collect(&arena, &mut root);
 
     assert_eq!(
         Some(2),
@@ -207,7 +216,9 @@ class Calculator
 
 #[test]
 fn registry_namespaced_inheritance() {
+    let arena = Arena::new();
     let mut base_root = parse_root(
+        &arena,
         "<?php
 namespace App\\Base;
 
@@ -218,6 +229,7 @@ class Controller
         Version::new(7, 2),
     );
     let mut child_root = parse_root(
+        &arena,
         "<?php
 namespace App\\Web;
 
@@ -228,8 +240,8 @@ class RoomController extends Controller {}",
     );
 
     let mut registry = Registry::new();
-    registry.collect(&mut base_root);
-    registry.collect(&mut child_root);
+    registry.collect(&arena, &mut base_root);
+    registry.collect(&arena, &mut child_root);
 
     assert_eq!(
         Some(1),
@@ -719,7 +731,9 @@ class Service
 
 #[test]
 fn registry_collect_traits_resolves_reference() {
+    let arena = Arena::new();
     let mut class_root = parse_root(
+        &arena,
         "<?php
 class Service
 {
@@ -728,6 +742,7 @@ class Service
         Version::new(8, 2),
     );
     let mut trait_root = parse_root(
+        &arena,
         "<?php
 trait HasCache
 {
@@ -737,10 +752,10 @@ trait HasCache
     );
 
     let mut registry = Registry::new();
-    registry.collect(&mut class_root);
+    registry.collect(&arena, &mut class_root);
     assert!(registry.has_unresolved_trait_reference());
 
-    resolve_names(&mut trait_root);
+    resolve_names(&arena, &mut trait_root);
     registry.collect_traits_with_resolved_names(&trait_root);
 
     assert!(!registry.has_unresolved_trait_reference());
@@ -749,7 +764,9 @@ trait HasCache
 
 #[test]
 fn registry_collect_traits_skips_classes() {
+    let arena = Arena::new();
     let mut root = parse_root(
+        &arena,
         "<?php
 trait HasCache
 {
@@ -762,7 +779,7 @@ class VendorClass
         Version::new(8, 2),
     );
 
-    resolve_names(&mut root);
+    resolve_names(&arena, &mut root);
     let mut registry = Registry::new();
     registry.collect_traits_with_resolved_names(&root);
 

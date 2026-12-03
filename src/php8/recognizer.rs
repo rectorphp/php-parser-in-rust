@@ -2,6 +2,7 @@
 //! runs on input with syntax errors, to report them exactly like Go: verbose
 //! messages, positions, interleaving with lexer errors, and aborted parses.
 
+use crate::ast::Arena;
 use crate::errors::Error;
 use crate::position::Position;
 use crate::token::{Token, TokenId};
@@ -139,9 +140,9 @@ fn error_message(state: i32, look_ahead: i32) -> String {
 }
 
 /// Run the goyacc driver over `source`.
-pub(super) fn recognize(source: &[u8], version: Version) -> Outcome {
+pub(super) fn recognize<'a>(arena: &'a Arena, source: &'a [u8], version: Version) -> Outcome {
     let mut input = Input {
-        lexer: Lexer::new(source, version),
+        lexer: Lexer::new(arena, source, version),
         peeked: None,
         current: None,
         errors: Vec::new(),

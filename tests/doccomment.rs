@@ -1,11 +1,13 @@
-use php_parser::ast::Node;
+use php_parser::ast::{Arena, Node};
 use php_parser::version::Version;
 use php_parser::visitor::doccomment::{get_doc_comment, get_doc_comment_text};
 use php_parser::{Config, parse};
 
 /// Parse `source` and run `check` on its first class, top-level or in a namespace.
 fn with_first_class(source: &str, check: impl FnOnce(&Node<'_>)) {
+    let arena = Arena::new();
     let result = parse(
+        &arena,
         source.as_bytes(),
         Config {
             version: Some(Version::new(8, 4)),

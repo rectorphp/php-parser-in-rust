@@ -1,6 +1,4 @@
-use std::borrow::Cow;
-
-use php_parser::ast::*;
+use php_parser::ast::{self, *};
 use php_parser::position::Position;
 use php_parser::typescope::{self, Scopes};
 use php_parser::version::Version;
@@ -10,7 +8,9 @@ use php_parser::{Config, parse};
 /// Parse a source holding one class with one assignment and run `check` on
 /// the class scopes and the assignment.
 fn with_class_and_assign(source: &str, check: impl FnOnce(&Scopes<'_, '_>, &ExprAssign<'_>)) {
+    let arena = Arena::new();
     let result = parse(
+        &arena,
         source.as_bytes(),
         Config {
             version: Some(Version::new(8, 1)),
@@ -427,83 +427,94 @@ class OrderService
     }
 }
 
-fn identifier(value: &'static str) -> Option<Node<'static>> {
+fn list<'a, const N: usize>(
+    arena: &'a Arena,
+    nodes: [Node<'a>; N],
+) -> Option<ast::Vec<'a, Node<'a>>> {
+    Some(ast::Vec::from_iter_in(nodes, arena))
+}
+
+fn identifier<'a>(arena: &'a Arena, value: &'static str) -> Option<Node<'a>> {
     Some(
         Identifier {
-            value: Some(Cow::Borrowed(value.as_bytes())),
+            value: Some(value.as_bytes()),
             ..Default::default()
         }
-        .into(),
+        .node(arena),
     )
 }
 
-fn variable(value: &'static str) -> Node<'static> {
+fn variable<'a>(arena: &'a Arena, value: &'static str) -> Node<'a> {
     ExprVariable {
-        name: identifier(value),
+        name: identifier(arena, value),
         ..Default::default()
     }
-    .into()
+    .node(arena)
 }
 
 /// A hand-built `function boot(int $x) { $y = $x + 1.5; }`: `$y` traces
 /// through the assignment and the typed parameter to float.
 #[test]
 fn resolve_value_hand_built_arithmetic() {
-    let class: Node<'static> = StmtClass {
-        name: identifier("Service"),
-        stmts: Some(vec![
-            StmtClassMethod {
+    let arena = Arena::new();
+    let class: Node<'_> = StmtClass {
+        name: identifier(&arena, "Service"),
+        stmts: list(
+            &arena,
+            [StmtClassMethod {
                 position: Some(Position::new(1, 5, 0, 100)),
-                name: identifier("boot"),
-                params: Some(vec![
-                    Parameter {
-                        r#type: identifier("int"),
-                        var: Some(variable("$x")),
+                name: identifier(&arena, "boot"),
+                params: list(
+                    &arena,
+                    [Parameter {
+                        r#type: identifier(&arena, "int"),
+                        var: Some(variable(&arena, "$x")),
                         ..Default::default()
                     }
-                    .into(),
-                ]),
+                    .node(&arena)],
+                ),
                 stmt: Some(
                     StmtStmtList {
-                        stmts: Some(vec![
-                            StmtExpression {
+                        stmts: list(
+                            &arena,
+                            [StmtExpression {
                                 expr: Some(
                                     ExprAssign {
                                         position: Some(Position::new(2, 2, 10, 20)),
-                                        var: Some(variable("$y")),
+                                        var: Some(variable(&arena, "$y")),
                                         expr: Some(
                                             ExprBinaryPlus {
-                                                left: Some(variable("$x")),
+                                                left: Some(variable(&arena, "$x")),
                                                 right: Some(
                                                     ScalarDnumber {
-                                                        value: Some(Cow::Borrowed(b"1.5")),
+                                                        value: Some(b"1.5"),
                                                         ..Default::default()
                                                     }
-                                                    .into(),
+                                                    .node(&arena),
                                                 ),
                                                 ..Default::default()
                                             }
-                                            .into(),
+                                            .node(&arena),
                                         ),
                                         ..Default::default()
                                     }
-                                    .into(),
+                                    .node(&arena),
                                 ),
                                 ..Default::default()
                             }
-                            .into(),
-                        ]),
+                            .node(&arena)],
+                        ),
                         ..Default::default()
                     }
-                    .into(),
+                    .node(&arena),
                 ),
                 ..Default::default()
             }
-            .into(),
-        ]),
+            .node(&arena)],
+        ),
         ..Default::default()
     }
-    .into();
+    .node(&arena);
 
     let scopes = typescope::collect(&class);
     let inside = Position::new(3, 3, 30, 32);
@@ -511,13 +522,19 @@ fn resolve_value_hand_built_arithmetic() {
 
     assert_eq!(
         Some("float".to_string()),
-        scopes.resolve_value(&variable("$y"), Some(&inside))
+        scopes.resolve_value(&variable(&arena, "$y"), Some(&inside))
     );
     assert_eq!(
         Some("int".to_string()),
-        scopes.resolve_value(&variable("$x"), Some(&inside))
+        scopes.resolve_value(&variable(&arena, "$x"), Some(&inside))
     );
-    assert_eq!(None, scopes.resolve_class(&variable("$y"), Some(&inside)));
-    assert_eq!(None, scopes.resolve_value(&variable("$y"), Some(&outside)));
+    assert_eq!(
+        None,
+        scopes.resolve_class(&variable(&arena, "$y"), Some(&inside))
+    );
+    assert_eq!(
+        None,
+        scopes.resolve_value(&variable(&arena, "$y"), Some(&outside))
+    );
     assert!(typescope::is_builtin_type("float"));
 }

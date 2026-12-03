@@ -1,7 +1,7 @@
 //! Token handling, positions, statement-list error recovery and the helper
 //! values the grammar actions pass around.
 
-use crate::ast::{Identifier, Node};
+use crate::ast::{Arena, Identifier, IntoNode, Node, Vec};
 use crate::errors::Error;
 use crate::position::Position;
 use crate::scanner::Lexer;
@@ -53,21 +53,25 @@ pub(super) type PResult<T> = Result<T, SyntaxError>;
 /// Go `ParserSeparatedList`: nil lists stay `None`.
 #[derive(Default)]
 pub(super) struct SepList<'a> {
-    pub items: Option<Vec<Node<'a>>>,
-    pub seps: Option<Vec<Token<'a>>>,
+    pub items: Option<Vec<'a, Node<'a>>>,
+    pub seps: Option<Vec<'a, Token<'a>>>,
 }
 
 impl<'a> SepList<'a> {
-    pub fn one(node: Node<'a>) -> Self {
+    pub fn one(arena: &'a Arena, node: Node<'a>) -> Self {
         SepList {
-            items: Some(vec![node]),
+            items: Some(bumpalo::vec![in arena; node]),
             seps: None,
         }
     }
 
-    pub fn push(&mut self, sep: Token<'a>, node: Node<'a>) {
-        self.seps.get_or_insert_with(Vec::new).push(sep);
-        self.items.get_or_insert_with(Vec::new).push(node);
+    pub fn push(&mut self, arena: &'a Arena, sep: Token<'a>, node: Node<'a>) {
+        self.seps
+            .get_or_insert_with(|| Vec::new_in(arena))
+            .push(sep);
+        self.items
+            .get_or_insert_with(|| Vec::new_in(arena))
+            .push(node);
     }
 }
 
@@ -76,8 +80,8 @@ impl<'a> SepList<'a> {
 pub(super) struct ArgList<'a> {
     pub position: Option<Position>,
     pub open: Option<Token<'a>>,
-    pub args: Option<Vec<Node<'a>>>,
-    pub seps: Option<Vec<Token<'a>>>,
+    pub args: Option<Vec<'a, Node<'a>>>,
+    pub seps: Option<Vec<'a, Token<'a>>>,
     pub close: Option<Token<'a>>,
 }
 
@@ -95,23 +99,24 @@ pub(super) fn pos(node: &Node<'_>) -> Option<Position> {
 }
 
 #[inline]
-pub(super) fn first_pos(list: Option<&Vec<Node<'_>>>) -> Option<Position> {
+pub(super) fn first_pos(list: Option<&Vec<'_, Node<'_>>>) -> Option<Position> {
     list.and_then(|list| list.first()).and_then(Node::position)
 }
 
 #[inline]
-pub(super) fn last_pos(list: Option<&Vec<Node<'_>>>) -> Option<Position> {
+pub(super) fn last_pos(list: Option<&Vec<'_, Node<'_>>>) -> Option<Position> {
     list.and_then(|list| list.last()).and_then(Node::position)
 }
 
 /// Identifier node holding `token`.
-pub(super) fn ident(token: Token<'_>) -> Node<'_> {
-    Node::from(Identifier {
+pub(super) fn ident<'a>(arena: &'a Arena, token: Token<'a>) -> Node<'a> {
+    Identifier {
         position: span(token.position, token.position),
-        value: token.value.clone(),
+        value: token.value,
         identifier_tkn: Some(token),
         ..Default::default()
-    })
+    }
+    .node(arena)
 }
 
 /// Go `strconv.Atoi` success on 64-bit platforms.
@@ -142,6 +147,7 @@ pub(super) fn atoi_ok(bytes: &[u8]) -> bool {
 }
 
 pub(super) struct Parser<'a> {
+    pub arena: &'a Arena,
     lexer: Lexer<'a>,
     /// Current lookahead token.
     pub tok: Token<'a>,
@@ -160,14 +166,15 @@ pub(super) struct Parser<'a> {
     last_recovery: Option<u32>,
     /// Errors raised by grammar actions, with the number of lexer errors and
     /// the token index at that point.
-    pub semantic: Vec<(usize, u32, Error)>,
+    pub semantic: std::vec::Vec<(usize, u32, Error)>,
 }
 
 impl<'a> Parser<'a> {
-    pub fn new(source: &'a [u8], version: Version, guide: Option<Guide>) -> Self {
-        let mut lexer = Lexer::new(source, version);
+    pub fn new(arena: &'a Arena, source: &'a [u8], version: Version, guide: Option<Guide>) -> Self {
+        let mut lexer = Lexer::new(arena, source, version);
         let tok = lexer.lex();
         let mut parser = Parser {
+            arena,
             lexer,
             cur: tok.id,
             tok,
@@ -178,13 +185,13 @@ impl<'a> Parser<'a> {
             depth: 0,
             target: 0,
             last_recovery: None,
-            semantic: Vec::new(),
+            semantic: std::vec::Vec::new(),
         };
         parser.mark_point();
         parser
     }
 
-    pub fn into_lexer_errors(self) -> Vec<Error> {
+    pub fn into_lexer_errors(self) -> std::vec::Vec<Error> {
         self.lexer.errors
     }
 

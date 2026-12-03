@@ -1,7 +1,7 @@
 //! Port of Go `internal/position/position_test.go`.
 
 use super::*;
-use crate::ast::Identifier;
+use crate::ast::{Arena, Identifier, IntoNode};
 
 fn pos(start_line: i32, end_line: i32, start_pos: i32, end_pos: i32) -> Position {
     Position::new(start_line, end_line, start_pos, end_pos)
@@ -9,17 +9,20 @@ fn pos(start_line: i32, end_line: i32, start_pos: i32, end_pos: i32) -> Position
 
 fn tkn(position: Position) -> Token<'static> {
     Token {
-        value: Some(b"foo".as_slice().into()),
+        value: Some(b"foo"),
         position: Some(position),
         ..Token::default()
     }
 }
 
 fn ident(position: Position) -> Node<'static> {
-    Node::Identifier(Box::new(Identifier {
+    // the arena has to outlive the test
+    let arena: &'static Arena = Box::leak(Box::default());
+    Identifier {
         position: Some(position),
         ..Identifier::default()
-    }))
+    }
+    .node(arena)
 }
 
 #[test]

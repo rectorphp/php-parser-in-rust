@@ -6,6 +6,7 @@
 
 use std::cell::OnceCell;
 use std::collections::{HashMap, HashSet};
+use std::vec::Vec;
 
 use crate::ast::*;
 use crate::visitor::nsresolver::{attributes_resolved_name, resolved_name};
@@ -57,8 +58,8 @@ impl<'t, 'a> Registry<'t, 'a> {
 
     /// Resolve the names of `root`, then record every class declared under it.
     /// Variadic methods are omitted so calls to them are never matched.
-    pub fn collect(&mut self, root: &'t mut Node<'a>) {
-        resolve_names(root);
+    pub fn collect(&mut self, arena: &'a Arena, root: &'t mut Node<'a>) {
+        resolve_names(arena, root);
         self.collect_with_resolved_names(root);
     }
 
@@ -535,7 +536,7 @@ fn trait_fqns(stmts: &[Node<'_>]) -> Vec<String> {
 }
 
 /// Resolved names of `name_nodes`, dropping the unresolved ones.
-fn resolved_list(name_nodes: &Option<Vec<Node<'_>>>) -> Vec<String> {
+fn resolved_list(name_nodes: &Option<crate::ast::Vec<'_, Node<'_>>>) -> Vec<String> {
     name_nodes
         .iter()
         .flatten()
@@ -582,7 +583,11 @@ fn declared_properties(stmts: &[Node<'_>]) -> Vec<(String, &'static str)> {
                         continue;
                     };
                     // a parameter with no modifier promotes nothing
-                    if promoted.modifiers.as_ref().is_none_or(Vec::is_empty) {
+                    if promoted
+                        .modifiers
+                        .as_ref()
+                        .is_none_or(|modifiers| modifiers.is_empty())
+                    {
                         continue;
                     }
                     if let Some(name) = property_variable_name(promoted.var.as_ref()) {
@@ -597,12 +602,12 @@ fn declared_properties(stmts: &[Node<'_>]) -> Vec<(String, &'static str)> {
 }
 
 /// Visibility a modifier list declares, "public" when none is present.
-fn modifiers_visibility(modifiers: &Option<Vec<Node<'_>>>) -> &'static str {
+fn modifiers_visibility(modifiers: &Option<crate::ast::Vec<'_, Node<'_>>>) -> &'static str {
     for modifier in modifiers.iter().flatten() {
         let Node::Identifier(identifier) = modifier else {
             continue;
         };
-        let value = identifier.value.as_deref().unwrap_or_default();
+        let value = identifier.value.unwrap_or_default();
         for visibility in ["public", "protected", "private"] {
             if value.eq_ignore_ascii_case(visibility.as_bytes()) {
                 return visibility;
@@ -632,7 +637,7 @@ fn has_self_instantiation(class_node: &Node<'_>) -> bool {
         match new.class.as_ref() {
             // `static` is an Identifier the namespace resolver leaves untouched
             Some(Node::Identifier(identifier)) => {
-                let value = identifier.value.as_deref().unwrap_or_default();
+                let value = identifier.value.unwrap_or_default();
                 if value.eq_ignore_ascii_case(b"self") || value.eq_ignore_ascii_case(b"static") {
                     found = true;
                 }
@@ -665,8 +670,7 @@ fn reads_arguments(method: &StmtClassMethod<'_>) -> bool {
             _ => return,
         };
         if let Some([Node::NamePart(part)]) = parts.as_deref() {
-            let value =
-                String::from_utf8_lossy(part.value.as_deref().unwrap_or_default()).to_lowercase();
+            let value = String::from_utf8_lossy(part.value.unwrap_or_default()).to_lowercase();
             if matches!(
                 value.as_str(),
                 "func_get_args" | "func_get_arg" | "func_num_args"
@@ -679,7 +683,7 @@ fn reads_arguments(method: &StmtClassMethod<'_>) -> bool {
 }
 
 /// Variable name of each parameter in declared order; "" when unresolvable.
-fn parameter_names(parameters: &Option<Vec<Node<'_>>>) -> Vec<String> {
+fn parameter_names(parameters: &Option<crate::ast::Vec<'_, Node<'_>>>) -> Vec<String> {
     parameters
         .iter()
         .flatten()
@@ -697,14 +701,14 @@ fn parameter_names(parameters: &Option<Vec<Node<'_>>>) -> Vec<String> {
 
 fn identifier_name(node: Option<&Node<'_>>) -> Option<String> {
     match node {
-        Some(Node::Identifier(identifier)) => Some(
-            String::from_utf8_lossy(identifier.value.as_deref().unwrap_or_default()).into_owned(),
-        ),
+        Some(Node::Identifier(identifier)) => {
+            Some(String::from_utf8_lossy(identifier.value.unwrap_or_default()).into_owned())
+        }
         _ => None,
     }
 }
 
-fn is_variadic(parameters: &Option<Vec<Node<'_>>>) -> bool {
+fn is_variadic(parameters: &Option<crate::ast::Vec<'_, Node<'_>>>) -> bool {
     parameters
         .iter()
         .flatten()

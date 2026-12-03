@@ -6,46 +6,42 @@ use crate::ast::*;
 use crate::visitor::Visitor;
 use crate::visitor::traverser::traverse;
 
-/// Attribute key under which the resolved name is stored, as a `String`.
+/// Attribute key under which the resolved name is stored.
 pub const RESOLVED_NAME: &str = "resolvedName";
 
 /// Fully qualified name the resolver stored on `node`, if any.
-pub fn resolved_name<'n>(node: &'n Node<'_>) -> Option<&'n str> {
+pub fn resolved_name<'a>(node: &Node<'a>) -> Option<&'a str> {
     attributes_resolved_name(node.attributes())
 }
 
 /// Like [`resolved_name`], for a node struct's own attributes.
-pub fn attributes_resolved_name(attributes: &Attributes) -> Option<&str> {
-    attributes.get::<String>(RESOLVED_NAME).map(String::as_str)
+pub fn attributes_resolved_name<'a>(attributes: &Attributes<'a>) -> Option<&'a str> {
+    attributes.get(RESOLVED_NAME)
 }
 
 /// Run a [`NamespaceResolver`] over `root`.
-pub fn resolve_names(root: &mut Node<'_>) {
-    traverse(&mut NamespaceResolver::new(), root);
+pub fn resolve_names<'a>(arena: &'a Arena, root: &mut Node<'a>) {
+    traverse(&mut NamespaceResolver::new(arena), root);
 }
 
 /// Visitor storing the fully qualified name of every resolvable name and
 /// declaration in the node's attributes under [`RESOLVED_NAME`].
 #[derive(Debug)]
-pub struct NamespaceResolver {
+pub struct NamespaceResolver<'a> {
+    arena: &'a Arena,
     pub namespace: Namespace,
 }
 
-impl Default for NamespaceResolver {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl NamespaceResolver {
-    pub fn new() -> Self {
+impl<'a> NamespaceResolver<'a> {
+    pub fn new(arena: &'a Arena) -> Self {
         NamespaceResolver {
+            arena,
             namespace: Namespace::new(""),
         }
     }
 
     /// Register the alias a `use` declaration introduces.
-    pub fn add_alias(&mut self, use_type: &str, use_node: &Node<'_>, prefix: &[Node<'_>]) {
+    pub fn add_alias<'n>(&mut self, use_type: &str, use_node: &Node<'n>, prefix: &[Node<'n>]) {
         let Node::StmtUse(r#use) = use_node else {
             return;
         };
@@ -72,28 +68,30 @@ impl NamespaceResolver {
     }
 
     /// Store `node_name` prefixed by the current namespace on `attributes`.
-    pub fn add_namespaced_name(&self, attributes: &mut Attributes, node_name: &str) {
+    pub fn add_namespaced_name(&self, attributes: &mut Attributes<'a>, node_name: &str) {
         let resolved = if self.namespace.namespace.is_empty() {
             node_name.to_string()
         } else {
             format!("{}\\{}", self.namespace.namespace, node_name)
         };
-        attributes.set(RESOLVED_NAME, resolved);
+        attributes.set(self.arena, RESOLVED_NAME, &resolved);
     }
 
     /// Resolve a name node and store the result on it.
-    pub fn resolve_name(&self, name_node: Option<&mut Node<'_>>, alias_type: &str) {
+    pub fn resolve_name(&self, name_node: Option<&mut Node<'a>>, alias_type: &str) {
         let Some(name_node) = name_node else {
             return;
         };
         if let Some(resolved) = self.namespace.resolve_name(name_node, alias_type) {
-            name_node.attributes_mut().set(RESOLVED_NAME, resolved);
+            name_node
+                .attributes_mut()
+                .set(self.arena, RESOLVED_NAME, &resolved);
         }
     }
 
     /// Resolve a type declaration, descending into nullable, union and
     /// intersection types.
-    pub fn resolve_type(&self, node: Option<&mut Node<'_>>) {
+    pub fn resolve_type(&self, node: Option<&mut Node<'a>>) {
         let Some(node) = node else {
             return;
         };
@@ -111,7 +109,9 @@ impl NamespaceResolver {
             }
             Node::Name(type_node) => {
                 if let Some(builtin_type) = type_only_builtin(type_node) {
-                    type_node.attributes.set(RESOLVED_NAME, builtin_type);
+                    type_node
+                        .attributes
+                        .set(self.arena, RESOLVED_NAME, &builtin_type);
                     return;
                 }
                 self.resolve_name(Some(node), "");
@@ -123,7 +123,7 @@ impl NamespaceResolver {
         }
     }
 
-    fn resolve_parameter_types(&self, params: &mut Option<Vec<Node<'_>>>) {
+    fn resolve_parameter_types(&self, params: &mut Option<Vec<'a, Node<'a>>>) {
         for parameter in params.iter_mut().flatten() {
             if let Node::Parameter(parameter) = parameter {
                 self.resolve_type(parameter.r#type.as_mut());
@@ -131,20 +131,20 @@ impl NamespaceResolver {
         }
     }
 
-    fn resolve_names(&self, names: &mut Option<Vec<Node<'_>>>) {
+    fn resolve_names(&self, names: &mut Option<Vec<'a, Node<'a>>>) {
         for name in names.iter_mut().flatten() {
             self.resolve_name(Some(name), "");
         }
     }
 
-    fn add_declared_name(&self, attributes: &mut Attributes, name: &Option<Node<'_>>) {
+    fn add_declared_name(&self, attributes: &mut Attributes<'a>, name: &Option<Node<'_>>) {
         if let Some(name) = name {
             self.add_namespaced_name(attributes, &identifier_value(name));
         }
     }
 }
 
-impl<'a> Visitor<'a> for NamespaceResolver {
+impl<'a> Visitor<'a> for NamespaceResolver<'a> {
     fn stmt_namespace(&mut self, node: &mut StmtNamespace<'a>) {
         self.namespace = match &node.name {
             Some(name) => Namespace::new(&concat_name_parts(&[name_node_parts(Some(name))])),
@@ -426,7 +426,7 @@ impl Namespace {
     }
 }
 
-fn parts<'n, 'a>(parts: &'n Option<Vec<Node<'a>>>) -> &'n [Node<'a>] {
+fn parts<'n, 'a>(parts: &'n Option<Vec<'a, Node<'a>>>) -> &'n [Node<'a>] {
     parts.as_deref().unwrap_or_default()
 }
 
@@ -441,7 +441,7 @@ fn name_node_parts<'n, 'a>(node: Option<&'n Node<'a>>) -> &'n [Node<'a>] {
 }
 
 fn concat_name_parts(groups: &[&[Node<'_>]]) -> String {
-    let mut segments = Vec::new();
+    let mut segments = std::vec::Vec::new();
     for group in groups {
         for part in group.iter() {
             if let Node::NamePart(part) = part {
@@ -453,7 +453,7 @@ fn concat_name_parts(groups: &[&[Node<'_>]]) -> String {
 }
 
 fn name_part_value(part: &NamePart<'_>) -> String {
-    String::from_utf8_lossy(part.value.as_deref().unwrap_or_default()).into_owned()
+    String::from_utf8_lossy(part.value.unwrap_or_default()).into_owned()
 }
 
 fn name_part_lowercase(part: &NamePart<'_>) -> String {
@@ -463,7 +463,7 @@ fn name_part_lowercase(part: &NamePart<'_>) -> String {
 fn identifier_value(node: &Node<'_>) -> String {
     match node {
         Node::Identifier(identifier) => {
-            String::from_utf8_lossy(identifier.value.as_deref().unwrap_or_default()).into_owned()
+            String::from_utf8_lossy(identifier.value.unwrap_or_default()).into_owned()
         }
         _ => String::new(),
     }

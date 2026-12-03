@@ -8,8 +8,8 @@ pub fn to_string(node: &Node<'_>) -> String {
         Node::Name(n) => parts_to_string(n.parts.as_deref()),
         Node::NameFullyQualified(n) => parts_to_string(n.parts.as_deref()),
         Node::NameRelative(n) => parts_to_string(n.parts.as_deref()),
-        Node::NamePart(n) => lossy(n.value.as_deref()),
-        Node::Identifier(n) => lossy(n.value.as_deref()),
+        Node::NamePart(n) => lossy(n.value),
+        Node::Identifier(n) => lossy(n.value),
         _ => String::new(),
     }
 }
@@ -22,7 +22,7 @@ fn parts_to_string(parts: Option<&[Node<'_>]>) -> String {
     let mut segments = Vec::new();
     for part in parts.unwrap_or_default() {
         if let Node::NamePart(name_part) = part {
-            segments.push(lossy(name_part.value.as_deref()));
+            segments.push(lossy(name_part.value));
         }
     }
     segments.join("\\")

@@ -1,9 +1,9 @@
 //! Lays a tree out from scratch: replaces tokens and their free-floating
 //! whitespace so the printer writes uniformly formatted code. Port of the Go formatter.
 
-use std::borrow::Cow;
-use std::mem;
+use std::vec::Vec;
 
+use crate::ast::Vec as ArenaVec;
 use crate::ast::*;
 use crate::token::{Bytes, Token, TokenId};
 use crate::visitor::Visitor;
@@ -17,8 +17,9 @@ pub enum FormatterState {
 }
 
 /// Formatting visitor; run it with `node.accept(&mut formatter)`.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct Formatter<'a> {
+    arena: &'a Arena,
     state: FormatterState,
     indent: usize,
     free_floating: Vec<Token<'a>>,
@@ -27,7 +28,7 @@ pub struct Formatter<'a> {
     heredoc_closed: bool,
 }
 
-type Nodes<'a> = Option<Vec<Node<'a>>>;
+type Nodes<'a> = Option<ArenaVec<'a, Node<'a>>>;
 type Tkn<'a> = Option<Token<'a>>;
 
 const SPACES: &[u8] = b"                                                                                                                                ";
@@ -37,20 +38,23 @@ const fn c(byte: u8) -> TokenId {
 }
 
 fn bytes<'a>(value: &'static [u8]) -> Option<Bytes<'a>> {
-    Some(Cow::Borrowed(value))
+    Some(value)
 }
 
 /// Puts a body in braces where it ends with an if without an else, out of
 /// braces, which an else after it would belong to.
-fn brace_open_if<'a>(body: &mut Option<Node<'a>>) {
+fn brace_open_if<'a>(arena: &'a Arena, body: &mut Option<Node<'a>>) {
     if !opens_else(body.as_ref()) {
         return;
     }
     let inner = body.take().expect("opens_else implies a body");
-    *body = Some(Node::from(StmtStmtList {
-        stmts: Some(vec![inner]),
-        ..Default::default()
-    }));
+    *body = Some(
+        StmtStmtList {
+            stmts: Some(bumpalo::vec![in arena; inner]),
+            ..Default::default()
+        }
+        .node(arena),
+    );
 }
 
 fn opens_else(stmt: Option<&Node<'_>>) -> bool {
@@ -113,7 +117,7 @@ fn free_label(label: Vec<u8>, parts: &Nodes<'_>) -> Vec<u8> {
     let mut body = Vec::new();
     for part in parts.iter().flatten() {
         if let Node::ScalarEncapsedStringPart(text) = part {
-            body.extend_from_slice(text.value.as_deref().unwrap_or(&[]));
+            body.extend_from_slice(text.value.unwrap_or(&[]));
         }
     }
     let mut candidate = label.clone();
@@ -152,8 +156,14 @@ fn is_identifier_or_variable(node: &Option<Node<'_>>) -> bool {
 }
 
 impl<'a> Formatter<'a> {
-    pub fn new() -> Self {
-        Formatter::default()
+    pub fn new(arena: &'a Arena) -> Self {
+        Formatter {
+            arena,
+            state: FormatterState::default(),
+            indent: 0,
+            free_floating: Vec::new(),
+            heredoc_closed: false,
+        }
     }
 
     pub fn with_state(mut self, state: FormatterState) -> Self {
@@ -188,9 +198,9 @@ impl<'a> Formatter<'a> {
         }
         let width = self.indent * 4;
         let value = if width <= SPACES.len() {
-            Cow::Borrowed(&SPACES[..width])
+            &SPACES[..width]
         } else {
-            Cow::Owned(vec![b' '; width])
+            &*self.arena.alloc_slice_fill_copy(width, b' ')
         };
         self.free_floating.push(Token {
             id: TokenId::T_WHITESPACE,
@@ -199,7 +209,7 @@ impl<'a> Formatter<'a> {
         });
     }
 
-    fn get_free_floating(&mut self) -> Option<Vec<Token<'a>>> {
+    fn get_free_floating(&mut self) -> Option<&'a [Token<'a>]> {
         if self.state == FormatterState::Html {
             // The tag needs whitespace after it: a newline that follows will do.
             let after_newline = self
@@ -221,7 +231,9 @@ impl<'a> Formatter<'a> {
         if self.free_floating.is_empty() {
             None
         } else {
-            Some(mem::take(&mut self.free_floating))
+            let list = &*self.arena.alloc_slice_copy(&self.free_floating);
+            self.free_floating.clear();
+            Some(list)
         }
     }
 
@@ -259,7 +271,7 @@ impl<'a> Formatter<'a> {
     /// New token with the node's value, or the existing one taking the pending free-floating.
     fn value_token(&mut self, token: &mut Tkn<'a>, value: &Option<Bytes<'a>>) {
         match token {
-            None => *token = self.new_token(TokenId::T_STRING, value.clone()),
+            None => *token = self.new_token(TokenId::T_STRING, *value),
             Some(token) => token.free_floating = self.get_free_floating(),
         }
     }
@@ -287,10 +299,10 @@ impl<'a> Formatter<'a> {
         &mut self,
         nodes: &mut Nodes<'a>,
         separator: &'static [u8],
-    ) -> Option<Vec<Token<'a>>> {
+    ) -> Option<ArenaVec<'a, Token<'a>>> {
         let nodes = nodes.as_mut().filter(|nodes| !nodes.is_empty())?;
         let last = nodes.len() - 1;
-        let mut separators = Vec::with_capacity(last);
+        let mut separators = ArenaVec::with_capacity_in(last, self.arena);
         for (i, node) in nodes.iter_mut().enumerate() {
             node.accept(self);
             if i != last {
@@ -306,7 +318,7 @@ impl<'a> Formatter<'a> {
         &mut self,
         nodes: &mut Nodes<'a>,
         separator: &'static [u8],
-    ) -> Option<Vec<Token<'a>>> {
+    ) -> Option<ArenaVec<'a, Token<'a>>> {
         if nodes.as_ref().is_some_and(|nodes| !nodes.is_empty()) {
             self.format_list(nodes, separator)
         } else {
@@ -328,7 +340,7 @@ impl<'a> Formatter<'a> {
                         }),
                         ..Default::default()
                     };
-                    list.insert(i, Node::from(close));
+                    list.insert(i, close.node(self.arena));
                     i += 1;
                 }
             } else {
@@ -395,7 +407,7 @@ impl<'a> Formatter<'a> {
             value: bytes(b"<?php\n"),
             ..Default::default()
         });
-        for token in free_floating {
+        for &token in free_floating {
             if token.id == TokenId::T_OPEN_TAG
                 || (token.id == TokenId::T_WHITESPACE && rest.len() == 1)
             {
@@ -403,7 +415,7 @@ impl<'a> Formatter<'a> {
             }
             rest.push(token);
         }
-        end.free_floating = Some(rest);
+        end.free_floating = Some(self.arena.alloc_slice_copy(&rest));
     }
 
     /// Drops open tags left on the end token: the formatter turned the
@@ -415,16 +427,19 @@ impl<'a> Formatter<'a> {
         if let Some(Node::StmtInlineHtml(_)) = node.stmts.as_ref().and_then(|stmts| stmts.last()) {
             return;
         }
-        if let Some(list) = end.free_floating.as_mut() {
-            list.retain(|token| token.id != TokenId::T_OPEN_TAG);
-        }
-        if end
-            .free_floating
-            .as_ref()
-            .is_some_and(|list| list.is_empty())
-        {
-            end.free_floating = None;
-        }
+        let Some(list) = end.free_floating else {
+            return;
+        };
+        let kept: Vec<Token<'a>> = list
+            .iter()
+            .copied()
+            .filter(|token| token.id != TokenId::T_OPEN_TAG)
+            .collect();
+        end.free_floating = if kept.is_empty() {
+            None
+        } else {
+            Some(self.arena.alloc_slice_copy(&kept))
+        };
     }
 
     /// Braces a variable name a dimension follows: PHP 5 reads `$$a['b']` as
@@ -523,9 +538,9 @@ impl<'a> Formatter<'a> {
         types: &mut Nodes<'a>,
         id: TokenId,
         value: &'static [u8],
-    ) -> Option<Vec<Token<'a>>> {
-        let len = types.as_ref().map_or(0, Vec::len);
-        let mut separators = Vec::with_capacity(len.saturating_sub(1));
+    ) -> Option<ArenaVec<'a, Token<'a>>> {
+        let len = types.as_ref().map_or(0, |list| list.len());
+        let mut separators = ArenaVec::with_capacity_in(len.saturating_sub(1), self.arena);
         for (i, node) in types.iter_mut().flatten().enumerate() {
             node.accept(self);
             if i + 1 != len {
@@ -692,8 +707,8 @@ impl<'a> Visitor<'a> for Formatter<'a> {
         self.space();
         node.open_parenthesis_tkn = self.tk(c(b'('), b"(");
 
-        let len = node.types.as_ref().map_or(0, Vec::len);
-        let mut separators = Vec::with_capacity(len.saturating_sub(1));
+        let len = node.types.as_ref().map_or(0, |list| list.len());
+        let mut separators = ArenaVec::with_capacity_in(len.saturating_sub(1), self.arena);
         for (i, type_node) in node.types.iter_mut().flatten().enumerate() {
             type_node.accept(self);
 
@@ -1030,16 +1045,16 @@ impl<'a> Visitor<'a> for Formatter<'a> {
         node.semi_colon_tkn = None;
 
         // An else would bind into a body that ends with an if without one.
-        let else_if_count = node.else_if.as_ref().map_or(0, Vec::len);
+        let else_if_count = node.else_if.as_ref().map_or(0, |list| list.len());
         let has_else = node.r#else.is_some();
         if else_if_count > 0 || has_else {
-            brace_open_if(&mut node.stmt);
+            brace_open_if(self.arena, &mut node.stmt);
         }
         for (i, else_if) in node.else_if.iter_mut().flatten().enumerate() {
             if let Node::StmtElseIf(else_if) = else_if
                 && (i + 1 < else_if_count || has_else)
             {
-                brace_open_if(&mut else_if.stmt);
+                brace_open_if(self.arena, &mut else_if.stmt);
             }
         }
 
@@ -1066,15 +1081,15 @@ impl<'a> Visitor<'a> for Formatter<'a> {
 
     fn stmt_inline_html(&mut self, node: &mut StmtInlineHtml<'a>) {
         // In HTML, layout whitespace would be output and needs no open tag.
-        let free_floating = mem::take(&mut self.free_floating);
-        let free_floating = if self.state == FormatterState::Html || free_floating.is_empty() {
+        let free_floating = if self.state == FormatterState::Html || self.free_floating.is_empty() {
             None
         } else {
-            Some(free_floating)
+            Some(&*self.arena.alloc_slice_copy(&self.free_floating))
         };
+        self.free_floating.clear();
         node.inline_html_tkn = Some(Token {
             id: TokenId::T_INLINE_HTML,
-            value: node.value.clone(),
+            value: node.value,
             position: None,
             free_floating,
         });
@@ -2479,9 +2494,15 @@ impl<'a> Visitor<'a> for Formatter<'a> {
             open.extend_from_slice(&label);
         }
         open.push(b'\n');
-        node.open_heredoc_tkn = self.new_token(TokenId::T_START_HEREDOC, Some(Cow::Owned(open)));
+        node.open_heredoc_tkn = self.new_token(
+            TokenId::T_START_HEREDOC,
+            Some(self.arena.alloc_slice_copy(&open)),
+        );
         self.accept_each(&mut node.parts);
-        node.close_heredoc_tkn = self.new_token(TokenId::T_END_HEREDOC, Some(Cow::Owned(label)));
+        node.close_heredoc_tkn = self.new_token(
+            TokenId::T_END_HEREDOC,
+            Some(self.arena.alloc_slice_copy(&label)),
+        );
         self.heredoc_closed = true;
     }
 

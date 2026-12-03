@@ -24,11 +24,13 @@ bench/compare.sh ./laravel
 ## Usage
 
 ```rust
-use php_parser::{parse, Config, version::Version};
+use php_parser::{parse, Arena, Config, version::Version};
 use php_parser::visitor::dumper::Dumper;
 
+// the arena owns the whole tree and frees it at once
+let arena = Arena::new();
 let source = b"<?php echo 'hi';";
-let result = parse(source, Config { version: Some(Version::new(8, 3)) }).unwrap();
+let result = parse(&arena, source, Config { version: Some(Version::new(8, 3)) }).unwrap();
 
 for error in &result.errors {
     eprintln!("{error}");
@@ -41,8 +43,8 @@ if let Some(root) = &result.root {
 
 ## Modules
 
-- `parse(source, Config)` - entry point, picks the PHP 5, 7 or 8 grammar by version.
-- `ast` - AST nodes, one struct per Go node, wrapped in the `Node` enum.
+- `parse(&arena, source, Config)` - entry point, picks the PHP 5, 7 or 8 grammar by version.
+- `ast` - AST nodes, one struct per Go node, wrapped in the `Node` enum and allocated in an `Arena`.
 - `visitor` - `Visitor` trait, traverser, printer, dumper, formatter, namespace and class resolvers, doc comments.
 - `typescope` - static type of value expressions inside a class.
 - `token`, `position`, `version`, `errors`.

@@ -27,7 +27,9 @@ impl<'a> Attributes<'a> {
     /// Store `value` under `key`.
     pub fn set(&mut self, arena: &'a Arena, key: &str, value: &str) {
         let value = &*arena.alloc_str(value);
-        let list = self.0.get_or_insert_with(|| arena.alloc(Vec::new_in(arena)));
+        let list = self
+            .0
+            .get_or_insert_with(|| arena.alloc(Vec::new_in(arena)));
         match list.iter_mut().find(|(k, _)| *k == key) {
             Some(entry) => entry.1 = value,
             None => list.push((arena.alloc_str(key), value)),

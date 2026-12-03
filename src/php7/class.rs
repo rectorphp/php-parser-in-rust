@@ -11,11 +11,11 @@ impl<'a> Parser<'a> {
         let o = self.expect(LPAREN)?;
         let mut params = SepList::default();
         if self.id() != RPAREN {
-            params = SepList::one(self.parameter()?);
+            params = SepList::one(self.arena, self.parameter()?);
             while self.id() == COMMA {
                 let sep = self.bump();
                 let param = self.parameter()?;
-                params.push(sep, param);
+                params.push(self.arena, sep, param);
             }
         }
         let c = self.expect(RPAREN)?;
@@ -30,9 +30,17 @@ impl<'a> Parser<'a> {
         if self.id() == EQ {
             let eq = self.bump();
             let default = self.expr()?;
-            return Ok(parameter(ty, amp, dots, v, Some(eq), Some(default)));
+            return Ok(parameter(
+                self.arena,
+                ty,
+                amp,
+                dots,
+                v,
+                Some(eq),
+                Some(default),
+            ));
         }
-        Ok(parameter(ty, amp, dots, v, None, None))
+        Ok(parameter(self.arena, ty, amp, dots, v, None, None))
     }
 
     /// `optional_type`.
@@ -59,7 +67,7 @@ impl<'a> Parser<'a> {
                 expr: Some(ty),
                 ..Default::default()
             }
-            .into());
+            .node(self.arena));
         }
         self.type_name()
     }
@@ -67,7 +75,7 @@ impl<'a> Parser<'a> {
     /// `type`.
     fn type_name(&mut self) -> R<Node<'a>> {
         match self.id() {
-            TokenId::T_ARRAY | TokenId::T_CALLABLE => Ok(ident(self.bump())),
+            TokenId::T_ARRAY | TokenId::T_CALLABLE => Ok(ident(self.arena, self.bump())),
             _ => self.name(),
         }
     }
@@ -86,7 +94,7 @@ impl<'a> Parser<'a> {
 
     /// `'{' inner_statement_list '}'`.
     #[allow(clippy::type_complexity)]
-    fn body(&mut self) -> R<(Token<'a>, Option<Vec<Node<'a>>>, Token<'a>)> {
+    fn body(&mut self) -> R<(Token<'a>, Option<Vec<'a, Node<'a>>>, Token<'a>)> {
         let o = self.expect(LBRACE)?;
         let stmts = self.inner_statement_list()?;
         let c = self.expect(RBRACE)?;
@@ -105,7 +113,7 @@ impl<'a> Parser<'a> {
             position: toks(&f, &cc),
             function_tkn: Some(f),
             ampersand_tkn: amp,
-            name: Some(ident(nm)),
+            name: Some(ident(self.arena, nm)),
             open_parenthesis_tkn: Some(o),
             params: params.items,
             separator_tkns: params.seps,
@@ -117,7 +125,7 @@ impl<'a> Parser<'a> {
             close_curly_bracket_tkn: Some(cc),
             ..Default::default()
         }
-        .into())
+        .node(self.arena))
     }
 
     /// `inline_function`: a closure or an arrow function.
@@ -143,7 +151,7 @@ impl<'a> Parser<'a> {
                 expr: Some(expr),
                 ..Default::default()
             }
-            .into());
+            .node(self.arena));
         }
         if k.id != TokenId::T_FUNCTION {
             return Err(Fail);
@@ -152,11 +160,11 @@ impl<'a> Parser<'a> {
         if self.id() == TokenId::T_USE {
             closure.use_tkn = Some(self.bump());
             closure.use_open_parenthesis_tkn = Some(self.expect(LPAREN)?);
-            let mut uses = SepList::one(self.lexical_var()?);
+            let mut uses = SepList::one(self.arena, self.lexical_var()?);
             while self.id() == COMMA {
                 let sep = self.bump();
                 let u = self.lexical_var()?;
-                uses.push(sep, u);
+                uses.push(self.arena, sep, u);
             }
             closure.uses = uses.items;
             closure.use_separator_tkns = uses.seps;
@@ -176,7 +184,7 @@ impl<'a> Parser<'a> {
         closure.open_curly_bracket_tkn = Some(oc);
         closure.stmts = stmts;
         closure.close_curly_bracket_tkn = Some(cc);
-        Ok(closure.into())
+        Ok(closure.node(self.arena))
     }
 
     fn lexical_var(&mut self) -> R<Node<'a>> {
@@ -186,18 +194,18 @@ impl<'a> Parser<'a> {
             return Ok(ExprClosureUse {
                 position: toks(&amp, &v),
                 ampersand_tkn: Some(amp),
-                var: Some(var(v)),
+                var: Some(var(self.arena, v)),
                 ..Default::default()
             }
-            .into());
+            .node(self.arena));
         }
         let v = self.expect(TokenId::T_VARIABLE)?;
         Ok(ExprClosureUse {
             position: tok(&v),
-            var: Some(var(v)),
+            var: Some(var(self.arena, v)),
             ..Default::default()
         }
-        .into())
+        .node(self.arena))
     }
 
     /// `extends_from` and `implements_list` into `class`.
@@ -219,12 +227,12 @@ impl<'a> Parser<'a> {
     pub fn class_declaration(&mut self) -> R<Node<'a>> {
         let mut mods = None;
         while matches!(self.id(), TokenId::T_ABSTRACT | TokenId::T_FINAL) {
-            push_node(&mut mods, ident(self.bump()));
+            push_node(self.arena, &mut mods, ident(self.arena, self.bump()));
         }
         let k = self.expect(TokenId::T_CLASS)?;
         let nm = self.expect(TokenId::T_STRING)?;
         let mut class = StmtClass {
-            name: Some(ident(nm)),
+            name: Some(ident(self.arena, nm)),
             ..Default::default()
         };
         self.class_head(&mut class)?;
@@ -235,7 +243,7 @@ impl<'a> Parser<'a> {
         class.open_curly_bracket_tkn = Some(oc);
         class.stmts = stmts;
         class.close_curly_bracket_tkn = Some(cc);
-        Ok(class.into())
+        Ok(class.node(self.arena))
     }
 
     /// `anonymous_class`.
@@ -256,7 +264,7 @@ impl<'a> Parser<'a> {
         class.open_curly_bracket_tkn = Some(oc);
         class.stmts = stmts;
         class.close_curly_bracket_tkn = Some(cc);
-        Ok(class.into())
+        Ok(class.node(self.arena))
     }
 
     /// `trait_declaration_statement`.
@@ -267,13 +275,13 @@ impl<'a> Parser<'a> {
         Ok(StmtTrait {
             position: toks(&k, &cc),
             trait_tkn: Some(k),
-            name: Some(ident(nm)),
+            name: Some(ident(self.arena, nm)),
             open_curly_bracket_tkn: Some(oc),
             stmts,
             close_curly_bracket_tkn: Some(cc),
             ..Default::default()
         }
-        .into())
+        .node(self.arena))
     }
 
     /// `interface_declaration_statement`.
@@ -281,7 +289,7 @@ impl<'a> Parser<'a> {
         let k = self.bump();
         let nm = self.expect(TokenId::T_STRING)?;
         let mut iface = StmtInterface {
-            name: Some(ident(nm)),
+            name: Some(ident(self.arena, nm)),
             ..Default::default()
         };
         if self.id() == TokenId::T_EXTENDS {
@@ -296,14 +304,14 @@ impl<'a> Parser<'a> {
         iface.open_curly_bracket_tkn = Some(oc);
         iface.stmts = stmts;
         iface.close_curly_bracket_tkn = Some(cc);
-        Ok(iface.into())
+        Ok(iface.node(self.arena))
     }
 
     /// `'{' class_statement_list '}'`.
     #[allow(clippy::type_complexity)]
-    fn class_body(&mut self) -> R<(Token<'a>, Option<Vec<Node<'a>>>, Token<'a>)> {
+    fn class_body(&mut self) -> R<(Token<'a>, Option<Vec<'a, Node<'a>>>, Token<'a>)> {
         let o = self.expect(LBRACE)?;
-        let mut stmts = Vec::new();
+        let mut stmts = Vec::new_in(self.arena);
         while self.id() != RBRACE {
             stmts.push(self.class_statement()?);
         }
@@ -315,21 +323,23 @@ impl<'a> Parser<'a> {
         let mut mods = None;
         match self.id() {
             TokenId::T_USE => return self.trait_use(),
-            TokenId::T_VAR => mods = Some(vec![ident(self.bump())]),
+            TokenId::T_VAR => {
+                mods = Some(bumpalo::vec![in self.arena; ident(self.arena, self.bump())])
+            }
             _ => {
                 while is_member_modifier(self.id()) {
-                    push_node(&mut mods, ident(self.bump()));
+                    push_node(self.arena, &mut mods, ident(self.arena, self.bump()));
                 }
             }
         }
         match self.id() {
             TokenId::T_CONST if !is_t_var(&mods) => {
                 let k = self.bump();
-                let mut consts = SepList::one(self.const_decl(true)?);
+                let mut consts = SepList::one(self.arena, self.const_decl(true)?);
                 while self.id() == COMMA {
                     let sep = self.bump();
                     let decl = self.const_decl(true)?;
-                    consts.push(sep, decl);
+                    consts.push(self.arena, sep, decl);
                 }
                 let semi = self.expect(SEMI)?;
                 Ok(StmtClassConstList {
@@ -341,7 +351,7 @@ impl<'a> Parser<'a> {
                     semi_colon_tkn: Some(semi),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
             TokenId::T_FUNCTION if !is_t_var(&mods) => self.method(mods),
             _ => {
@@ -349,11 +359,11 @@ impl<'a> Parser<'a> {
                     return Err(Fail);
                 }
                 let ty = self.optional_type()?;
-                let mut props = SepList::one(self.property()?);
+                let mut props = SepList::one(self.arena, self.property()?);
                 while self.id() == COMMA {
                     let sep = self.bump();
                     let prop = self.property()?;
-                    props.push(sep, prop);
+                    props.push(self.arena, sep, prop);
                 }
                 let semi = self.expect(SEMI)?;
                 Ok(StmtPropertyList {
@@ -365,7 +375,7 @@ impl<'a> Parser<'a> {
                     semi_colon_tkn: Some(semi),
                     ..Default::default()
                 }
-                .into())
+                .node(self.arena))
             }
         }
     }
@@ -377,29 +387,29 @@ impl<'a> Parser<'a> {
             let expr = self.expr()?;
             return Ok(StmtProperty {
                 position: tok_node(&v, expr.position()),
-                var: Some(var(v)),
+                var: Some(var(self.arena, v)),
                 equal_tkn: Some(eq),
                 expr: Some(expr),
                 ..Default::default()
             }
-            .into());
+            .node(self.arena));
         }
         Ok(StmtProperty {
             position: tok(&v),
-            var: Some(var(v)),
+            var: Some(var(self.arena, v)),
             ..Default::default()
         }
-        .into())
+        .node(self.arena))
     }
 
-    fn method(&mut self, mods: Option<Vec<Node<'a>>>) -> R<Node<'a>> {
+    fn method(&mut self, mods: Option<Vec<'a, Node<'a>>>) -> R<Node<'a>> {
         let k = self.bump();
         let amp = self.eat(AMP);
         let nm = self.identifier()?;
         let (o, params, c) = self.parameter_list()?;
         let ret = self.return_type()?;
         let body: Node<'a> = match self.id() {
-            SEMI => nop(self.bump()),
+            SEMI => nop(self.arena, self.bump()),
             LBRACE => {
                 let (oc, stmts, cc) = self.body()?;
                 StmtStmtList {
@@ -409,7 +419,7 @@ impl<'a> Parser<'a> {
                     close_curly_bracket_tkn: Some(cc),
                     ..Default::default()
                 }
-                .into()
+                .node(self.arena)
             }
             _ => return Err(Fail),
         };
@@ -423,7 +433,7 @@ impl<'a> Parser<'a> {
             modifiers: mods,
             function_tkn: Some(k),
             ampersand_tkn: amp,
-            name: Some(ident(nm)),
+            name: Some(ident(self.arena, nm)),
             open_parenthesis_tkn: Some(o),
             params: params.items,
             separator_tkns: params.seps,
@@ -433,7 +443,7 @@ impl<'a> Parser<'a> {
             stmt: Some(body),
             ..Default::default()
         }
-        .into())
+        .node(self.arena))
     }
 
     /// `T_USE name_list trait_adaptations`.
@@ -455,7 +465,7 @@ impl<'a> Parser<'a> {
                 let o = self.bump();
                 let mut list = None;
                 while self.id() != RBRACE {
-                    push_node(&mut list, self.trait_adaptation()?);
+                    push_node(self.arena, &mut list, self.trait_adaptation()?);
                 }
                 let c = self.bump();
                 stmt.position = toks(&k, &c);
@@ -466,7 +476,7 @@ impl<'a> Parser<'a> {
             _ => return Err(Fail),
         }
         stmt.use_tkn = Some(k);
-        Ok(stmt.into())
+        Ok(stmt.node(self.arena))
     }
 
     /// `trait_adaptation`.
@@ -488,7 +498,7 @@ impl<'a> Parser<'a> {
                 pos: node_tok(class.position(), &m),
                 r#trait: Some(class),
                 double_colon: Some(dc),
-                method: Some(ident(m)),
+                method: Some(ident(self.arena, m)),
             }
         } else {
             let m = self.identifier()?;
@@ -496,7 +506,7 @@ impl<'a> Parser<'a> {
                 pos: tok(&m),
                 r#trait: None,
                 double_colon: None,
-                method: Some(ident(m)),
+                method: Some(ident(self.arena, m)),
             }
         };
         if absolute && self.id() == TokenId::T_INSTEADOF {
@@ -514,7 +524,7 @@ impl<'a> Parser<'a> {
                 semi_colon_tkn: Some(semi),
                 ..Default::default()
             }
-            .into());
+            .node(self.arena));
         }
         let k = self.expect(TokenId::T_AS)?;
         let mut alias = StmtTraitUseAlias {
@@ -528,13 +538,13 @@ impl<'a> Parser<'a> {
         if id == TokenId::T_STRING || is_reserved_non_modifier(id) {
             let a = self.bump();
             alias.position = node_tok(r.pos, &a);
-            alias.alias = Some(ident(a));
+            alias.alias = Some(ident(self.arena, a));
         } else if is_member_modifier(id) {
-            let modifier = ident(self.bump());
+            let modifier = ident(self.arena, self.bump());
             if self.id() == TokenId::T_STRING || is_semi_reserved(self.id()) {
                 let a = self.bump();
                 alias.position = node_tok(r.pos, &a);
-                alias.alias = Some(ident(a));
+                alias.alias = Some(ident(self.arena, a));
             } else {
                 alias.position = nodes(r.pos, modifier.position());
             }
@@ -543,7 +553,7 @@ impl<'a> Parser<'a> {
             return Err(Fail);
         }
         alias.semi_colon_tkn = Some(self.expect(SEMI)?);
-        Ok(alias.into())
+        Ok(alias.node(self.arena))
     }
 }
 

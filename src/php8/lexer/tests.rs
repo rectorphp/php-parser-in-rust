@@ -1,6 +1,5 @@
-use std::borrow::Cow;
-
 use super::Lexer;
+use crate::ast::Arena;
 use crate::errors::Error;
 use crate::position::Position;
 use crate::token::{Token, TokenId};
@@ -14,8 +13,8 @@ fn text(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
 }
 
-fn ids_and_eof(src: &[u8], version: Version) -> (Vec<TokenId>, Token<'_>) {
-    let mut lexer = Lexer::new(src, version);
+fn ids_and_eof<'a>(arena: &'a Arena, src: &'a [u8], version: Version) -> (Vec<TokenId>, Token<'a>) {
+    let mut lexer = Lexer::new(arena, src, version);
     let mut ids = Vec::new();
     loop {
         let tkn = lexer.lex();
@@ -26,8 +25,8 @@ fn ids_and_eof(src: &[u8], version: Version) -> (Vec<TokenId>, Token<'_>) {
     }
 }
 
-fn lex_all(src: &[u8], version: Version) -> Vec<Token<'_>> {
-    let mut lexer = Lexer::new(src, version);
+fn lex_all<'a>(arena: &'a Arena, src: &'a [u8], version: Version) -> Vec<Token<'a>> {
+    let mut lexer = Lexer::new(arena, src, version);
     let mut tokens = Vec::new();
     loop {
         let tkn = lexer.lex();
@@ -39,11 +38,13 @@ fn lex_all(src: &[u8], version: Version) -> Vec<Token<'_>> {
 }
 
 fn ids(src: &[u8], version: Version) -> Vec<TokenId> {
-    lex_all(src, version).iter().map(|t| t.id).collect()
+    let arena = Arena::new();
+    lex_all(&arena, src, version).iter().map(|t| t.id).collect()
 }
 
 fn values(src: &[u8], version: Version) -> Vec<String> {
-    lex_all(src, version)
+    let arena = Arena::new();
+    lex_all(&arena, src, version)
         .iter()
         .map(|t| text(t.bytes()))
         .collect()
@@ -51,14 +52,14 @@ fn values(src: &[u8], version: Version) -> Vec<String> {
 
 fn ff_values(tkn: &Token) -> Vec<String> {
     tkn.free_floating
-        .iter()
+        .into_iter()
         .flatten()
         .map(|t| text(t.bytes()))
         .collect()
 }
 
 fn free_floating(tkn: Token<'_>) -> Vec<Token<'_>> {
-    let mut tokens = tkn.free_floating.unwrap_or_default();
+    let mut tokens = tkn.free_floating.unwrap_or_default().to_vec();
     for t in &mut tokens {
         t.position = None;
     }
@@ -68,7 +69,7 @@ fn free_floating(tkn: Token<'_>) -> Vec<Token<'_>> {
 fn tk(id: TokenId, value: &'static [u8]) -> Token<'static> {
     Token {
         id,
-        value: Some(Cow::Borrowed(value)),
+        value: Some(value),
         position: None,
         free_floating: None,
     }
@@ -416,7 +417,9 @@ fn tokens() {
 
 #[test]
 fn shebang() {
+    let arena = Arena::new();
     let tkn = Lexer::new(
+        &arena,
         b"#!/usr/bin/env php
 <?php
 0.1
@@ -430,7 +433,8 @@ fn shebang() {
 
 #[test]
 fn open_tag_at_end() {
-    let (ids, last) = ids_and_eof(b"<?php echo 1 ?><?php", Version::new(8, 0));
+    let arena = Arena::new();
+    let (ids, last) = ids_and_eof(&arena, b"<?php echo 1 ?><?php", Version::new(8, 0));
     assert_eq!(ids, [TokenId::T_ECHO, TokenId::T_LNUMBER, ch(b';')]);
     let ff = last.free_floating.unwrap();
     assert_eq!(ff[0].id, TokenId::T_OPEN_TAG);
@@ -439,7 +443,8 @@ fn open_tag_at_end() {
 
 #[test]
 fn short_open_tag_before_name() {
-    let tkn = Lexer::new(b"<?phpinfo();", Version::new(8, 0)).lex();
+    let arena = Arena::new();
+    let tkn = Lexer::new(&arena, b"<?phpinfo();", Version::new(8, 0)).lex();
     assert_eq!(tkn.id, TokenId::T_STRING);
     assert_eq!(tkn.bytes(), b"phpinfo");
     assert_eq!(tkn.free_floating.unwrap()[0].bytes(), b"<?");
@@ -447,7 +452,9 @@ fn short_open_tag_before_name() {
 
 #[test]
 fn shebang_html() {
+    let arena = Arena::new();
     let mut lexer = Lexer::new(
+        &arena,
         b"#!/usr/bin/env php
 <br/><?php
 0.1
@@ -1000,7 +1007,8 @@ fn slash_after_variable() {
 
 #[test]
 fn comment_end() {
-    let mut lexer = Lexer::new(b"<?php //test", Version::new(7, 4));
+    let arena = Arena::new();
+    let mut lexer = Lexer::new(&arena, b"<?php //test", Version::new(7, 4));
     assert_eq!(
         free_floating(lexer.lex()),
         [
@@ -1013,7 +1021,8 @@ fn comment_end() {
 
 #[test]
 fn comment_end_2() {
-    let mut lexer = Lexer::new(b"<?php //", Version::new(7, 4));
+    let arena = Arena::new();
+    let mut lexer = Lexer::new(&arena, b"<?php //", Version::new(7, 4));
     assert_eq!(
         free_floating(lexer.lex()),
         [
@@ -1026,7 +1035,8 @@ fn comment_end_2() {
 
 #[test]
 fn comment_end_3() {
-    let mut lexer = Lexer::new(b"<?php #", Version::new(7, 4));
+    let arena = Arena::new();
+    let mut lexer = Lexer::new(&arena, b"<?php #", Version::new(7, 4));
     assert_eq!(
         free_floating(lexer.lex()),
         [
@@ -1039,10 +1049,11 @@ fn comment_end_3() {
 
 #[test]
 fn attribute() {
-    let mut lexer = Lexer::new(b"<?php #[ FooAttribute]", Version::new(7, 4));
+    let arena = Arena::new();
+    let mut lexer = Lexer::new(&arena, b"<?php #[ FooAttribute]", Version::new(7, 4));
     let tkn = lexer.lex();
     assert_eq!(
-        free_floating(tkn.clone()),
+        free_floating(tkn),
         [
             tk(TokenId::T_OPEN_TAG, b"<?php"),
             tk(TokenId::T_WHITESPACE, b" ")
@@ -1054,7 +1065,9 @@ fn attribute() {
 
 #[test]
 fn comment_new_line() {
+    let arena = Arena::new();
     let mut lexer = Lexer::new(
+        &arena,
         b"<?php //test
 $a",
         Version::new(7, 4),
@@ -1071,7 +1084,8 @@ $a",
 
 #[test]
 fn comment_new_line_1() {
-    let mut lexer = Lexer::new(b"<?php //test\r$a", Version::new(7, 4));
+    let arena = Arena::new();
+    let mut lexer = Lexer::new(&arena, b"<?php //test\r$a", Version::new(7, 4));
     assert_eq!(
         free_floating(lexer.lex()),
         [
@@ -1084,7 +1098,9 @@ fn comment_new_line_1() {
 
 #[test]
 fn comment_new_line_2() {
+    let arena = Arena::new();
     let mut lexer = Lexer::new(
+        &arena,
         b"<?php #test\r
 $a",
         Version::new(7, 4),
@@ -1101,7 +1117,9 @@ $a",
 
 #[test]
 fn comment_with_php_end_tag() {
+    let arena = Arena::new();
     let mut lexer = Lexer::new(
+        &arena,
         b"<?php
 \t//test?> test",
         Version::new(7, 4),
@@ -1118,7 +1136,9 @@ fn comment_with_php_end_tag() {
 
 #[test]
 fn inline_comment() {
+    let arena = Arena::new();
     let mut lexer = Lexer::new(
+        &arena,
         b"<?php
 \t/*test*/",
         Version::new(7, 4),
@@ -1135,7 +1155,9 @@ fn inline_comment() {
 
 #[test]
 fn inline_comment_2() {
+    let arena = Arena::new();
     let mut lexer = Lexer::new(
+        &arena,
         b"<?php
 \t/*/*/",
         Version::new(7, 4),
@@ -1152,7 +1174,9 @@ fn inline_comment_2() {
 
 #[test]
 fn empty_inline_comment() {
+    let arena = Arena::new();
     let mut lexer = Lexer::new(
+        &arena,
         b"<?php
 \t/**/\x20",
         Version::new(7, 4),
@@ -1170,7 +1194,9 @@ fn empty_inline_comment() {
 
 #[test]
 fn empty_inline_comment_2() {
+    let arena = Arena::new();
     let mut lexer = Lexer::new(
+        &arena,
         b"<?php
 \t/***/",
         Version::new(7, 4),
@@ -1187,7 +1213,9 @@ fn empty_inline_comment_2() {
 
 #[test]
 fn method_call_tokens() {
+    let arena = Arena::new();
     let mut lexer = Lexer::new(
+        &arena,
         b"<?php
 \t$a -> bar ( '' ) ;",
         Version::new(7, 4),
@@ -1227,7 +1255,9 @@ fn method_call_tokens() {
 
 #[test]
 fn yield_from_tokens() {
+    let arena = Arena::new();
     let mut lexer = Lexer::new(
+        &arena,
         b"<?php
 \tyield from $a",
         Version::new(7, 4),
@@ -1247,14 +1277,16 @@ fn yield_from_tokens() {
 
 #[test]
 fn var_name_byte_chars() {
-    let mut lexer = Lexer::new(b"<?php $\x80 $\xff", Version::new(7, 4));
+    let arena = Arena::new();
+    let mut lexer = Lexer::new(&arena, b"<?php $\x80 $\xff", Version::new(7, 4));
     assert_eq!(lexer.lex().bytes(), b"$\x80");
     assert_eq!(lexer.lex().bytes(), b"$\xff");
 }
 
 #[test]
 fn string_var_name_byte_chars() {
-    let mut lexer = Lexer::new(b"<?php \"$\x80 $\xff\"", Version::new(7, 4));
+    let arena = Arena::new();
+    let mut lexer = Lexer::new(&arena, b"<?php \"$\x80 $\xff\"", Version::new(7, 4));
     assert_eq!(lexer.lex().bytes(), b"\"");
     assert_eq!(lexer.lex().bytes(), b"$\x80");
     assert_eq!(lexer.lex().bytes(), b" ");
@@ -1264,7 +1296,8 @@ fn string_var_name_byte_chars() {
 
 #[test]
 fn ignore_controll_characters() {
-    let mut lexer = Lexer::new(b"<?php \x04 echo $b;", Version::new(7, 4));
+    let arena = Arena::new();
+    let mut lexer = Lexer::new(&arena, b"<?php \x04 echo $b;", Version::new(7, 4));
     assert_eq!(lexer.lex().bytes(), b"echo");
     assert_eq!(lexer.lex().bytes(), b"$b");
     let expected = Error::new(
@@ -1276,7 +1309,8 @@ fn ignore_controll_characters() {
 
 #[test]
 fn ignore_controll_characters_at_string_var_offset() {
-    let mut lexer = Lexer::new(b"<?php \"$a[test\x04]\";", Version::new(7, 4));
+    let arena = Arena::new();
+    let mut lexer = Lexer::new(&arena, b"<?php \"$a[test\x04]\";", Version::new(7, 4));
     assert_eq!(lexer.lex().bytes(), b"\"");
     assert_eq!(lexer.lex().bytes(), b"$a");
     assert_eq!(lexer.lex().bytes(), b"[");
@@ -1286,7 +1320,8 @@ fn ignore_controll_characters_at_string_var_offset() {
 
 #[test]
 fn double_dollar() {
-    let mut lexer = Lexer::new(b"<?php \"$$a\";", Version::new(7, 4));
+    let arena = Arena::new();
+    let mut lexer = Lexer::new(&arena, b"<?php \"$$a\";", Version::new(7, 4));
     assert_eq!(lexer.lex().bytes(), b"\"");
     assert_eq!(lexer.lex().bytes(), b"$");
     assert_eq!(lexer.lex().bytes(), b"$a");
@@ -1294,7 +1329,8 @@ fn double_dollar() {
 
 #[test]
 fn triple_dollar() {
-    let mut lexer = Lexer::new(b"<?php \"$$$a\";", Version::new(7, 4));
+    let arena = Arena::new();
+    let mut lexer = Lexer::new(&arena, b"<?php \"$$$a\";", Version::new(7, 4));
     assert_eq!(lexer.lex().bytes(), b"\"");
     assert_eq!(lexer.lex().bytes(), b"$$");
     assert_eq!(lexer.lex().bytes(), b"$a");
@@ -1354,7 +1390,8 @@ fn string_var_property_ends_the_variable() {
 
 #[test]
 fn lone_carriage_return() {
-    let mut lexer = Lexer::new(b"<?php\r$a\r= 1;\r", Version::new(8, 4));
+    let arena = Arena::new();
+    let mut lexer = Lexer::new(&arena, b"<?php\r$a\r= 1;\r", Version::new(8, 4));
     let mut actual = Vec::new();
     loop {
         let tkn = lexer.lex();
@@ -1383,7 +1420,9 @@ fn lone_carriage_return() {
 
 #[test]
 fn halt_compiler_comments() {
+    let arena = Arena::new();
     let (ids, last) = ids_and_eof(
+        &arena,
         b"<?php __halt_compiler/* a */ /** b */( // c
 ) # d
 ;\x00/*data",
@@ -1398,7 +1437,9 @@ fn halt_compiler_comments() {
 
 #[test]
 fn halt_compiler_multiline_comment() {
+    let arena = Arena::new();
     let mut lexer = Lexer::new(
+        &arena,
         b"<?php __halt_compiler/*
 
 */(
@@ -1416,14 +1457,20 @@ fn halt_compiler_multiline_comment() {
 
 #[test]
 fn halt_compiler_attribute_is_not_comment() {
-    let mut lexer = Lexer::new(b"<?php __halt_compiler #[a]", Version::new(8, 0));
+    let arena = Arena::new();
+    let mut lexer = Lexer::new(&arena, b"<?php __halt_compiler #[a]", Version::new(8, 0));
     lexer.lex();
     assert_eq!(lexer.lex().id, TokenId::T_ATTRIBUTE);
 }
 
 #[test]
 fn halt_compiler_line_comment_stops_at_close_tag() {
-    let mut lexer = Lexer::new(b"<?php __halt_compiler( // a ?>b", Version::new(8, 0));
+    let arena = Arena::new();
+    let mut lexer = Lexer::new(
+        &arena,
+        b"<?php __halt_compiler( // a ?>b",
+        Version::new(8, 0),
+    );
     lexer.lex();
     lexer.lex();
     let tkn = lexer.lex();
@@ -1440,18 +1487,19 @@ fn readonly_scans_as_token() {
 
 /// Concatenates every token with its free-floating tokens, as the printer would.
 fn reprint(src: &[u8]) -> Vec<u8> {
+    let arena = Arena::new();
     fn push(out: &mut Vec<u8>, tkn: &Token<'_>) {
-        for child in tkn.free_floating.iter().flatten() {
+        for child in tkn.free_floating.into_iter().flatten() {
             push(out, child);
         }
         out.extend_from_slice(tkn.bytes());
     }
-    let mut lexer = Lexer::new(src, Version::new(8, 2));
+    let mut lexer = Lexer::new(&arena, src, Version::new(8, 2));
     let mut out = Vec::new();
     loop {
         let tkn = lexer.lex();
         if tkn.id.0 == 0 {
-            for child in tkn.free_floating.iter().flatten() {
+            for child in tkn.free_floating.into_iter().flatten() {
                 push(&mut out, child);
             }
             return out;
@@ -1462,6 +1510,7 @@ fn reprint(src: &[u8]) -> Vec<u8> {
 
 #[test]
 fn shebang_prints_back_unchanged() {
+    let arena = Arena::new();
     let src = b"#!/usr/bin/env php
 <?php
 
@@ -1474,8 +1523,8 @@ $application = new Application($kernel);
 return $application;
 ";
     assert_eq!(text(&reprint(src)), text(src));
-    let first = Lexer::new(src, Version::new(8, 2)).lex();
-    let shebang = &first.free_floating.as_ref().unwrap()[0];
+    let first = Lexer::new(&arena, src, Version::new(8, 2)).lex();
+    let shebang = &first.free_floating.unwrap()[0];
     assert_eq!(shebang.id, TokenId::T_COMMENT);
     assert_eq!(shebang.bytes(), b"#!/usr/bin/env php\n");
 }
@@ -1495,9 +1544,10 @@ fn leading_inline_html_still_prints_back_unchanged() {
 
 #[test]
 fn hash_comment_inside_code_prints_back_unchanged() {
+    let arena = Arena::new();
     let src = b"<?php\n# a hash comment\necho 1;\n";
     assert_eq!(text(&reprint(src)), text(src));
-    let echo = Lexer::new(src, Version::new(8, 2)).lex();
+    let echo = Lexer::new(&arena, src, Version::new(8, 2)).lex();
     assert_eq!(echo.id, TokenId::T_ECHO);
     assert_eq!(ff_values(&echo), ["<?php", "\n", "# a hash comment\n"]);
 }

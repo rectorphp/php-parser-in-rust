@@ -6,6 +6,7 @@
 use std::fmt::Write as _;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
+use crate::ast::Arena;
 use crate::token::Token;
 use crate::version::Version;
 
@@ -46,7 +47,7 @@ fn dump_token(out: &mut String, token: &Token<'_>, indent: usize) {
         }
         None => out.push_str(" [nil]\n"),
     }
-    for child in token.free_floating.iter().flatten() {
+    for child in token.free_floating.into_iter().flatten() {
         dump_token(out, child, indent + 2);
     }
 }
@@ -56,6 +57,7 @@ pub(crate) fn dump_file(out: &mut String, path: &str, data: &[u8], kind: &str, v
     let _ = writeln!(out, "== {kind} {version} {path}");
     let parsed = Version::parse(version).expect("version");
     let limit = 2 * data.len() + 100;
+    let arena = Arena::new();
     let mut body = String::new();
     macro_rules! run {
         ($lexer:expr) => {{
@@ -74,9 +76,9 @@ pub(crate) fn dump_file(out: &mut String, path: &str, data: &[u8], kind: &str, v
         }};
     }
     let (result, errors) = if kind == "php8" {
-        run!(crate::php8::lexer::Lexer::new(data, parsed))
+        run!(crate::php8::lexer::Lexer::new(&arena, data, parsed))
     } else {
-        run!(super::Lexer::new(data, parsed))
+        run!(super::Lexer::new(&arena, data, parsed))
     };
     out.push_str(&body);
     if result.is_err() {
@@ -166,6 +168,7 @@ fn tokbench() {
             let start = std::time::Instant::now();
             count = 0;
             for data in &files {
+                let arena = Arena::new();
                 macro_rules! run {
                     ($lexer:expr) => {{
                         let mut lexer = $lexer;
@@ -178,9 +181,9 @@ fn tokbench() {
                     }};
                 }
                 if php8 {
-                    run!(crate::php8::lexer::Lexer::new(data, version))
+                    run!(crate::php8::lexer::Lexer::new(&arena, data, version))
                 } else {
-                    run!(super::Lexer::new(data, version))
+                    run!(super::Lexer::new(&arena, data, version))
                 }
             }
             best = best.min(start.elapsed());

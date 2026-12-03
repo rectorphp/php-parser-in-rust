@@ -12,7 +12,7 @@ mod tables;
 
 use std::collections::VecDeque;
 
-use crate::ast::{Identifier, Node, Root};
+use crate::ast::{Arena, Identifier, IntoNode, Node, Root, Vec};
 use crate::parser::ParseResult;
 use crate::pos_builder as pos;
 use crate::token::{Token, TokenId};
@@ -21,8 +21,8 @@ use crate::version::Version;
 use lexer::Lexer;
 
 /// Parse `source` with the php8 grammar.
-pub fn parse(source: &[u8], version: Version) -> ParseResult<'_> {
-    let mut parser = Parser::new(source, version);
+pub fn parse<'a>(arena: &'a Arena, source: &'a [u8], version: Version) -> ParseResult<'a> {
+    let mut parser = Parser::new(arena, source, version);
     let root = parser.start();
     if !parser.syntax_error {
         let errors = std::mem::take(&mut parser.lexer.errors);
@@ -30,7 +30,7 @@ pub fn parse(source: &[u8], version: Version) -> ParseResult<'_> {
     }
     // Syntax errors: the goyacc automaton gives the exact messages, the order of
     // lexer and parser errors, and whether Go recovered at all.
-    let outcome = recognizer::recognize(source, version);
+    let outcome = recognizer::recognize(arena, source, version);
     let root = if outcome.aborted { None } else { root };
     ParseResult {
         root,
@@ -73,6 +73,7 @@ pub(super) const TERM_ENDFOREACH: Terms = 1 << 7;
 pub(super) const TERM_ENDDECLARE: Terms = 1 << 8;
 
 pub(super) struct Parser<'a> {
+    pub(super) arena: &'a Arena,
     pub(super) lexer: Lexer<'a>,
     /// Current token.
     pub(super) tok: Token<'a>,
@@ -88,10 +89,11 @@ pub(super) struct Parser<'a> {
 }
 
 impl<'a> Parser<'a> {
-    fn new(source: &'a [u8], version: Version) -> Self {
-        let mut lexer = Lexer::new(source, version);
+    fn new(arena: &'a Arena, source: &'a [u8], version: Version) -> Self {
+        let mut lexer = Lexer::new(arena, source, version);
         let tok = lexer.lex();
         let mut parser = Parser {
+            arena,
             lexer,
             tok,
             kind: EOF,
@@ -105,7 +107,7 @@ impl<'a> Parser<'a> {
     }
 
     fn start(&mut self) -> Option<Node<'a>> {
-        let mut stmts = Vec::new();
+        let mut stmts = Vec::new_in(self.arena);
         if self.stmt_list(&mut stmts, TERM_EOF, true, false).is_err() {
             return None;
         }
@@ -118,7 +120,7 @@ impl<'a> Parser<'a> {
                 end_tkn: Some(end),
                 ..Default::default()
             }
-            .into(),
+            .node(self.arena),
         )
     }
 
@@ -236,7 +238,7 @@ impl<'a> Parser<'a> {
     /// that continues the list.
     pub(super) fn stmt_list(
         &mut self,
-        stmts: &mut Vec<Node<'a>>,
+        stmts: &mut Vec<'a, Node<'a>>,
         terms: Terms,
         top: bool,
         mut recovering: bool,
@@ -278,14 +280,14 @@ impl<'a> Parser<'a> {
     // ---- helpers ----
 
     #[inline]
-    pub(super) fn ident(tok: Token<'a>) -> Node<'a> {
+    pub(super) fn ident(arena: &'a Arena, tok: Token<'a>) -> Node<'a> {
         Identifier {
             position: pos::token(&tok),
-            value: tok.value.clone(),
+            value: tok.value,
             identifier_tkn: Some(tok),
             ..Default::default()
         }
-        .into()
+        .node(arena)
     }
 }
 
