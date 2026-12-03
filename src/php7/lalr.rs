@@ -23,7 +23,7 @@ const ERR_CODE: i32 = 2;
 enum V<'a> {
     #[default]
     E,
-    T(Option<Token<'a>>),
+    T(Option<&'a Token<'a>>),
     N(Option<Node<'a>>),
     L(Option<Vec<'a, Node<'a>>>),
     Sep(SepList<'a>),
@@ -35,14 +35,14 @@ enum V<'a> {
 }
 
 impl<'a> V<'a> {
-    fn tok(&mut self) -> Token<'a> {
+    fn tok(&mut self) -> &'a Token<'a> {
         match take(self) {
             V::T(Some(t)) => t,
             _ => unreachable!("token expected"),
         }
     }
 
-    fn otok(&mut self) -> Option<Token<'a>> {
+    fn otok(&mut self) -> Option<&'a Token<'a>> {
         match take(self) {
             V::T(t) => t,
             _ => unreachable!("token expected"),
@@ -199,7 +199,7 @@ pub(super) fn parse<'a>(arena: &'a Arena, source: &'a [u8], version: Version) ->
 }
 
 impl<'a> Lalr<'a> {
-    fn lex(&mut self) -> (Token<'a>, i32) {
+    fn lex(&mut self) -> (&'a Token<'a>, i32) {
         let token = self.lexer.lex();
         if !self.lexer.errors.is_empty() {
             self.errors.append(&mut self.lexer.errors);
@@ -214,7 +214,7 @@ impl<'a> Lalr<'a> {
         let mut vals: std::vec::Vec<V<'a>> = std::vec::Vec::with_capacity(64);
         let mut state: i32 = 0;
         let mut val = V::E;
-        let mut look: Option<Token<'a>> = None;
+        let mut look: Option<&'a Token<'a>> = None;
         let mut tok: i32 = -1;
         let mut errflag = 0;
 
@@ -324,7 +324,7 @@ impl<'a> Lalr<'a> {
     }
 
     /// Semantic action of `rule` over its right-hand side values `a`.
-    fn act(&mut self, rule: i32, a: &mut [V<'a>], look: &Option<Token<'a>>) -> V<'a> {
+    fn act(&mut self, rule: i32, a: &mut [V<'a>], look: &Option<&'a Token<'a>>) -> V<'a> {
         let arena = self.arena;
         macro_rules! t {
             ($i:literal) => {
@@ -363,8 +363,10 @@ impl<'a> Lalr<'a> {
         match rule {
             1 => {
                 let stmts = l!(1);
-                let mut end = look.unwrap_or_default();
-                end.value = None;
+                let end = arena.alloc(Token {
+                    value: None,
+                    ..look.copied().unwrap_or_default()
+                });
                 self.root = Some(
                     Root {
                         position: list(&stmts),
@@ -397,7 +399,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     NameRelative {
-                        position: tok_list(&ns, &parts.items),
+                        position: tok_list(ns, &parts.items),
                         ns_tkn: Some(ns),
                         ns_separator_tkn: Some(sep),
                         parts: parts.items,
@@ -411,7 +413,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     NameFullyQualified {
-                        position: tok_list(&sep, &parts.items),
+                        position: tok_list(sep, &parts.items),
                         ns_separator_tkn: Some(sep),
                         parts: parts.items,
                         separator_tkns: parts.seps,
@@ -425,7 +427,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtHaltCompiler {
-                        position: toks(&h, &s),
+                        position: toks(h, s),
                         halt_compiler_tkn: Some(h),
                         open_parenthesis_tkn: Some(o),
                         close_parenthesis_tkn: Some(c),
@@ -439,7 +441,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtNamespace {
-                        position: toks(&ns, &semi),
+                        position: toks(ns, semi),
                         ns_tkn: Some(ns),
                         name: Some(name(arena, parts)),
                         semi_colon_tkn: Some(semi),
@@ -452,7 +454,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtNamespace {
-                        position: toks(&ns, &close),
+                        position: toks(ns, close),
                         ns_tkn: Some(ns),
                         name: Some(name(arena, parts)),
                         open_curly_bracket_tkn: Some(open),
@@ -467,7 +469,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtNamespace {
-                        position: toks(&ns, &close),
+                        position: toks(ns, close),
                         ns_tkn: Some(ns),
                         open_curly_bracket_tkn: Some(open),
                         stmts,
@@ -478,14 +480,14 @@ impl<'a> Lalr<'a> {
             }
             96 => {
                 let (u, g, semi) = (t!(1), typed!(n!(2), StmtGroupUseList), t!(3));
-                g.position = toks(&u, &semi);
+                g.position = toks(u, semi);
                 g.use_tkn = Some(u);
                 g.semi_colon_tkn = Some(semi);
                 V::N(Some(Node::StmtGroupUseList(g)))
             }
             97 => {
                 let (u, ty, g, semi) = (t!(1), n!(2), typed!(n!(3), StmtGroupUseList), t!(4));
-                g.position = toks(&u, &semi);
+                g.position = toks(u, semi);
                 g.use_tkn = Some(u);
                 g.r#type = ty;
                 g.semi_colon_tkn = Some(semi);
@@ -496,7 +498,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtUseList {
-                        position: toks(&u, &semi),
+                        position: toks(u, semi),
                         use_tkn: Some(u),
                         uses: uses.items,
                         separator_tkns: uses.seps,
@@ -510,7 +512,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtUseList {
-                        position: toks(&u, &semi),
+                        position: toks(u, semi),
                         use_tkn: Some(u),
                         r#type: ty,
                         uses: uses.items,
@@ -525,7 +527,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtConstList {
-                        position: toks(&c, &semi),
+                        position: toks(c, semi),
                         const_tkn: Some(c),
                         consts: consts.items,
                         separator_tkns: consts.seps,
@@ -546,7 +548,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtGroupUseList {
-                        position: list_tok(&prefix.items, &close),
+                        position: list_tok(&prefix.items, close),
                         prefix: Some(name(arena, prefix)),
                         ns_separator_tkn: Some(sep),
                         open_curly_bracket_tkn: Some(open),
@@ -566,7 +568,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtGroupUseList {
-                        position: toks(&lead, &close),
+                        position: toks(lead, close),
                         leading_ns_separator_tkn: Some(lead),
                         prefix: Some(name(arena, prefix)),
                         ns_separator_tkn: Some(sep),
@@ -611,7 +613,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtUse {
-                        position: list_tok(&parts.items, &alias),
+                        position: list_tok(&parts.items, alias),
                         r#use: Some(name(arena, parts)),
                         as_tkn: Some(as_tkn),
                         alias: Some(ident(arena, alias)),
@@ -621,7 +623,7 @@ impl<'a> Lalr<'a> {
             }
             120 => {
                 let (sep, decl) = (t!(1), typed!(n!(2), StmtUse));
-                decl.position = tok_node(&sep, decl.position);
+                decl.position = tok_node(sep, decl.position);
                 decl.ns_separator_tkn = Some(sep);
                 V::N(Some(Node::StmtUse(decl)))
             }
@@ -630,7 +632,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtStmtList {
-                        position: toks(&open, &close),
+                        position: toks(open, close),
                         open_curly_bracket_tkn: Some(open),
                         stmts,
                         close_curly_bracket_tkn: Some(close),
@@ -640,7 +642,7 @@ impl<'a> Lalr<'a> {
             }
             135 => {
                 let (w, o, cond, c, stmt) = (t!(1), t!(2), n!(3), t!(4), typed!(n!(5), StmtWhile));
-                stmt.position = tok_node(&w, stmt.position);
+                stmt.position = tok_node(w, stmt.position);
                 stmt.while_tkn = Some(w);
                 stmt.open_parenthesis_tkn = Some(o);
                 stmt.cond = cond;
@@ -653,7 +655,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtDo {
-                        position: toks(&d, &semi),
+                        position: toks(d, semi),
                         do_tkn: Some(d),
                         stmt,
                         while_tkn: Some(w),
@@ -669,7 +671,7 @@ impl<'a> Lalr<'a> {
                 let (f, o, init, s1, cond, s2, lp, c) =
                     (t!(1), t!(2), s!(3), t!(4), s!(5), t!(6), s!(7), t!(8));
                 let stmt = typed!(n!(9), StmtFor);
-                stmt.position = tok_node(&f, stmt.position);
+                stmt.position = tok_node(f, stmt.position);
                 stmt.for_tkn = Some(f);
                 stmt.open_parenthesis_tkn = Some(o);
                 stmt.init = init.items;
@@ -686,7 +688,7 @@ impl<'a> Lalr<'a> {
             138 => {
                 let (sw, o, cond, c, stmt) =
                     (t!(1), t!(2), n!(3), t!(4), typed!(n!(5), StmtSwitch));
-                stmt.position = tok_node(&sw, stmt.position);
+                stmt.position = tok_node(sw, stmt.position);
                 stmt.switch_tkn = Some(sw);
                 stmt.open_parenthesis_tkn = Some(o);
                 stmt.cond = cond;
@@ -698,7 +700,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtBreak {
-                        position: toks(&k, &semi),
+                        position: toks(k, semi),
                         break_tkn: Some(k),
                         expr,
                         semi_colon_tkn: Some(semi),
@@ -711,7 +713,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtContinue {
-                        position: toks(&k, &semi),
+                        position: toks(k, semi),
                         continue_tkn: Some(k),
                         expr,
                         semi_colon_tkn: Some(semi),
@@ -724,7 +726,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtReturn {
-                        position: toks(&k, &semi),
+                        position: toks(k, semi),
                         return_tkn: Some(k),
                         expr,
                         semi_colon_tkn: Some(semi),
@@ -734,21 +736,21 @@ impl<'a> Lalr<'a> {
             }
             142 => {
                 let (k, stmt, semi) = (t!(1), typed!(n!(2), StmtGlobal), t!(3));
-                stmt.position = toks(&k, &semi);
+                stmt.position = toks(k, semi);
                 stmt.global_tkn = Some(k);
                 stmt.semi_colon_tkn = Some(semi);
                 V::N(Some(Node::StmtGlobal(stmt)))
             }
             143 => {
                 let (k, stmt, semi) = (t!(1), typed!(n!(2), StmtStatic), t!(3));
-                stmt.position = toks(&k, &semi);
+                stmt.position = toks(k, semi);
                 stmt.static_tkn = Some(k);
                 stmt.semi_colon_tkn = Some(semi);
                 V::N(Some(Node::StmtStatic(stmt)))
             }
             144 => {
                 let (k, stmt, semi) = (t!(1), typed!(n!(2), StmtEcho), t!(3));
-                stmt.position = toks(&k, &semi);
+                stmt.position = toks(k, semi);
                 stmt.echo_tkn = Some(k);
                 stmt.semi_colon_tkn = Some(semi);
                 V::N(Some(Node::StmtEcho(stmt)))
@@ -759,7 +761,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtExpression {
-                        position: node_tok(np(&expr), &semi),
+                        position: node_tok(np(&expr), semi),
                         expr,
                         semi_colon_tkn: Some(semi),
                         ..Default::default()
@@ -769,7 +771,7 @@ impl<'a> Lalr<'a> {
             147 => {
                 let (u, o, stmt, comma, c, semi) =
                     (t!(1), t!(2), typed!(n!(3), StmtUnset), ot!(4), t!(5), t!(6));
-                stmt.position = toks(&u, &semi);
+                stmt.position = toks(u, semi);
                 stmt.unset_tkn = Some(u);
                 stmt.open_parenthesis_tkn = Some(o);
                 if let Some(comma) = comma {
@@ -782,7 +784,7 @@ impl<'a> Lalr<'a> {
             148 => {
                 let (f, o, expr, as_tkn, var, c) = (t!(1), t!(2), n!(3), t!(4), n!(5), t!(6));
                 let stmt = typed!(n!(7), StmtForeach);
-                stmt.position = tok_node(&f, stmt.position);
+                stmt.position = tok_node(f, stmt.position);
                 stmt.foreach_tkn = Some(f);
                 stmt.open_parenthesis_tkn = Some(o);
                 stmt.expr = expr;
@@ -795,7 +797,7 @@ impl<'a> Lalr<'a> {
                 let (f, o, expr, as_tkn, key, arrow, var, c) =
                     (t!(1), t!(2), n!(3), t!(4), n!(5), t!(6), n!(7), t!(8));
                 let stmt = typed!(n!(9), StmtForeach);
-                stmt.position = tok_node(&f, stmt.position);
+                stmt.position = tok_node(f, stmt.position);
                 stmt.foreach_tkn = Some(f);
                 stmt.open_parenthesis_tkn = Some(o);
                 stmt.expr = expr;
@@ -809,7 +811,7 @@ impl<'a> Lalr<'a> {
             150 => {
                 let (d, o, consts, c, stmt) =
                     (t!(1), t!(2), s!(3), t!(4), typed!(n!(5), StmtDeclare));
-                stmt.position = tok_node(&d, stmt.position);
+                stmt.position = tok_node(d, stmt.position);
                 stmt.declare_tkn = Some(d);
                 stmt.open_parenthesis_tkn = Some(o);
                 stmt.consts = consts.items;
@@ -821,9 +823,9 @@ impl<'a> Lalr<'a> {
             152 => {
                 let (k, o, stmts, c, catches, finally) = (t!(1), t!(2), l!(3), t!(4), l!(5), n!(6));
                 let position = if finally.is_some() {
-                    tok_node(&k, np(&finally))
+                    tok_node(k, np(&finally))
                 } else {
-                    tok_list(&k, &catches)
+                    tok_list(k, &catches)
                 };
                 nd(
                     arena,
@@ -844,7 +846,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtThrow {
-                        position: toks(&k, &semi),
+                        position: toks(k, semi),
                         throw_tkn: Some(k),
                         expr,
                         semi_colon_tkn: Some(semi),
@@ -857,7 +859,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtGoto {
-                        position: toks(&k, &semi),
+                        position: toks(k, semi),
                         goto_tkn: Some(k),
                         label: Some(ident(arena, label)),
                         semi_colon_tkn: Some(semi),
@@ -870,7 +872,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtLabel {
-                        position: toks(&label, &colon),
+                        position: toks(label, colon),
                         name: Some(ident(arena, label)),
                         colon_tkn: Some(colon),
                         ..Default::default()
@@ -889,7 +891,7 @@ impl<'a> Lalr<'a> {
                     l!(8),
                     t!(9),
                 );
-                catch.position = toks(&k, &cc);
+                catch.position = toks(k, cc);
                 catch.catch_tkn = Some(k);
                 catch.open_parenthesis_tkn = Some(o);
                 catch.var = Some(var(arena, v));
@@ -918,7 +920,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtFinally {
-                        position: toks(&k, &c),
+                        position: toks(k, c),
                         finally_tkn: Some(k),
                         open_curly_bracket_tkn: Some(o),
                         stmts,
@@ -956,7 +958,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtFunction {
-                        position: toks(&f, &cc),
+                        position: toks(f, cc),
                         function_tkn: Some(f),
                         ampersand_tkn: amp,
                         name: Some(ident(arena, nm)),
@@ -977,7 +979,7 @@ impl<'a> Lalr<'a> {
                 let (mods, k, nm, ext, imp, oc, stmts, cc) =
                     (l!(1), t!(2), t!(3), n!(4), n!(5), t!(7), l!(8), t!(9));
                 let mut class = StmtClass {
-                    position: opt_list_toks(&mods, &k, &cc),
+                    position: opt_list_toks(&mods, k, cc),
                     modifiers: mods,
                     class_tkn: Some(k),
                     name: Some(ident(arena, nm)),
@@ -993,7 +995,7 @@ impl<'a> Lalr<'a> {
                 let (k, nm, ext, imp, oc, stmts, cc) =
                     (t!(1), t!(2), n!(3), n!(4), t!(6), l!(7), t!(8));
                 let mut class = StmtClass {
-                    position: toks(&k, &cc),
+                    position: toks(k, cc),
                     class_tkn: Some(k),
                     name: Some(ident(arena, nm)),
                     open_curly_bracket_tkn: Some(oc),
@@ -1015,7 +1017,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtTrait {
-                        position: toks(&k, &cc),
+                        position: toks(k, cc),
                         trait_tkn: Some(k),
                         name: Some(ident(arena, nm)),
                         open_curly_bracket_tkn: Some(oc),
@@ -1028,7 +1030,7 @@ impl<'a> Lalr<'a> {
             177 => {
                 let (k, nm, ext, oc, stmts, cc) = (t!(1), t!(2), n!(3), t!(5), l!(6), t!(7));
                 let mut iface = StmtInterface {
-                    position: toks(&k, &cc),
+                    position: toks(k, cc),
                     interface_tkn: Some(k),
                     name: Some(ident(arena, nm)),
                     open_curly_bracket_tkn: Some(oc),
@@ -1049,7 +1051,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtClass {
-                        position: tok_node(&k, np(&ext)),
+                        position: tok_node(k, np(&ext)),
                         extends_tkn: Some(k),
                         extends: ext,
                         ..Default::default()
@@ -1061,7 +1063,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtInterface {
-                        position: tok_list(&k, &names.items),
+                        position: tok_list(k, &names.items),
                         extends_tkn: Some(k),
                         extends: names.items,
                         extends_separator_tkns: names.seps,
@@ -1074,7 +1076,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtClass {
-                        position: tok_list(&k, &names.items),
+                        position: tok_list(k, &names.items),
                         implements_tkn: Some(k),
                         implements: names.items,
                         implements_separator_tkns: names.seps,
@@ -1087,7 +1089,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtForeach {
-                        position: tok_node(&amp, np(&v)),
+                        position: tok_node(amp, np(&v)),
                         ampersand_tkn: Some(amp),
                         var: v,
                         ..Default::default()
@@ -1146,7 +1148,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtFor {
-                        position: toks(&colon, &semi),
+                        position: toks(colon, semi),
                         colon_tkn: Some(colon),
                         stmt: Some(stmt_list(arena, stmts)),
                         end_for_tkn: Some(end),
@@ -1171,7 +1173,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtForeach {
-                        position: toks(&colon, &semi),
+                        position: toks(colon, semi),
                         colon_tkn: Some(colon),
                         stmt: Some(stmt_list(arena, stmts)),
                         end_foreach_tkn: Some(end),
@@ -1196,7 +1198,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtDeclare {
-                        position: toks(&colon, &semi),
+                        position: toks(colon, semi),
                         colon_tkn: Some(colon),
                         stmt: Some(stmt_list(arena, stmts)),
                         end_declare_tkn: Some(end),
@@ -1210,7 +1212,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtSwitch {
-                        position: toks(&o, &c),
+                        position: toks(o, c),
                         open_curly_bracket_tkn: Some(o),
                         cases,
                         close_curly_bracket_tkn: Some(c),
@@ -1223,7 +1225,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtSwitch {
-                        position: toks(&o, &c),
+                        position: toks(o, c),
                         open_curly_bracket_tkn: Some(o),
                         case_separator_tkn: Some(sep),
                         cases,
@@ -1237,7 +1239,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtSwitch {
-                        position: toks(&colon, &semi),
+                        position: toks(colon, semi),
                         colon_tkn: Some(colon),
                         cases,
                         end_switch_tkn: Some(end),
@@ -1251,7 +1253,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtSwitch {
-                        position: toks(&colon, &semi),
+                        position: toks(colon, semi),
                         colon_tkn: Some(colon),
                         case_separator_tkn: Some(sep),
                         cases,
@@ -1268,7 +1270,7 @@ impl<'a> Lalr<'a> {
                     arena,
                     &mut cases,
                     StmtCase {
-                        position: tok_list(&k, &stmts),
+                        position: tok_list(k, &stmts),
                         case_tkn: Some(k),
                         cond,
                         case_separator_tkn: Some(sep),
@@ -1285,7 +1287,7 @@ impl<'a> Lalr<'a> {
                     arena,
                     &mut cases,
                     StmtDefault {
-                        position: tok_list(&k, &stmts),
+                        position: tok_list(k, &stmts),
                         default_tkn: Some(k),
                         case_separator_tkn: Some(sep),
                         stmts,
@@ -1311,7 +1313,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtWhile {
-                        position: toks(&colon, &semi),
+                        position: toks(colon, semi),
                         colon_tkn: Some(colon),
                         stmt: Some(stmt_list(arena, stmts)),
                         end_while_tkn: Some(end),
@@ -1325,7 +1327,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtIf {
-                        position: tok_node(&k, np(&stmt)),
+                        position: tok_node(k, np(&stmt)),
                         if_tkn: Some(k),
                         open_parenthesis_tkn: Some(o),
                         cond,
@@ -1343,7 +1345,7 @@ impl<'a> Lalr<'a> {
                     arena,
                     &mut stmt.else_if,
                     StmtElseIf {
-                        position: tok_node(&k, end),
+                        position: tok_node(k, end),
                         else_if_tkn: Some(k),
                         open_parenthesis_tkn: Some(o),
                         cond,
@@ -1361,7 +1363,7 @@ impl<'a> Lalr<'a> {
                 let end = np(&body);
                 stmt.r#else = Some(
                     StmtElse {
-                        position: tok_node(&k, end),
+                        position: tok_node(k, end),
                         else_tkn: Some(k),
                         stmt: body,
                         ..Default::default()
@@ -1376,7 +1378,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtIf {
-                        position: tok_list(&k, &stmts),
+                        position: tok_list(k, &stmts),
                         if_tkn: Some(k),
                         open_parenthesis_tkn: Some(o),
                         cond,
@@ -1401,7 +1403,7 @@ impl<'a> Lalr<'a> {
                     arena,
                     &mut stmt.else_if,
                     StmtElseIf {
-                        position: tok_list(&k, &stmts),
+                        position: tok_list(k, &stmts),
                         else_if_tkn: Some(k),
                         open_parenthesis_tkn: Some(o),
                         cond,
@@ -1416,7 +1418,7 @@ impl<'a> Lalr<'a> {
             }
             211 => {
                 let (stmt, end, semi) = (typed!(n!(1), StmtIf), t!(2), t!(3));
-                stmt.position = node_tok(stmt.position, &semi);
+                stmt.position = node_tok(stmt.position, semi);
                 stmt.end_if_tkn = Some(end);
                 stmt.semi_colon_tkn = Some(semi);
                 V::N(Some(Node::StmtIf(stmt)))
@@ -1426,7 +1428,7 @@ impl<'a> Lalr<'a> {
                     (typed!(n!(1), StmtIf), t!(2), t!(3), l!(4), t!(5), t!(6));
                 stmt.r#else = Some(
                     StmtElse {
-                        position: tok_list(&k, &stmts),
+                        position: tok_list(k, &stmts),
                         else_tkn: Some(k),
                         colon_tkn: Some(colon),
                         stmt: Some(stmt_list(arena, stmts)),
@@ -1434,7 +1436,7 @@ impl<'a> Lalr<'a> {
                     }
                     .node(arena),
                 );
-                stmt.position = node_tok(stmt.position, &semi);
+                stmt.position = node_tok(stmt.position, semi);
                 stmt.end_if_tkn = Some(end);
                 stmt.semi_colon_tkn = Some(semi);
                 V::N(Some(Node::StmtIf(stmt)))
@@ -1453,7 +1455,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     Nullable {
-                        position: tok_node(&q, np(&ty)),
+                        position: tok_node(q, np(&ty)),
                         question_tkn: Some(q),
                         expr: ty,
                         ..Default::default()
@@ -1468,7 +1470,7 @@ impl<'a> Lalr<'a> {
             228 => {
                 let (o, c) = (t!(1), t!(2));
                 V::Args(ArgList {
-                    pos: toks(&o, &c),
+                    pos: toks(o, c),
                     open: Some(o),
                     close: Some(c),
                     ..Default::default()
@@ -1476,7 +1478,7 @@ impl<'a> Lalr<'a> {
             }
             229 => {
                 let (o, mut args, comma, c) = (t!(1), a[1].args(), ot!(3), t!(4));
-                args.pos = toks(&o, &c);
+                args.pos = toks(o, c);
                 args.open = Some(o);
                 if let Some(comma) = comma {
                     push_tok(arena, &mut args.seps, comma);
@@ -1510,7 +1512,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     Argument {
-                        position: tok_node(&dots, np(&expr)),
+                        position: tok_node(dots, np(&expr)),
                         variadic_tkn: Some(dots),
                         expr,
                         ..Default::default()
@@ -1522,7 +1524,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     Argument {
-                        position: tok_node(&amp, np(&expr)),
+                        position: tok_node(amp, np(&expr)),
                         ampersand_tkn: Some(amp),
                         expr,
                         ..Default::default()
@@ -1560,7 +1562,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtStaticVar {
-                        position: tok(&v),
+                        position: tok(v),
                         var: Some(var(arena, v)),
                         ..Default::default()
                     },
@@ -1571,7 +1573,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtStaticVar {
-                        position: tok_node(&v, np(&expr)),
+                        position: tok_node(v, np(&expr)),
                         var: Some(var(arena, v)),
                         equal_tkn: Some(eq),
                         expr,
@@ -1584,7 +1586,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtPropertyList {
-                        position: list_tok(&mods, &semi),
+                        position: list_tok(&mods, semi),
                         modifiers: mods,
                         r#type: ty,
                         props: props.items,
@@ -1599,7 +1601,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtClassConstList {
-                        position: opt_list_toks(&mods, &k, &semi),
+                        position: opt_list_toks(&mods, k, semi),
                         modifiers: mods,
                         const_tkn: Some(k),
                         consts: consts.items,
@@ -1618,7 +1620,7 @@ impl<'a> Lalr<'a> {
                     _ => unreachable!(),
                 };
                 let mut stmt = StmtTraitUse {
-                    position: tok_node(&k, end),
+                    position: tok_node(k, end),
                     use_tkn: Some(k),
                     traits: traits.items,
                     separator_tkns: traits.seps,
@@ -1652,7 +1654,7 @@ impl<'a> Lalr<'a> {
                 let position = if mods.is_some() {
                     list_node(&mods, np(&body))
                 } else {
-                    tok_node(&k, np(&body))
+                    tok_node(k, np(&body))
                 };
                 nd(
                     arena,
@@ -1676,7 +1678,7 @@ impl<'a> Lalr<'a> {
             251 => {
                 let (o, c) = (t!(1), t!(2));
                 V::Adapt(Adaptations {
-                    pos: toks(&o, &c),
+                    pos: toks(o, c),
                     open: o,
                     list: None,
                     close: c,
@@ -1685,7 +1687,7 @@ impl<'a> Lalr<'a> {
             252 => {
                 let (o, items, c) = (t!(1), l!(2), t!(3));
                 V::Adapt(Adaptations {
-                    pos: toks(&o, &c),
+                    pos: toks(o, c),
                     open: o,
                     list: items,
                     close: c,
@@ -1722,7 +1724,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtTraitUseAlias {
-                        position: node_tok(r.pos, &alias),
+                        position: node_tok(r.pos, alias),
                         r#trait: r.r#trait,
                         double_colon_tkn: r.double_colon,
                         method: r.method,
@@ -1737,7 +1739,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtTraitUseAlias {
-                        position: node_tok(r.pos, &alias),
+                        position: node_tok(r.pos, alias),
                         r#trait: r.r#trait,
                         double_colon_tkn: r.double_colon,
                         method: r.method,
@@ -1766,7 +1768,7 @@ impl<'a> Lalr<'a> {
             262 => {
                 let m = t!(1);
                 V::Ref(MethodRef {
-                    pos: tok(&m),
+                    pos: tok(m),
                     r#trait: None,
                     double_colon: None,
                     method: Some(ident(arena, m)),
@@ -1775,7 +1777,7 @@ impl<'a> Lalr<'a> {
             264 => {
                 let (class, dc, m) = (n!(1), t!(2), t!(3));
                 V::Ref(MethodRef {
-                    pos: node_tok(np(&class), &m),
+                    pos: node_tok(np(&class), m),
                     r#trait: class,
                     double_colon: Some(dc),
                     method: Some(ident(arena, m)),
@@ -1787,7 +1789,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtProperty {
-                        position: tok(&v),
+                        position: tok(v),
                         var: Some(var(arena, v)),
                         ..Default::default()
                     },
@@ -1798,7 +1800,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtProperty {
-                        position: tok_node(&v, np(&expr)),
+                        position: tok_node(v, np(&expr)),
                         var: Some(var(arena, v)),
                         equal_tkn: Some(eq),
                         expr,
@@ -1811,7 +1813,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     StmtConstant {
-                        position: tok_node(&nm, np(&expr)),
+                        position: tok_node(nm, np(&expr)),
                         name: Some(ident(arena, nm)),
                         equal_tkn: Some(eq),
                         expr,
@@ -1840,7 +1842,7 @@ impl<'a> Lalr<'a> {
                 };
                 let (ext, imp, oc, stmts, cc) = (n!(3), n!(4), t!(6), l!(7), t!(8));
                 let mut class = StmtClass {
-                    position: toks(&k, &cc),
+                    position: toks(k, cc),
                     class_tkn: Some(k),
                     open_parenthesis_tkn: args.open,
                     args: args.args,
@@ -1860,7 +1862,7 @@ impl<'a> Lalr<'a> {
                     V::Args(args) => nd(
                         arena,
                         ExprNew {
-                            position: tok_node(&k, args.pos),
+                            position: tok_node(k, args.pos),
                             new_tkn: Some(k),
                             class,
                             open_parenthesis_tkn: args.open,
@@ -1873,7 +1875,7 @@ impl<'a> Lalr<'a> {
                     _ => nd(
                         arena,
                         ExprNew {
-                            position: tok_node(&k, np(&class)),
+                            position: tok_node(k, np(&class)),
                             new_tkn: Some(k),
                             class,
                             ..Default::default()
@@ -1886,7 +1888,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     ExprNew {
-                        position: tok_node(&k, np(&class)),
+                        position: tok_node(k, np(&class)),
                         new_tkn: Some(k),
                         class,
                         ..Default::default()
@@ -1990,7 +1992,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     ExprShellExec {
-                        position: toks(&o, &c),
+                        position: toks(o, c),
                         open_backtick_tkn: Some(o),
                         parts,
                         close_backtick_tkn: Some(c),
@@ -2003,7 +2005,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     ExprYield {
-                        position: tok(&k),
+                        position: tok(k),
                         yield_tkn: Some(k),
                         ..Default::default()
                     },
@@ -2014,7 +2016,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     ExprYield {
-                        position: tok_node(&k, np(&v)),
+                        position: tok_node(k, np(&v)),
                         yield_tkn: Some(k),
                         val: v,
                         ..Default::default()
@@ -2026,7 +2028,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     ExprYield {
-                        position: tok_node(&k, np(&v)),
+                        position: tok_node(k, np(&v)),
                         yield_tkn: Some(k),
                         key,
                         double_arrow_tkn: Some(arrow),
@@ -2039,11 +2041,11 @@ impl<'a> Lalr<'a> {
                 let (k, mut f) = (t!(1), n!(2));
                 match &mut f {
                     Some(Node::ExprClosure(c)) => {
-                        c.position = tok_node(&k, c.position);
+                        c.position = tok_node(k, c.position);
                         c.static_tkn = Some(k);
                     }
                     Some(Node::ExprArrowFunction(c)) => {
-                        c.position = tok_node(&k, c.position);
+                        c.position = tok_node(k, c.position);
                         c.static_tkn = Some(k);
                     }
                     _ => {}
@@ -2063,7 +2065,7 @@ impl<'a> Lalr<'a> {
                     l!(10),
                     t!(11),
                 );
-                closure.position = toks(&k, &cc);
+                closure.position = toks(k, cc);
                 closure.function_tkn = Some(k);
                 closure.ampersand_tkn = amp;
                 closure.open_parenthesis_tkn = Some(o);
@@ -2083,7 +2085,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     ExprArrowFunction {
-                        position: tok_node(&k, np(&expr)),
+                        position: tok_node(k, np(&expr)),
                         fn_tkn: Some(k),
                         ampersand_tkn: amp,
                         open_parenthesis_tkn: Some(o),
@@ -2119,7 +2121,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     ExprClosureUse {
-                        position: tok(&v),
+                        position: tok(v),
                         var: Some(var(arena, v)),
                         ..Default::default()
                     },
@@ -2130,7 +2132,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     ExprClosureUse {
-                        position: toks(&amp, &v),
+                        position: toks(amp, v),
                         ampersand_tkn: Some(amp),
                         var: Some(var(arena, v)),
                         ..Default::default()
@@ -2176,7 +2178,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     ScalarEncapsed {
-                        position: toks(&o, &c),
+                        position: toks(o, c),
                         open_quote_tkn: Some(o),
                         parts,
                         close_quote_tkn: Some(c),
@@ -2221,7 +2223,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     ExprVariable {
-                        position: toks(&d, &c),
+                        position: toks(d, c),
                         dollar_tkn: Some(d),
                         open_curly_bracket_tkn: Some(o),
                         name: expr,
@@ -2235,7 +2237,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     ExprVariable {
-                        position: tok_node(&d, np(&v)),
+                        position: tok_node(d, np(&v)),
                         dollar_tkn: Some(d),
                         name: v,
                         ..Default::default()
@@ -2249,7 +2251,7 @@ impl<'a> Lalr<'a> {
             454 | 457 => {
                 let (o, expr, c) = (t!(1), n!(2), t!(3));
                 V::Br(Brackets {
-                    pos: toks(&o, &c),
+                    pos: toks(o, c),
                     open: o,
                     child: expr,
                     close: c,
@@ -2300,7 +2302,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     ExprArrayItem {
-                        position: tok_node(&amp, np(&v)),
+                        position: tok_node(amp, np(&v)),
                         ampersand_tkn: Some(amp),
                         val: v,
                         ..Default::default()
@@ -2312,7 +2314,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     ExprArrayItem {
-                        position: tok_node(&dots, np(&v)),
+                        position: tok_node(dots, np(&v)),
                         ellipsis_tkn: Some(dots),
                         val: v,
                         ..Default::default()
@@ -2321,7 +2323,7 @@ impl<'a> Lalr<'a> {
             }
             469 => {
                 let (key, arrow, k, o, pairs, c) = (n!(1), t!(2), t!(3), t!(4), s!(5), t!(6));
-                let position = node_tok(np(&key), &c);
+                let position = node_tok(np(&key), c);
                 nd(
                     arena,
                     ExprArrayItem {
@@ -2335,7 +2337,7 @@ impl<'a> Lalr<'a> {
             }
             470 => {
                 let (k, o, pairs, c) = (t!(1), t!(2), s!(3), t!(4));
-                let position = toks(&k, &c);
+                let position = toks(k, c);
                 nd(
                     arena,
                     ExprArrayItem {
@@ -2367,7 +2369,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     ExprArrayDimFetch {
-                        position: toks(&v, &c),
+                        position: toks(v, c),
                         var: Some(var(arena, v)),
                         open_bracket_tkn: Some(o),
                         dim,
@@ -2381,7 +2383,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     ExprPropertyFetch {
-                        position: toks(&v, &p),
+                        position: toks(v, p),
                         var: Some(var(arena, v)),
                         object_operator_tkn: Some(arrow),
                         prop: Some(ident(arena, p)),
@@ -2394,7 +2396,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     ScalarEncapsedStringVar {
-                        position: toks(&o, &c),
+                        position: toks(o, c),
                         dollar_open_curly_bracket_tkn: Some(o),
                         name: expr,
                         close_curly_bracket_tkn: Some(c),
@@ -2407,7 +2409,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     ScalarEncapsedStringVar {
-                        position: toks(&o, &c),
+                        position: toks(o, c),
                         dollar_open_curly_bracket_tkn: Some(o),
                         name: Some(ident(arena, nm)),
                         close_curly_bracket_tkn: Some(c),
@@ -2420,7 +2422,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     ScalarEncapsedStringVar {
-                        position: toks(&o, &os),
+                        position: toks(o, os),
                         dollar_open_curly_bracket_tkn: Some(o),
                         name: Some(ident(arena, nm)),
                         open_square_bracket_tkn: Some(os),
@@ -2436,7 +2438,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     ScalarEncapsedStringBrackets {
-                        position: toks(&o, &c),
+                        position: toks(o, c),
                         open_curly_bracket_tkn: Some(o),
                         var: v,
                         close_curly_bracket_tkn: Some(c),
@@ -2457,7 +2459,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     ExprIsset {
-                        position: toks(&k, &c),
+                        position: toks(k, c),
                         isset_tkn: Some(k),
                         open_parenthesis_tkn: Some(o),
                         vars: vars.items,
@@ -2472,7 +2474,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     ExprEmpty {
-                        position: toks(&k, &c),
+                        position: toks(k, c),
                         empty_tkn: Some(k),
                         open_parenthesis_tkn: Some(o),
                         expr,
@@ -2486,7 +2488,7 @@ impl<'a> Lalr<'a> {
                 nd(
                     arena,
                     ExprEval {
-                        position: toks(&k, &c),
+                        position: toks(k, c),
                         eval_tkn: Some(k),
                         open_parenthesis_tkn: Some(o),
                         expr,

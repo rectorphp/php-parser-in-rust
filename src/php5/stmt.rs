@@ -31,7 +31,7 @@ fn is_member_modifier(id: TokenId) -> bool {
 /// `foreach_variable`: a variable, possibly by reference.
 enum ForeachVar<'a> {
     Plain(Node<'a>),
-    Ref(Token<'a>, Node<'a>),
+    Ref(&'a Token<'a>, Node<'a>),
 }
 
 impl<'a> Parser<'a> {
@@ -41,8 +41,11 @@ impl<'a> Parser<'a> {
         let mut stmts = Vec::new_in(self.arena);
         self.top_list_into(&mut stmts, depth, EOF)?;
         self.depth -= 1;
-        let mut end = std::mem::take(&mut self.tok);
-        end.value = None;
+        // The end token carries no value: store a modified copy.
+        let end: &'a Token<'a> = self.arena.alloc(Token {
+            value: None,
+            ..*self.tok
+        });
         let position = span(stmts.first().and_then(pos), stmts.last().and_then(pos));
         Ok(Root {
             position,
@@ -107,7 +110,7 @@ impl<'a> Parser<'a> {
     }
 
     /// `'{' inner_statement_list '}'`.
-    pub fn block(&mut self) -> PResult<(Token<'a>, Vec<'a, Node<'a>>, Token<'a>)> {
+    pub fn block(&mut self) -> PResult<(&'a Token<'a>, Vec<'a, Node<'a>>, &'a Token<'a>)> {
         let open = self.expect(LBRACE)?;
         let stmts = self.inner_list(|id| id == RBRACE)?;
         let close = self.expect(RBRACE)?;
@@ -297,7 +300,7 @@ impl<'a> Parser<'a> {
     }
 
     /// `namespace_name` after its first `T_STRING`.
-    pub fn namespace_name(&mut self, first: Token<'a>) -> PResult<SepList<'a>> {
+    pub fn namespace_name(&mut self, first: &'a Token<'a>) -> PResult<SepList<'a>> {
         let mut list = SepList::one(self.arena, name_part(self.arena, first));
         while self.cur == TokenId::T_NS_SEPARATOR {
             let sep = self.bump();
@@ -345,8 +348,8 @@ impl<'a> Parser<'a> {
 
     fn function_declaration(
         &mut self,
-        function: Token<'a>,
-        amp: Option<Token<'a>>,
+        function: &'a Token<'a>,
+        amp: Option<&'a Token<'a>>,
     ) -> PResult<Node<'a>> {
         let name = self.bump();
         let open = self.expect(LPAREN)?;
@@ -645,7 +648,7 @@ impl<'a> Parser<'a> {
         .node(self.arena))
     }
 
-    fn optional_expr_semi(&mut self) -> PResult<(Option<Node<'a>>, Token<'a>)> {
+    fn optional_expr_semi(&mut self) -> PResult<(Option<Node<'a>>, &'a Token<'a>)> {
         if self.cur == SEMI {
             return Ok((None, self.bump()));
         }
@@ -774,10 +777,10 @@ impl<'a> Parser<'a> {
 
     fn alt_if(
         &mut self,
-        if_tkn: Token<'a>,
-        open: Token<'a>,
+        if_tkn: &'a Token<'a>,
+        open: &'a Token<'a>,
         cond: Node<'a>,
-        close: Token<'a>,
+        close: &'a Token<'a>,
     ) -> PResult<Node<'a>> {
         let colon = self.bump();
         self.depth += 1;
@@ -831,8 +834,8 @@ impl<'a> Parser<'a> {
     ) -> PResult<(
         Option<Vec<'a, Node<'a>>>,
         Option<Node<'a>>,
-        Token<'a>,
-        Token<'a>,
+        &'a Token<'a>,
+        &'a Token<'a>,
     )> {
         let mut else_ifs: Option<Vec<'a, Node<'a>>> = None;
         while self.cur == TokenId::T_ELSEIF {
@@ -900,7 +903,12 @@ impl<'a> Parser<'a> {
     fn alt_block(
         &mut self,
         end: TokenId,
-    ) -> PResult<(Token<'a>, Vec<'a, Node<'a>>, Token<'a>, Token<'a>)> {
+    ) -> PResult<(
+        &'a Token<'a>,
+        Vec<'a, Node<'a>>,
+        &'a Token<'a>,
+        &'a Token<'a>,
+    )> {
         let colon = self.bump();
         self.depth += 1;
         let depth = self.depth;
@@ -1094,7 +1102,7 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn case_separator(&mut self) -> PResult<Token<'a>> {
+    fn case_separator(&mut self) -> PResult<&'a Token<'a>> {
         match self.cur {
             COLON | SEMI => Ok(self.bump()),
             _ => self.error(),
@@ -1324,7 +1332,15 @@ impl<'a> Parser<'a> {
     }
 
     #[allow(clippy::type_complexity)]
-    fn catch_header(&mut self) -> PResult<(Token<'a>, Token<'a>, Node<'a>, Node<'a>, Token<'a>)> {
+    fn catch_header(
+        &mut self,
+    ) -> PResult<(
+        &'a Token<'a>,
+        &'a Token<'a>,
+        Node<'a>,
+        Node<'a>,
+        &'a Token<'a>,
+    )> {
         let catch_tkn = self.bump();
         let open = self.expect(LPAREN)?;
         let class = self.fully_qualified_class_name()?;
@@ -1847,7 +1863,7 @@ impl<'a> Parser<'a> {
     ) -> PResult<(
         Option<crate::position::Position>,
         Option<Node<'a>>,
-        Option<Token<'a>>,
+        Option<&'a Token<'a>>,
         Node<'a>,
     )> {
         let double_colon = self.expect(TokenId::T_PAAMAYIM_NEKUDOTAYIM)?;
@@ -1862,7 +1878,7 @@ impl<'a> Parser<'a> {
     }
 }
 
-pub(super) fn name_part<'a>(arena: &'a Arena, token: Token<'a>) -> Node<'a> {
+pub(super) fn name_part<'a>(arena: &'a Arena, token: &'a Token<'a>) -> Node<'a> {
     NamePart {
         position: span(token.position, token.position),
         value: token.value,
@@ -1874,8 +1890,8 @@ pub(super) fn name_part<'a>(arena: &'a Arena, token: Token<'a>) -> Node<'a> {
 
 pub(super) fn name_relative<'a>(
     arena: &'a Arena,
-    ns: Token<'a>,
-    sep: Token<'a>,
+    ns: &'a Token<'a>,
+    sep: &'a Token<'a>,
     name: SepList<'a>,
 ) -> Node<'a> {
     NameRelative {
@@ -1891,7 +1907,7 @@ pub(super) fn name_relative<'a>(
 
 pub(super) fn name_fully_qualified<'a>(
     arena: &'a Arena,
-    sep: Token<'a>,
+    sep: &'a Token<'a>,
     name: SepList<'a>,
 ) -> Node<'a> {
     NameFullyQualified {
@@ -1905,7 +1921,7 @@ pub(super) fn name_fully_qualified<'a>(
 }
 
 /// Variable node for a `T_VARIABLE` token.
-pub(super) fn var_node<'a>(arena: &'a Arena, token: Token<'a>) -> Node<'a> {
+pub(super) fn var_node<'a>(arena: &'a Arena, token: &'a Token<'a>) -> Node<'a> {
     let position = span(token.position, token.position);
     ExprVariable {
         position,
@@ -1915,7 +1931,7 @@ pub(super) fn var_node<'a>(arena: &'a Arena, token: Token<'a>) -> Node<'a> {
     .node(arena)
 }
 
-pub(super) fn bare_yield<'a>(arena: &'a Arena, token: Token<'a>) -> Node<'a> {
+pub(super) fn bare_yield<'a>(arena: &'a Arena, token: &'a Token<'a>) -> Node<'a> {
     ExprYield {
         position: span(token.position, token.position),
         yield_tkn: Some(token),

@@ -10,7 +10,7 @@ pub struct Root<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub stmts: Option<Vec<'a, Node<'a>>>,
-    pub end_tkn: Option<Token<'a>>,
+    pub end_tkn: Option<&'a Token<'a>>,
 }
 
 /// Nullable node
@@ -18,7 +18,7 @@ pub struct Root<'a> {
 pub struct Nullable<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub question_tkn: Option<Token<'a>>,
+    pub question_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -29,7 +29,7 @@ pub struct Union<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub types: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
 }
 
 /// Intersection node holds an intersection type such as `Countable&Traversable`,
@@ -39,10 +39,10 @@ pub struct Union<'a> {
 pub struct Intersection<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub open_parenthesis_tkn: Option<Token<'a>>,
+    pub open_parenthesis_tkn: Option<&'a Token<'a>>,
     pub types: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub close_parenthesis_tkn: Option<Token<'a>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub close_parenthesis_tkn: Option<&'a Token<'a>>,
 }
 
 /// Parameter node
@@ -53,16 +53,16 @@ pub struct Parameter<'a> {
     pub attr_groups: Option<Vec<'a, Node<'a>>>,
     pub modifiers: Option<Vec<'a, Node<'a>>>,
     pub r#type: Option<Node<'a>>,
-    pub ampersand_tkn: Option<Token<'a>>,
-    pub variadic_tkn: Option<Token<'a>>,
+    pub ampersand_tkn: Option<&'a Token<'a>>,
+    pub variadic_tkn: Option<&'a Token<'a>>,
     pub var: Option<Node<'a>>,
-    pub equal_tkn: Option<Token<'a>>,
+    pub equal_tkn: Option<&'a Token<'a>>,
     pub default_value: Option<Node<'a>>,
     /// OpenCurlyBracketTkn, Hooks and CloseCurlyBracketTkn hold the property
     /// hooks of a constructor-promoted parameter; Hooks is nil when it has none.
-    pub open_curly_bracket_tkn: Option<Token<'a>>,
+    pub open_curly_bracket_tkn: Option<&'a Token<'a>>,
     pub hooks: Option<Vec<'a, Node<'a>>>,
-    pub close_curly_bracket_tkn: Option<Token<'a>>,
+    pub close_curly_bracket_tkn: Option<&'a Token<'a>>,
 }
 
 /// PropertyHook node: a `get` or `set` hook of a property. The body is either
@@ -74,16 +74,16 @@ pub struct PropertyHook<'a> {
     pub position: Option<Position>,
     pub attr_groups: Option<Vec<'a, Node<'a>>>,
     pub modifiers: Option<Vec<'a, Node<'a>>>,
-    pub ampersand_tkn: Option<Token<'a>>,
+    pub ampersand_tkn: Option<&'a Token<'a>>,
     pub name: Option<Node<'a>>,
-    pub open_parenthesis_tkn: Option<Token<'a>>,
+    pub open_parenthesis_tkn: Option<&'a Token<'a>>,
     pub params: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub close_parenthesis_tkn: Option<Token<'a>>,
-    pub double_arrow_tkn: Option<Token<'a>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub close_parenthesis_tkn: Option<&'a Token<'a>>,
+    pub double_arrow_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
     pub stmt: Option<Node<'a>>,
-    pub semi_colon_tkn: Option<Token<'a>>,
+    pub semi_colon_tkn: Option<&'a Token<'a>>,
 }
 
 /// Identifier node
@@ -91,7 +91,7 @@ pub struct PropertyHook<'a> {
 pub struct Identifier<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub identifier_tkn: Option<Token<'a>>,
+    pub identifier_tkn: Option<&'a Token<'a>>,
     pub value: Option<Bytes<'a>>,
 }
 
@@ -103,10 +103,10 @@ pub struct Argument<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub name: Option<Node<'a>>,
-    pub colon_tkn: Option<Token<'a>>,
-    pub variadic_tkn: Option<Token<'a>>,
-    pub placeholder_tkn: Option<Token<'a>>,
-    pub ampersand_tkn: Option<Token<'a>>,
+    pub colon_tkn: Option<&'a Token<'a>>,
+    pub variadic_tkn: Option<&'a Token<'a>>,
+    pub placeholder_tkn: Option<&'a Token<'a>>,
+    pub ampersand_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -116,10 +116,10 @@ pub struct Attribute<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub name: Option<Node<'a>>,
-    pub open_parenthesis_tkn: Option<Token<'a>>,
+    pub open_parenthesis_tkn: Option<&'a Token<'a>>,
     pub args: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub close_parenthesis_tkn: Option<Token<'a>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub close_parenthesis_tkn: Option<&'a Token<'a>>,
 }
 
 /// AttributeGroup node
@@ -127,10 +127,10 @@ pub struct Attribute<'a> {
 pub struct AttributeGroup<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub open_attribute_tkn: Option<Token<'a>>,
+    pub open_attribute_tkn: Option<&'a Token<'a>>,
     pub attrs: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub close_attribute_tkn: Option<Token<'a>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub close_attribute_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtBreak node
@@ -138,9 +138,9 @@ pub struct AttributeGroup<'a> {
 pub struct StmtBreak<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub break_tkn: Option<Token<'a>>,
+    pub break_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
-    pub semi_colon_tkn: Option<Token<'a>>,
+    pub semi_colon_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtCase node
@@ -148,9 +148,9 @@ pub struct StmtBreak<'a> {
 pub struct StmtCase<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub case_tkn: Option<Token<'a>>,
+    pub case_tkn: Option<&'a Token<'a>>,
     pub cond: Option<Node<'a>>,
-    pub case_separator_tkn: Option<Token<'a>>,
+    pub case_separator_tkn: Option<&'a Token<'a>>,
     pub stmts: Option<Vec<'a, Node<'a>>>,
 }
 
@@ -159,15 +159,15 @@ pub struct StmtCase<'a> {
 pub struct StmtCatch<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub catch_tkn: Option<Token<'a>>,
-    pub open_parenthesis_tkn: Option<Token<'a>>,
+    pub catch_tkn: Option<&'a Token<'a>>,
+    pub open_parenthesis_tkn: Option<&'a Token<'a>>,
     pub types: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
     pub var: Option<Node<'a>>,
-    pub close_parenthesis_tkn: Option<Token<'a>>,
-    pub open_curly_bracket_tkn: Option<Token<'a>>,
+    pub close_parenthesis_tkn: Option<&'a Token<'a>>,
+    pub open_curly_bracket_tkn: Option<&'a Token<'a>>,
     pub stmts: Option<Vec<'a, Node<'a>>>,
-    pub close_curly_bracket_tkn: Option<Token<'a>>,
+    pub close_curly_bracket_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtClass node
@@ -177,20 +177,20 @@ pub struct StmtClass<'a> {
     pub position: Option<Position>,
     pub attr_groups: Option<Vec<'a, Node<'a>>>,
     pub modifiers: Option<Vec<'a, Node<'a>>>,
-    pub class_tkn: Option<Token<'a>>,
+    pub class_tkn: Option<&'a Token<'a>>,
     pub name: Option<Node<'a>>,
-    pub open_parenthesis_tkn: Option<Token<'a>>,
+    pub open_parenthesis_tkn: Option<&'a Token<'a>>,
     pub args: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub close_parenthesis_tkn: Option<Token<'a>>,
-    pub extends_tkn: Option<Token<'a>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub close_parenthesis_tkn: Option<&'a Token<'a>>,
+    pub extends_tkn: Option<&'a Token<'a>>,
     pub extends: Option<Node<'a>>,
-    pub implements_tkn: Option<Token<'a>>,
+    pub implements_tkn: Option<&'a Token<'a>>,
     pub implements: Option<Vec<'a, Node<'a>>>,
-    pub implements_separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub open_curly_bracket_tkn: Option<Token<'a>>,
+    pub implements_separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub open_curly_bracket_tkn: Option<&'a Token<'a>>,
     pub stmts: Option<Vec<'a, Node<'a>>>,
-    pub close_curly_bracket_tkn: Option<Token<'a>>,
+    pub close_curly_bracket_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtClassConstList node
@@ -200,11 +200,11 @@ pub struct StmtClassConstList<'a> {
     pub position: Option<Position>,
     pub attr_groups: Option<Vec<'a, Node<'a>>>,
     pub modifiers: Option<Vec<'a, Node<'a>>>,
-    pub const_tkn: Option<Token<'a>>,
+    pub const_tkn: Option<&'a Token<'a>>,
     pub r#type: Option<Node<'a>>,
     pub consts: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub semi_colon_tkn: Option<Token<'a>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub semi_colon_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtClassMethod node
@@ -214,14 +214,14 @@ pub struct StmtClassMethod<'a> {
     pub position: Option<Position>,
     pub attr_groups: Option<Vec<'a, Node<'a>>>,
     pub modifiers: Option<Vec<'a, Node<'a>>>,
-    pub function_tkn: Option<Token<'a>>,
-    pub ampersand_tkn: Option<Token<'a>>,
+    pub function_tkn: Option<&'a Token<'a>>,
+    pub ampersand_tkn: Option<&'a Token<'a>>,
     pub name: Option<Node<'a>>,
-    pub open_parenthesis_tkn: Option<Token<'a>>,
+    pub open_parenthesis_tkn: Option<&'a Token<'a>>,
     pub params: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub close_parenthesis_tkn: Option<Token<'a>>,
-    pub colon_tkn: Option<Token<'a>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub close_parenthesis_tkn: Option<&'a Token<'a>>,
+    pub colon_tkn: Option<&'a Token<'a>>,
     pub return_type: Option<Node<'a>>,
     pub stmt: Option<Node<'a>>,
 }
@@ -231,10 +231,10 @@ pub struct StmtClassMethod<'a> {
 pub struct StmtConstList<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub const_tkn: Option<Token<'a>>,
+    pub const_tkn: Option<&'a Token<'a>>,
     pub consts: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub semi_colon_tkn: Option<Token<'a>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub semi_colon_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtConstant node
@@ -243,7 +243,7 @@ pub struct StmtConstant<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub name: Option<Node<'a>>,
-    pub equal_tkn: Option<Token<'a>>,
+    pub equal_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -252,9 +252,9 @@ pub struct StmtConstant<'a> {
 pub struct StmtContinue<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub continue_tkn: Option<Token<'a>>,
+    pub continue_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
-    pub semi_colon_tkn: Option<Token<'a>>,
+    pub semi_colon_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtDeclare node
@@ -262,15 +262,15 @@ pub struct StmtContinue<'a> {
 pub struct StmtDeclare<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub declare_tkn: Option<Token<'a>>,
-    pub open_parenthesis_tkn: Option<Token<'a>>,
+    pub declare_tkn: Option<&'a Token<'a>>,
+    pub open_parenthesis_tkn: Option<&'a Token<'a>>,
     pub consts: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub close_parenthesis_tkn: Option<Token<'a>>,
-    pub colon_tkn: Option<Token<'a>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub close_parenthesis_tkn: Option<&'a Token<'a>>,
+    pub colon_tkn: Option<&'a Token<'a>>,
     pub stmt: Option<Node<'a>>,
-    pub end_declare_tkn: Option<Token<'a>>,
-    pub semi_colon_tkn: Option<Token<'a>>,
+    pub end_declare_tkn: Option<&'a Token<'a>>,
+    pub semi_colon_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtDefault node
@@ -278,8 +278,8 @@ pub struct StmtDeclare<'a> {
 pub struct StmtDefault<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub default_tkn: Option<Token<'a>>,
-    pub case_separator_tkn: Option<Token<'a>>,
+    pub default_tkn: Option<&'a Token<'a>>,
+    pub case_separator_tkn: Option<&'a Token<'a>>,
     pub stmts: Option<Vec<'a, Node<'a>>>,
 }
 
@@ -288,13 +288,13 @@ pub struct StmtDefault<'a> {
 pub struct StmtDo<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub do_tkn: Option<Token<'a>>,
+    pub do_tkn: Option<&'a Token<'a>>,
     pub stmt: Option<Node<'a>>,
-    pub while_tkn: Option<Token<'a>>,
-    pub open_parenthesis_tkn: Option<Token<'a>>,
+    pub while_tkn: Option<&'a Token<'a>>,
+    pub open_parenthesis_tkn: Option<&'a Token<'a>>,
     pub cond: Option<Node<'a>>,
-    pub close_parenthesis_tkn: Option<Token<'a>>,
-    pub semi_colon_tkn: Option<Token<'a>>,
+    pub close_parenthesis_tkn: Option<&'a Token<'a>>,
+    pub semi_colon_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtEcho node
@@ -302,10 +302,10 @@ pub struct StmtDo<'a> {
 pub struct StmtEcho<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub echo_tkn: Option<Token<'a>>,
+    pub echo_tkn: Option<&'a Token<'a>>,
     pub exprs: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub semi_colon_tkn: Option<Token<'a>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub semi_colon_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtElse node
@@ -313,8 +313,8 @@ pub struct StmtEcho<'a> {
 pub struct StmtElse<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub else_tkn: Option<Token<'a>>,
-    pub colon_tkn: Option<Token<'a>>,
+    pub else_tkn: Option<&'a Token<'a>>,
+    pub colon_tkn: Option<&'a Token<'a>>,
     pub stmt: Option<Node<'a>>,
 }
 
@@ -323,11 +323,11 @@ pub struct StmtElse<'a> {
 pub struct StmtElseIf<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub else_if_tkn: Option<Token<'a>>,
-    pub open_parenthesis_tkn: Option<Token<'a>>,
+    pub else_if_tkn: Option<&'a Token<'a>>,
+    pub open_parenthesis_tkn: Option<&'a Token<'a>>,
     pub cond: Option<Node<'a>>,
-    pub close_parenthesis_tkn: Option<Token<'a>>,
-    pub colon_tkn: Option<Token<'a>>,
+    pub close_parenthesis_tkn: Option<&'a Token<'a>>,
+    pub colon_tkn: Option<&'a Token<'a>>,
     pub stmt: Option<Node<'a>>,
 }
 
@@ -337,7 +337,7 @@ pub struct StmtExpression<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub expr: Option<Node<'a>>,
-    pub semi_colon_tkn: Option<Token<'a>>,
+    pub semi_colon_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtFinally node
@@ -345,10 +345,10 @@ pub struct StmtExpression<'a> {
 pub struct StmtFinally<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub finally_tkn: Option<Token<'a>>,
-    pub open_curly_bracket_tkn: Option<Token<'a>>,
+    pub finally_tkn: Option<&'a Token<'a>>,
+    pub open_curly_bracket_tkn: Option<&'a Token<'a>>,
     pub stmts: Option<Vec<'a, Node<'a>>>,
-    pub close_curly_bracket_tkn: Option<Token<'a>>,
+    pub close_curly_bracket_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtFor node
@@ -356,21 +356,21 @@ pub struct StmtFinally<'a> {
 pub struct StmtFor<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub for_tkn: Option<Token<'a>>,
-    pub open_parenthesis_tkn: Option<Token<'a>>,
+    pub for_tkn: Option<&'a Token<'a>>,
+    pub open_parenthesis_tkn: Option<&'a Token<'a>>,
     pub init: Option<Vec<'a, Node<'a>>>,
-    pub init_separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub init_semi_colon_tkn: Option<Token<'a>>,
+    pub init_separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub init_semi_colon_tkn: Option<&'a Token<'a>>,
     pub cond: Option<Vec<'a, Node<'a>>>,
-    pub cond_separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub cond_semi_colon_tkn: Option<Token<'a>>,
+    pub cond_separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub cond_semi_colon_tkn: Option<&'a Token<'a>>,
     pub r#loop: Option<Vec<'a, Node<'a>>>,
-    pub loop_separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub close_parenthesis_tkn: Option<Token<'a>>,
-    pub colon_tkn: Option<Token<'a>>,
+    pub loop_separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub close_parenthesis_tkn: Option<&'a Token<'a>>,
+    pub colon_tkn: Option<&'a Token<'a>>,
     pub stmt: Option<Node<'a>>,
-    pub end_for_tkn: Option<Token<'a>>,
-    pub semi_colon_tkn: Option<Token<'a>>,
+    pub end_for_tkn: Option<&'a Token<'a>>,
+    pub semi_colon_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtForeach node
@@ -378,19 +378,19 @@ pub struct StmtFor<'a> {
 pub struct StmtForeach<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub foreach_tkn: Option<Token<'a>>,
-    pub open_parenthesis_tkn: Option<Token<'a>>,
+    pub foreach_tkn: Option<&'a Token<'a>>,
+    pub open_parenthesis_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
-    pub as_tkn: Option<Token<'a>>,
+    pub as_tkn: Option<&'a Token<'a>>,
     pub key: Option<Node<'a>>,
-    pub double_arrow_tkn: Option<Token<'a>>,
-    pub ampersand_tkn: Option<Token<'a>>,
+    pub double_arrow_tkn: Option<&'a Token<'a>>,
+    pub ampersand_tkn: Option<&'a Token<'a>>,
     pub var: Option<Node<'a>>,
-    pub close_parenthesis_tkn: Option<Token<'a>>,
-    pub colon_tkn: Option<Token<'a>>,
+    pub close_parenthesis_tkn: Option<&'a Token<'a>>,
+    pub colon_tkn: Option<&'a Token<'a>>,
     pub stmt: Option<Node<'a>>,
-    pub end_foreach_tkn: Option<Token<'a>>,
-    pub semi_colon_tkn: Option<Token<'a>>,
+    pub end_foreach_tkn: Option<&'a Token<'a>>,
+    pub semi_colon_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtFunction node
@@ -399,18 +399,18 @@ pub struct StmtFunction<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub attr_groups: Option<Vec<'a, Node<'a>>>,
-    pub function_tkn: Option<Token<'a>>,
-    pub ampersand_tkn: Option<Token<'a>>,
+    pub function_tkn: Option<&'a Token<'a>>,
+    pub ampersand_tkn: Option<&'a Token<'a>>,
     pub name: Option<Node<'a>>,
-    pub open_parenthesis_tkn: Option<Token<'a>>,
+    pub open_parenthesis_tkn: Option<&'a Token<'a>>,
     pub params: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub close_parenthesis_tkn: Option<Token<'a>>,
-    pub colon_tkn: Option<Token<'a>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub close_parenthesis_tkn: Option<&'a Token<'a>>,
+    pub colon_tkn: Option<&'a Token<'a>>,
     pub return_type: Option<Node<'a>>,
-    pub open_curly_bracket_tkn: Option<Token<'a>>,
+    pub open_curly_bracket_tkn: Option<&'a Token<'a>>,
     pub stmts: Option<Vec<'a, Node<'a>>>,
-    pub close_curly_bracket_tkn: Option<Token<'a>>,
+    pub close_curly_bracket_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtGlobal node
@@ -418,10 +418,10 @@ pub struct StmtFunction<'a> {
 pub struct StmtGlobal<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub global_tkn: Option<Token<'a>>,
+    pub global_tkn: Option<&'a Token<'a>>,
     pub vars: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub semi_colon_tkn: Option<Token<'a>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub semi_colon_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtGoto node
@@ -429,9 +429,9 @@ pub struct StmtGlobal<'a> {
 pub struct StmtGoto<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub goto_tkn: Option<Token<'a>>,
+    pub goto_tkn: Option<&'a Token<'a>>,
     pub label: Option<Node<'a>>,
-    pub semi_colon_tkn: Option<Token<'a>>,
+    pub semi_colon_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtHaltCompiler node
@@ -439,10 +439,10 @@ pub struct StmtGoto<'a> {
 pub struct StmtHaltCompiler<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub halt_compiler_tkn: Option<Token<'a>>,
-    pub open_parenthesis_tkn: Option<Token<'a>>,
-    pub close_parenthesis_tkn: Option<Token<'a>>,
-    pub semi_colon_tkn: Option<Token<'a>>,
+    pub halt_compiler_tkn: Option<&'a Token<'a>>,
+    pub open_parenthesis_tkn: Option<&'a Token<'a>>,
+    pub close_parenthesis_tkn: Option<&'a Token<'a>>,
+    pub semi_colon_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtIf node
@@ -450,16 +450,16 @@ pub struct StmtHaltCompiler<'a> {
 pub struct StmtIf<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub if_tkn: Option<Token<'a>>,
-    pub open_parenthesis_tkn: Option<Token<'a>>,
+    pub if_tkn: Option<&'a Token<'a>>,
+    pub open_parenthesis_tkn: Option<&'a Token<'a>>,
     pub cond: Option<Node<'a>>,
-    pub close_parenthesis_tkn: Option<Token<'a>>,
-    pub colon_tkn: Option<Token<'a>>,
+    pub close_parenthesis_tkn: Option<&'a Token<'a>>,
+    pub colon_tkn: Option<&'a Token<'a>>,
     pub stmt: Option<Node<'a>>,
     pub else_if: Option<Vec<'a, Node<'a>>>,
     pub r#else: Option<Node<'a>>,
-    pub end_if_tkn: Option<Token<'a>>,
-    pub semi_colon_tkn: Option<Token<'a>>,
+    pub end_if_tkn: Option<&'a Token<'a>>,
+    pub semi_colon_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtInlineHtml node
@@ -467,7 +467,7 @@ pub struct StmtIf<'a> {
 pub struct StmtInlineHtml<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub inline_html_tkn: Option<Token<'a>>,
+    pub inline_html_tkn: Option<&'a Token<'a>>,
     pub value: Option<Bytes<'a>>,
 }
 
@@ -477,16 +477,16 @@ pub struct StmtEnum<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub attr_groups: Option<Vec<'a, Node<'a>>>,
-    pub enum_tkn: Option<Token<'a>>,
+    pub enum_tkn: Option<&'a Token<'a>>,
     pub name: Option<Node<'a>>,
-    pub colon_tkn: Option<Token<'a>>,
+    pub colon_tkn: Option<&'a Token<'a>>,
     pub r#type: Option<Node<'a>>,
-    pub implements_tkn: Option<Token<'a>>,
+    pub implements_tkn: Option<&'a Token<'a>>,
     pub implements: Option<Vec<'a, Node<'a>>>,
-    pub implements_separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub open_curly_bracket_tkn: Option<Token<'a>>,
+    pub implements_separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub open_curly_bracket_tkn: Option<&'a Token<'a>>,
     pub stmts: Option<Vec<'a, Node<'a>>>,
-    pub close_curly_bracket_tkn: Option<Token<'a>>,
+    pub close_curly_bracket_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtEnumCase node holds one `case` of an enum, with a value when the enum is
@@ -496,11 +496,11 @@ pub struct StmtEnumCase<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub attr_groups: Option<Vec<'a, Node<'a>>>,
-    pub case_tkn: Option<Token<'a>>,
+    pub case_tkn: Option<&'a Token<'a>>,
     pub name: Option<Node<'a>>,
-    pub equal_tkn: Option<Token<'a>>,
+    pub equal_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
-    pub semi_colon_tkn: Option<Token<'a>>,
+    pub semi_colon_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtInterface node
@@ -509,14 +509,14 @@ pub struct StmtInterface<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub attr_groups: Option<Vec<'a, Node<'a>>>,
-    pub interface_tkn: Option<Token<'a>>,
+    pub interface_tkn: Option<&'a Token<'a>>,
     pub name: Option<Node<'a>>,
-    pub extends_tkn: Option<Token<'a>>,
+    pub extends_tkn: Option<&'a Token<'a>>,
     pub extends: Option<Vec<'a, Node<'a>>>,
-    pub extends_separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub open_curly_bracket_tkn: Option<Token<'a>>,
+    pub extends_separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub open_curly_bracket_tkn: Option<&'a Token<'a>>,
     pub stmts: Option<Vec<'a, Node<'a>>>,
-    pub close_curly_bracket_tkn: Option<Token<'a>>,
+    pub close_curly_bracket_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtLabel node
@@ -525,7 +525,7 @@ pub struct StmtLabel<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub name: Option<Node<'a>>,
-    pub colon_tkn: Option<Token<'a>>,
+    pub colon_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtNamespace node
@@ -533,12 +533,12 @@ pub struct StmtLabel<'a> {
 pub struct StmtNamespace<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub ns_tkn: Option<Token<'a>>,
+    pub ns_tkn: Option<&'a Token<'a>>,
     pub name: Option<Node<'a>>,
-    pub open_curly_bracket_tkn: Option<Token<'a>>,
+    pub open_curly_bracket_tkn: Option<&'a Token<'a>>,
     pub stmts: Option<Vec<'a, Node<'a>>>,
-    pub close_curly_bracket_tkn: Option<Token<'a>>,
-    pub semi_colon_tkn: Option<Token<'a>>,
+    pub close_curly_bracket_tkn: Option<&'a Token<'a>>,
+    pub semi_colon_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtNop node
@@ -546,7 +546,7 @@ pub struct StmtNamespace<'a> {
 pub struct StmtNop<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub semi_colon_tkn: Option<Token<'a>>,
+    pub semi_colon_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtProperty node
@@ -555,7 +555,7 @@ pub struct StmtProperty<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
-    pub equal_tkn: Option<Token<'a>>,
+    pub equal_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -568,13 +568,13 @@ pub struct StmtPropertyList<'a> {
     pub modifiers: Option<Vec<'a, Node<'a>>>,
     pub r#type: Option<Node<'a>>,
     pub props: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub semi_colon_tkn: Option<Token<'a>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub semi_colon_tkn: Option<&'a Token<'a>>,
     /// OpenCurlyBracketTkn, Hooks and CloseCurlyBracketTkn hold the property
     /// hooks; Hooks is nil for a plain property list, which ends in SemiColonTkn.
-    pub open_curly_bracket_tkn: Option<Token<'a>>,
+    pub open_curly_bracket_tkn: Option<&'a Token<'a>>,
     pub hooks: Option<Vec<'a, Node<'a>>>,
-    pub close_curly_bracket_tkn: Option<Token<'a>>,
+    pub close_curly_bracket_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtReturn node
@@ -582,9 +582,9 @@ pub struct StmtPropertyList<'a> {
 pub struct StmtReturn<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub return_tkn: Option<Token<'a>>,
+    pub return_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
-    pub semi_colon_tkn: Option<Token<'a>>,
+    pub semi_colon_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtStatic node
@@ -592,10 +592,10 @@ pub struct StmtReturn<'a> {
 pub struct StmtStatic<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub static_tkn: Option<Token<'a>>,
+    pub static_tkn: Option<&'a Token<'a>>,
     pub vars: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub semi_colon_tkn: Option<Token<'a>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub semi_colon_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtStaticVar node
@@ -604,7 +604,7 @@ pub struct StmtStaticVar<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
-    pub equal_tkn: Option<Token<'a>>,
+    pub equal_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -613,9 +613,9 @@ pub struct StmtStaticVar<'a> {
 pub struct StmtStmtList<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub open_curly_bracket_tkn: Option<Token<'a>>,
+    pub open_curly_bracket_tkn: Option<&'a Token<'a>>,
     pub stmts: Option<Vec<'a, Node<'a>>>,
-    pub close_curly_bracket_tkn: Option<Token<'a>>,
+    pub close_curly_bracket_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtSwitch node
@@ -623,17 +623,17 @@ pub struct StmtStmtList<'a> {
 pub struct StmtSwitch<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub switch_tkn: Option<Token<'a>>,
-    pub open_parenthesis_tkn: Option<Token<'a>>,
+    pub switch_tkn: Option<&'a Token<'a>>,
+    pub open_parenthesis_tkn: Option<&'a Token<'a>>,
     pub cond: Option<Node<'a>>,
-    pub close_parenthesis_tkn: Option<Token<'a>>,
-    pub colon_tkn: Option<Token<'a>>,
-    pub open_curly_bracket_tkn: Option<Token<'a>>,
-    pub case_separator_tkn: Option<Token<'a>>,
+    pub close_parenthesis_tkn: Option<&'a Token<'a>>,
+    pub colon_tkn: Option<&'a Token<'a>>,
+    pub open_curly_bracket_tkn: Option<&'a Token<'a>>,
+    pub case_separator_tkn: Option<&'a Token<'a>>,
     pub cases: Option<Vec<'a, Node<'a>>>,
-    pub close_curly_bracket_tkn: Option<Token<'a>>,
-    pub end_switch_tkn: Option<Token<'a>>,
-    pub semi_colon_tkn: Option<Token<'a>>,
+    pub close_curly_bracket_tkn: Option<&'a Token<'a>>,
+    pub end_switch_tkn: Option<&'a Token<'a>>,
+    pub semi_colon_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtThrow node
@@ -641,9 +641,9 @@ pub struct StmtSwitch<'a> {
 pub struct StmtThrow<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub throw_tkn: Option<Token<'a>>,
+    pub throw_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
-    pub semi_colon_tkn: Option<Token<'a>>,
+    pub semi_colon_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtTrait node
@@ -652,11 +652,11 @@ pub struct StmtTrait<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub attr_groups: Option<Vec<'a, Node<'a>>>,
-    pub trait_tkn: Option<Token<'a>>,
+    pub trait_tkn: Option<&'a Token<'a>>,
     pub name: Option<Node<'a>>,
-    pub open_curly_bracket_tkn: Option<Token<'a>>,
+    pub open_curly_bracket_tkn: Option<&'a Token<'a>>,
     pub stmts: Option<Vec<'a, Node<'a>>>,
-    pub close_curly_bracket_tkn: Option<Token<'a>>,
+    pub close_curly_bracket_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtTraitUse node
@@ -664,13 +664,13 @@ pub struct StmtTrait<'a> {
 pub struct StmtTraitUse<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub use_tkn: Option<Token<'a>>,
+    pub use_tkn: Option<&'a Token<'a>>,
     pub traits: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub open_curly_bracket_tkn: Option<Token<'a>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub open_curly_bracket_tkn: Option<&'a Token<'a>>,
     pub adaptations: Option<Vec<'a, Node<'a>>>,
-    pub close_curly_bracket_tkn: Option<Token<'a>>,
-    pub semi_colon_tkn: Option<Token<'a>>,
+    pub close_curly_bracket_tkn: Option<&'a Token<'a>>,
+    pub semi_colon_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtTraitUseAlias node
@@ -679,12 +679,12 @@ pub struct StmtTraitUseAlias<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub r#trait: Option<Node<'a>>,
-    pub double_colon_tkn: Option<Token<'a>>,
+    pub double_colon_tkn: Option<&'a Token<'a>>,
     pub method: Option<Node<'a>>,
-    pub as_tkn: Option<Token<'a>>,
+    pub as_tkn: Option<&'a Token<'a>>,
     pub modifier: Option<Node<'a>>,
     pub alias: Option<Node<'a>>,
-    pub semi_colon_tkn: Option<Token<'a>>,
+    pub semi_colon_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtTraitUsePrecedence node
@@ -693,12 +693,12 @@ pub struct StmtTraitUsePrecedence<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub r#trait: Option<Node<'a>>,
-    pub double_colon_tkn: Option<Token<'a>>,
+    pub double_colon_tkn: Option<&'a Token<'a>>,
     pub method: Option<Node<'a>>,
-    pub insteadof_tkn: Option<Token<'a>>,
+    pub insteadof_tkn: Option<&'a Token<'a>>,
     pub insteadof: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub semi_colon_tkn: Option<Token<'a>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub semi_colon_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtTry node
@@ -706,10 +706,10 @@ pub struct StmtTraitUsePrecedence<'a> {
 pub struct StmtTry<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub try_tkn: Option<Token<'a>>,
-    pub open_curly_bracket_tkn: Option<Token<'a>>,
+    pub try_tkn: Option<&'a Token<'a>>,
+    pub open_curly_bracket_tkn: Option<&'a Token<'a>>,
     pub stmts: Option<Vec<'a, Node<'a>>>,
-    pub close_curly_bracket_tkn: Option<Token<'a>>,
+    pub close_curly_bracket_tkn: Option<&'a Token<'a>>,
     pub catches: Option<Vec<'a, Node<'a>>>,
     pub finally: Option<Node<'a>>,
 }
@@ -719,12 +719,12 @@ pub struct StmtTry<'a> {
 pub struct StmtUnset<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub unset_tkn: Option<Token<'a>>,
-    pub open_parenthesis_tkn: Option<Token<'a>>,
+    pub unset_tkn: Option<&'a Token<'a>>,
+    pub open_parenthesis_tkn: Option<&'a Token<'a>>,
     pub vars: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub close_parenthesis_tkn: Option<Token<'a>>,
-    pub semi_colon_tkn: Option<Token<'a>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub close_parenthesis_tkn: Option<&'a Token<'a>>,
+    pub semi_colon_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtUseList node
@@ -732,11 +732,11 @@ pub struct StmtUnset<'a> {
 pub struct StmtUseList<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub use_tkn: Option<Token<'a>>,
+    pub use_tkn: Option<&'a Token<'a>>,
     pub r#type: Option<Node<'a>>,
     pub uses: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub semi_colon_tkn: Option<Token<'a>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub semi_colon_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtGroupUseList node
@@ -744,16 +744,16 @@ pub struct StmtUseList<'a> {
 pub struct StmtGroupUseList<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub use_tkn: Option<Token<'a>>,
+    pub use_tkn: Option<&'a Token<'a>>,
     pub r#type: Option<Node<'a>>,
-    pub leading_ns_separator_tkn: Option<Token<'a>>,
+    pub leading_ns_separator_tkn: Option<&'a Token<'a>>,
     pub prefix: Option<Node<'a>>,
-    pub ns_separator_tkn: Option<Token<'a>>,
-    pub open_curly_bracket_tkn: Option<Token<'a>>,
+    pub ns_separator_tkn: Option<&'a Token<'a>>,
+    pub open_curly_bracket_tkn: Option<&'a Token<'a>>,
     pub uses: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub close_curly_bracket_tkn: Option<Token<'a>>,
-    pub semi_colon_tkn: Option<Token<'a>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub close_curly_bracket_tkn: Option<&'a Token<'a>>,
+    pub semi_colon_tkn: Option<&'a Token<'a>>,
 }
 
 /// StmtUse node
@@ -762,9 +762,9 @@ pub struct StmtUse<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub r#type: Option<Node<'a>>,
-    pub ns_separator_tkn: Option<Token<'a>>,
+    pub ns_separator_tkn: Option<&'a Token<'a>>,
     pub r#use: Option<Node<'a>>,
-    pub as_tkn: Option<Token<'a>>,
+    pub as_tkn: Option<&'a Token<'a>>,
     pub alias: Option<Node<'a>>,
 }
 
@@ -773,14 +773,14 @@ pub struct StmtUse<'a> {
 pub struct StmtWhile<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub while_tkn: Option<Token<'a>>,
-    pub open_parenthesis_tkn: Option<Token<'a>>,
+    pub while_tkn: Option<&'a Token<'a>>,
+    pub open_parenthesis_tkn: Option<&'a Token<'a>>,
     pub cond: Option<Node<'a>>,
-    pub close_parenthesis_tkn: Option<Token<'a>>,
-    pub colon_tkn: Option<Token<'a>>,
+    pub close_parenthesis_tkn: Option<&'a Token<'a>>,
+    pub colon_tkn: Option<&'a Token<'a>>,
     pub stmt: Option<Node<'a>>,
-    pub end_while_tkn: Option<Token<'a>>,
-    pub semi_colon_tkn: Option<Token<'a>>,
+    pub end_while_tkn: Option<&'a Token<'a>>,
+    pub semi_colon_tkn: Option<&'a Token<'a>>,
 }
 
 /// ExprArray node
@@ -788,11 +788,11 @@ pub struct StmtWhile<'a> {
 pub struct ExprArray<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub array_tkn: Option<Token<'a>>,
-    pub open_bracket_tkn: Option<Token<'a>>,
+    pub array_tkn: Option<&'a Token<'a>>,
+    pub open_bracket_tkn: Option<&'a Token<'a>>,
     pub items: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub close_bracket_tkn: Option<Token<'a>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub close_bracket_tkn: Option<&'a Token<'a>>,
 }
 
 /// ExprArrayDimFetch node
@@ -801,9 +801,9 @@ pub struct ExprArrayDimFetch<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
-    pub open_bracket_tkn: Option<Token<'a>>,
+    pub open_bracket_tkn: Option<&'a Token<'a>>,
     pub dim: Option<Node<'a>>,
-    pub close_bracket_tkn: Option<Token<'a>>,
+    pub close_bracket_tkn: Option<&'a Token<'a>>,
 }
 
 /// ExprArrayItem node
@@ -811,10 +811,10 @@ pub struct ExprArrayDimFetch<'a> {
 pub struct ExprArrayItem<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub ellipsis_tkn: Option<Token<'a>>,
+    pub ellipsis_tkn: Option<&'a Token<'a>>,
     pub key: Option<Node<'a>>,
-    pub double_arrow_tkn: Option<Token<'a>>,
-    pub ampersand_tkn: Option<Token<'a>>,
+    pub double_arrow_tkn: Option<&'a Token<'a>>,
+    pub ampersand_tkn: Option<&'a Token<'a>>,
     pub val: Option<Node<'a>>,
 }
 
@@ -824,16 +824,16 @@ pub struct ExprArrowFunction<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub attr_groups: Option<Vec<'a, Node<'a>>>,
-    pub static_tkn: Option<Token<'a>>,
-    pub fn_tkn: Option<Token<'a>>,
-    pub ampersand_tkn: Option<Token<'a>>,
-    pub open_parenthesis_tkn: Option<Token<'a>>,
+    pub static_tkn: Option<&'a Token<'a>>,
+    pub fn_tkn: Option<&'a Token<'a>>,
+    pub ampersand_tkn: Option<&'a Token<'a>>,
+    pub open_parenthesis_tkn: Option<&'a Token<'a>>,
     pub params: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub close_parenthesis_tkn: Option<Token<'a>>,
-    pub colon_tkn: Option<Token<'a>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub close_parenthesis_tkn: Option<&'a Token<'a>>,
+    pub colon_tkn: Option<&'a Token<'a>>,
     pub return_type: Option<Node<'a>>,
-    pub double_arrow_tkn: Option<Token<'a>>,
+    pub double_arrow_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -841,9 +841,9 @@ pub struct ExprArrowFunction<'a> {
 pub struct ExprBrackets<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub open_parenthesis_tkn: Option<Token<'a>>,
+    pub open_parenthesis_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
-    pub close_parenthesis_tkn: Option<Token<'a>>,
+    pub close_parenthesis_tkn: Option<&'a Token<'a>>,
 }
 
 /// ExprBitwiseNot node
@@ -851,7 +851,7 @@ pub struct ExprBrackets<'a> {
 pub struct ExprBitwiseNot<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub tilda_tkn: Option<Token<'a>>,
+    pub tilda_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -860,7 +860,7 @@ pub struct ExprBitwiseNot<'a> {
 pub struct ExprBooleanNot<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub exclamation_tkn: Option<Token<'a>>,
+    pub exclamation_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -870,12 +870,12 @@ pub struct ExprClassConstFetch<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub class: Option<Node<'a>>,
-    pub double_colon_tkn: Option<Token<'a>>,
+    pub double_colon_tkn: Option<&'a Token<'a>>,
     /// OpenCurlyBracketTkn and CloseCurlyBracketTkn wrap a computed constant name,
     /// `Foo::{$name}` (PHP 8.3); both are nil when Const is a plain identifier.
-    pub open_curly_bracket_tkn: Option<Token<'a>>,
+    pub open_curly_bracket_tkn: Option<&'a Token<'a>>,
     pub r#const: Option<Node<'a>>,
-    pub close_curly_bracket_tkn: Option<Token<'a>>,
+    pub close_curly_bracket_tkn: Option<&'a Token<'a>>,
 }
 
 /// ExprClone node
@@ -883,7 +883,7 @@ pub struct ExprClassConstFetch<'a> {
 pub struct ExprClone<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub clone_tkn: Option<Token<'a>>,
+    pub clone_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -893,7 +893,7 @@ pub struct ExprClone<'a> {
 pub struct ExprThrow<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub throw_tkn: Option<Token<'a>>,
+    pub throw_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -903,23 +903,23 @@ pub struct ExprClosure<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub attr_groups: Option<Vec<'a, Node<'a>>>,
-    pub static_tkn: Option<Token<'a>>,
-    pub function_tkn: Option<Token<'a>>,
-    pub ampersand_tkn: Option<Token<'a>>,
-    pub open_parenthesis_tkn: Option<Token<'a>>,
+    pub static_tkn: Option<&'a Token<'a>>,
+    pub function_tkn: Option<&'a Token<'a>>,
+    pub ampersand_tkn: Option<&'a Token<'a>>,
+    pub open_parenthesis_tkn: Option<&'a Token<'a>>,
     pub params: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub close_parenthesis_tkn: Option<Token<'a>>,
-    pub use_tkn: Option<Token<'a>>,
-    pub use_open_parenthesis_tkn: Option<Token<'a>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub close_parenthesis_tkn: Option<&'a Token<'a>>,
+    pub use_tkn: Option<&'a Token<'a>>,
+    pub use_open_parenthesis_tkn: Option<&'a Token<'a>>,
     pub uses: Option<Vec<'a, Node<'a>>>,
-    pub use_separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub use_close_parenthesis_tkn: Option<Token<'a>>,
-    pub colon_tkn: Option<Token<'a>>,
+    pub use_separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub use_close_parenthesis_tkn: Option<&'a Token<'a>>,
+    pub colon_tkn: Option<&'a Token<'a>>,
     pub return_type: Option<Node<'a>>,
-    pub open_curly_bracket_tkn: Option<Token<'a>>,
+    pub open_curly_bracket_tkn: Option<&'a Token<'a>>,
     pub stmts: Option<Vec<'a, Node<'a>>>,
-    pub close_curly_bracket_tkn: Option<Token<'a>>,
+    pub close_curly_bracket_tkn: Option<&'a Token<'a>>,
 }
 
 /// ExprClosureUse node
@@ -927,7 +927,7 @@ pub struct ExprClosure<'a> {
 pub struct ExprClosureUse<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub ampersand_tkn: Option<Token<'a>>,
+    pub ampersand_tkn: Option<&'a Token<'a>>,
     pub var: Option<Node<'a>>,
 }
 
@@ -944,10 +944,10 @@ pub struct ExprConstFetch<'a> {
 pub struct ExprEmpty<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub empty_tkn: Option<Token<'a>>,
-    pub open_parenthesis_tkn: Option<Token<'a>>,
+    pub empty_tkn: Option<&'a Token<'a>>,
+    pub open_parenthesis_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
-    pub close_parenthesis_tkn: Option<Token<'a>>,
+    pub close_parenthesis_tkn: Option<&'a Token<'a>>,
 }
 
 /// ExprErrorSuppress node
@@ -955,7 +955,7 @@ pub struct ExprEmpty<'a> {
 pub struct ExprErrorSuppress<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub at_tkn: Option<Token<'a>>,
+    pub at_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -964,10 +964,10 @@ pub struct ExprErrorSuppress<'a> {
 pub struct ExprEval<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub eval_tkn: Option<Token<'a>>,
-    pub open_parenthesis_tkn: Option<Token<'a>>,
+    pub eval_tkn: Option<&'a Token<'a>>,
+    pub open_parenthesis_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
-    pub close_parenthesis_tkn: Option<Token<'a>>,
+    pub close_parenthesis_tkn: Option<&'a Token<'a>>,
 }
 
 /// ExprExit node
@@ -975,10 +975,10 @@ pub struct ExprEval<'a> {
 pub struct ExprExit<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub exit_tkn: Option<Token<'a>>,
-    pub open_parenthesis_tkn: Option<Token<'a>>,
+    pub exit_tkn: Option<&'a Token<'a>>,
+    pub open_parenthesis_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
-    pub close_parenthesis_tkn: Option<Token<'a>>,
+    pub close_parenthesis_tkn: Option<&'a Token<'a>>,
 }
 
 /// ExprFunctionCall node
@@ -987,10 +987,10 @@ pub struct ExprFunctionCall<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub function: Option<Node<'a>>,
-    pub open_parenthesis_tkn: Option<Token<'a>>,
+    pub open_parenthesis_tkn: Option<&'a Token<'a>>,
     pub args: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub close_parenthesis_tkn: Option<Token<'a>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub close_parenthesis_tkn: Option<&'a Token<'a>>,
 }
 
 /// ExprInclude node
@@ -998,7 +998,7 @@ pub struct ExprFunctionCall<'a> {
 pub struct ExprInclude<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub include_tkn: Option<Token<'a>>,
+    pub include_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -1007,7 +1007,7 @@ pub struct ExprInclude<'a> {
 pub struct ExprIncludeOnce<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub include_once_tkn: Option<Token<'a>>,
+    pub include_once_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -1017,7 +1017,7 @@ pub struct ExprInstanceOf<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub expr: Option<Node<'a>>,
-    pub instance_of_tkn: Option<Token<'a>>,
+    pub instance_of_tkn: Option<&'a Token<'a>>,
     pub class: Option<Node<'a>>,
 }
 
@@ -1026,11 +1026,11 @@ pub struct ExprInstanceOf<'a> {
 pub struct ExprIsset<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub isset_tkn: Option<Token<'a>>,
-    pub open_parenthesis_tkn: Option<Token<'a>>,
+    pub isset_tkn: Option<&'a Token<'a>>,
+    pub open_parenthesis_tkn: Option<&'a Token<'a>>,
     pub vars: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub close_parenthesis_tkn: Option<Token<'a>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub close_parenthesis_tkn: Option<&'a Token<'a>>,
 }
 
 /// ExprList node
@@ -1038,11 +1038,11 @@ pub struct ExprIsset<'a> {
 pub struct ExprList<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub list_tkn: Option<Token<'a>>,
-    pub open_bracket_tkn: Option<Token<'a>>,
+    pub list_tkn: Option<&'a Token<'a>>,
+    pub open_bracket_tkn: Option<&'a Token<'a>>,
     pub items: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub close_bracket_tkn: Option<Token<'a>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub close_bracket_tkn: Option<&'a Token<'a>>,
 }
 
 /// ExprMethodCall node
@@ -1051,14 +1051,14 @@ pub struct ExprMethodCall<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
-    pub object_operator_tkn: Option<Token<'a>>,
-    pub open_curly_bracket_tkn: Option<Token<'a>>,
+    pub object_operator_tkn: Option<&'a Token<'a>>,
+    pub open_curly_bracket_tkn: Option<&'a Token<'a>>,
     pub method: Option<Node<'a>>,
-    pub close_curly_bracket_tkn: Option<Token<'a>>,
-    pub open_parenthesis_tkn: Option<Token<'a>>,
+    pub close_curly_bracket_tkn: Option<&'a Token<'a>>,
+    pub open_parenthesis_tkn: Option<&'a Token<'a>>,
     pub args: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub close_parenthesis_tkn: Option<Token<'a>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub close_parenthesis_tkn: Option<&'a Token<'a>>,
 }
 
 /// ExprNullsafeMethodCall node is a `$object?->method()` call, which short-circuits
@@ -1068,14 +1068,14 @@ pub struct ExprNullsafeMethodCall<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
-    pub object_operator_tkn: Option<Token<'a>>,
-    pub open_curly_bracket_tkn: Option<Token<'a>>,
+    pub object_operator_tkn: Option<&'a Token<'a>>,
+    pub open_curly_bracket_tkn: Option<&'a Token<'a>>,
     pub method: Option<Node<'a>>,
-    pub close_curly_bracket_tkn: Option<Token<'a>>,
-    pub open_parenthesis_tkn: Option<Token<'a>>,
+    pub close_curly_bracket_tkn: Option<&'a Token<'a>>,
+    pub open_parenthesis_tkn: Option<&'a Token<'a>>,
     pub args: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub close_parenthesis_tkn: Option<Token<'a>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub close_parenthesis_tkn: Option<&'a Token<'a>>,
 }
 
 /// ExprNullsafePropertyFetch node is a `$object?->property` access, which
@@ -1085,10 +1085,10 @@ pub struct ExprNullsafePropertyFetch<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
-    pub object_operator_tkn: Option<Token<'a>>,
-    pub open_curly_bracket_tkn: Option<Token<'a>>,
+    pub object_operator_tkn: Option<&'a Token<'a>>,
+    pub open_curly_bracket_tkn: Option<&'a Token<'a>>,
     pub prop: Option<Node<'a>>,
-    pub close_curly_bracket_tkn: Option<Token<'a>>,
+    pub close_curly_bracket_tkn: Option<&'a Token<'a>>,
 }
 
 /// ExprNew node
@@ -1096,12 +1096,12 @@ pub struct ExprNullsafePropertyFetch<'a> {
 pub struct ExprNew<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub new_tkn: Option<Token<'a>>,
+    pub new_tkn: Option<&'a Token<'a>>,
     pub class: Option<Node<'a>>,
-    pub open_parenthesis_tkn: Option<Token<'a>>,
+    pub open_parenthesis_tkn: Option<&'a Token<'a>>,
     pub args: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub close_parenthesis_tkn: Option<Token<'a>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub close_parenthesis_tkn: Option<&'a Token<'a>>,
 }
 
 /// ExprPostDec node
@@ -1110,7 +1110,7 @@ pub struct ExprPostDec<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
-    pub dec_tkn: Option<Token<'a>>,
+    pub dec_tkn: Option<&'a Token<'a>>,
 }
 
 /// ExprPostInc node
@@ -1119,7 +1119,7 @@ pub struct ExprPostInc<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
-    pub inc_tkn: Option<Token<'a>>,
+    pub inc_tkn: Option<&'a Token<'a>>,
 }
 
 /// ExprPreDec node
@@ -1127,7 +1127,7 @@ pub struct ExprPostInc<'a> {
 pub struct ExprPreDec<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub dec_tkn: Option<Token<'a>>,
+    pub dec_tkn: Option<&'a Token<'a>>,
     pub var: Option<Node<'a>>,
 }
 
@@ -1136,7 +1136,7 @@ pub struct ExprPreDec<'a> {
 pub struct ExprPreInc<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub inc_tkn: Option<Token<'a>>,
+    pub inc_tkn: Option<&'a Token<'a>>,
     pub var: Option<Node<'a>>,
 }
 
@@ -1145,7 +1145,7 @@ pub struct ExprPreInc<'a> {
 pub struct ExprPrint<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub print_tkn: Option<Token<'a>>,
+    pub print_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -1155,10 +1155,10 @@ pub struct ExprPropertyFetch<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
-    pub object_operator_tkn: Option<Token<'a>>,
-    pub open_curly_bracket_tkn: Option<Token<'a>>,
+    pub object_operator_tkn: Option<&'a Token<'a>>,
+    pub open_curly_bracket_tkn: Option<&'a Token<'a>>,
     pub prop: Option<Node<'a>>,
-    pub close_curly_bracket_tkn: Option<Token<'a>>,
+    pub close_curly_bracket_tkn: Option<&'a Token<'a>>,
 }
 
 /// ExprRequire node
@@ -1166,7 +1166,7 @@ pub struct ExprPropertyFetch<'a> {
 pub struct ExprRequire<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub require_tkn: Option<Token<'a>>,
+    pub require_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -1175,7 +1175,7 @@ pub struct ExprRequire<'a> {
 pub struct ExprRequireOnce<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub require_once_tkn: Option<Token<'a>>,
+    pub require_once_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -1184,9 +1184,9 @@ pub struct ExprRequireOnce<'a> {
 pub struct ExprShellExec<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub open_backtick_tkn: Option<Token<'a>>,
+    pub open_backtick_tkn: Option<&'a Token<'a>>,
     pub parts: Option<Vec<'a, Node<'a>>>,
-    pub close_backtick_tkn: Option<Token<'a>>,
+    pub close_backtick_tkn: Option<&'a Token<'a>>,
 }
 
 /// ExprStaticCall node
@@ -1195,14 +1195,14 @@ pub struct ExprStaticCall<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub class: Option<Node<'a>>,
-    pub double_colon_tkn: Option<Token<'a>>,
-    pub open_curly_bracket_tkn: Option<Token<'a>>,
+    pub double_colon_tkn: Option<&'a Token<'a>>,
+    pub open_curly_bracket_tkn: Option<&'a Token<'a>>,
     pub call: Option<Node<'a>>,
-    pub close_curly_bracket_tkn: Option<Token<'a>>,
-    pub open_parenthesis_tkn: Option<Token<'a>>,
+    pub close_curly_bracket_tkn: Option<&'a Token<'a>>,
+    pub open_parenthesis_tkn: Option<&'a Token<'a>>,
     pub args: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub close_parenthesis_tkn: Option<Token<'a>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub close_parenthesis_tkn: Option<&'a Token<'a>>,
 }
 
 /// ExprStaticPropertyFetch node
@@ -1211,7 +1211,7 @@ pub struct ExprStaticPropertyFetch<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub class: Option<Node<'a>>,
-    pub double_colon_tkn: Option<Token<'a>>,
+    pub double_colon_tkn: Option<&'a Token<'a>>,
     pub prop: Option<Node<'a>>,
 }
 
@@ -1221,9 +1221,9 @@ pub struct ExprTernary<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub cond: Option<Node<'a>>,
-    pub question_tkn: Option<Token<'a>>,
+    pub question_tkn: Option<&'a Token<'a>>,
     pub if_true: Option<Node<'a>>,
-    pub colon_tkn: Option<Token<'a>>,
+    pub colon_tkn: Option<&'a Token<'a>>,
     pub if_false: Option<Node<'a>>,
 }
 
@@ -1232,14 +1232,14 @@ pub struct ExprTernary<'a> {
 pub struct ExprMatch<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub match_tkn: Option<Token<'a>>,
-    pub open_parenthesis_tkn: Option<Token<'a>>,
+    pub match_tkn: Option<&'a Token<'a>>,
+    pub open_parenthesis_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
-    pub close_parenthesis_tkn: Option<Token<'a>>,
-    pub open_curly_bracket_tkn: Option<Token<'a>>,
+    pub close_parenthesis_tkn: Option<&'a Token<'a>>,
+    pub open_curly_bracket_tkn: Option<&'a Token<'a>>,
     pub arms: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub close_curly_bracket_tkn: Option<Token<'a>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub close_curly_bracket_tkn: Option<&'a Token<'a>>,
 }
 
 /// MatchArm node
@@ -1247,10 +1247,10 @@ pub struct ExprMatch<'a> {
 pub struct MatchArm<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub default_tkn: Option<Token<'a>>,
+    pub default_tkn: Option<&'a Token<'a>>,
     pub exprs: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
-    pub double_arrow_tkn: Option<Token<'a>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
+    pub double_arrow_tkn: Option<&'a Token<'a>>,
     pub return_expr: Option<Node<'a>>,
 }
 
@@ -1259,7 +1259,7 @@ pub struct MatchArm<'a> {
 pub struct ExprUnaryMinus<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub minus_tkn: Option<Token<'a>>,
+    pub minus_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -1268,7 +1268,7 @@ pub struct ExprUnaryMinus<'a> {
 pub struct ExprUnaryPlus<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub plus_tkn: Option<Token<'a>>,
+    pub plus_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -1277,10 +1277,10 @@ pub struct ExprUnaryPlus<'a> {
 pub struct ExprVariable<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub dollar_tkn: Option<Token<'a>>,
-    pub open_curly_bracket_tkn: Option<Token<'a>>,
+    pub dollar_tkn: Option<&'a Token<'a>>,
+    pub open_curly_bracket_tkn: Option<&'a Token<'a>>,
     pub name: Option<Node<'a>>,
-    pub close_curly_bracket_tkn: Option<Token<'a>>,
+    pub close_curly_bracket_tkn: Option<&'a Token<'a>>,
 }
 
 /// ExprYield node
@@ -1288,9 +1288,9 @@ pub struct ExprVariable<'a> {
 pub struct ExprYield<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub yield_tkn: Option<Token<'a>>,
+    pub yield_tkn: Option<&'a Token<'a>>,
     pub key: Option<Node<'a>>,
-    pub double_arrow_tkn: Option<Token<'a>>,
+    pub double_arrow_tkn: Option<&'a Token<'a>>,
     pub val: Option<Node<'a>>,
 }
 
@@ -1299,7 +1299,7 @@ pub struct ExprYield<'a> {
 pub struct ExprYieldFrom<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub yield_from_tkn: Option<Token<'a>>,
+    pub yield_from_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -1309,7 +1309,7 @@ pub struct ExprAssign<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
-    pub equal_tkn: Option<Token<'a>>,
+    pub equal_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -1319,8 +1319,8 @@ pub struct ExprAssignReference<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
-    pub equal_tkn: Option<Token<'a>>,
-    pub ampersand_tkn: Option<Token<'a>>,
+    pub equal_tkn: Option<&'a Token<'a>>,
+    pub ampersand_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -1330,7 +1330,7 @@ pub struct ExprAssignBitwiseAnd<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
-    pub equal_tkn: Option<Token<'a>>,
+    pub equal_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -1340,7 +1340,7 @@ pub struct ExprAssignBitwiseOr<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
-    pub equal_tkn: Option<Token<'a>>,
+    pub equal_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -1350,7 +1350,7 @@ pub struct ExprAssignBitwiseXor<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
-    pub equal_tkn: Option<Token<'a>>,
+    pub equal_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -1360,7 +1360,7 @@ pub struct ExprAssignCoalesce<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
-    pub equal_tkn: Option<Token<'a>>,
+    pub equal_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -1370,7 +1370,7 @@ pub struct ExprAssignConcat<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
-    pub equal_tkn: Option<Token<'a>>,
+    pub equal_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -1380,7 +1380,7 @@ pub struct ExprAssignDiv<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
-    pub equal_tkn: Option<Token<'a>>,
+    pub equal_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -1390,7 +1390,7 @@ pub struct ExprAssignMinus<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
-    pub equal_tkn: Option<Token<'a>>,
+    pub equal_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -1400,7 +1400,7 @@ pub struct ExprAssignMod<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
-    pub equal_tkn: Option<Token<'a>>,
+    pub equal_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -1410,7 +1410,7 @@ pub struct ExprAssignMul<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
-    pub equal_tkn: Option<Token<'a>>,
+    pub equal_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -1420,7 +1420,7 @@ pub struct ExprAssignPlus<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
-    pub equal_tkn: Option<Token<'a>>,
+    pub equal_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -1430,7 +1430,7 @@ pub struct ExprAssignPow<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
-    pub equal_tkn: Option<Token<'a>>,
+    pub equal_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -1440,7 +1440,7 @@ pub struct ExprAssignShiftLeft<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
-    pub equal_tkn: Option<Token<'a>>,
+    pub equal_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -1450,7 +1450,7 @@ pub struct ExprAssignShiftRight<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub var: Option<Node<'a>>,
-    pub equal_tkn: Option<Token<'a>>,
+    pub equal_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -1460,7 +1460,7 @@ pub struct ExprBinaryBitwiseAnd<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
-    pub op_tkn: Option<Token<'a>>,
+    pub op_tkn: Option<&'a Token<'a>>,
     pub right: Option<Node<'a>>,
 }
 
@@ -1470,7 +1470,7 @@ pub struct ExprBinaryBitwiseOr<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
-    pub op_tkn: Option<Token<'a>>,
+    pub op_tkn: Option<&'a Token<'a>>,
     pub right: Option<Node<'a>>,
 }
 
@@ -1480,7 +1480,7 @@ pub struct ExprBinaryBitwiseXor<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
-    pub op_tkn: Option<Token<'a>>,
+    pub op_tkn: Option<&'a Token<'a>>,
     pub right: Option<Node<'a>>,
 }
 
@@ -1490,7 +1490,7 @@ pub struct ExprBinaryBooleanAnd<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
-    pub op_tkn: Option<Token<'a>>,
+    pub op_tkn: Option<&'a Token<'a>>,
     pub right: Option<Node<'a>>,
 }
 
@@ -1500,7 +1500,7 @@ pub struct ExprBinaryBooleanOr<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
-    pub op_tkn: Option<Token<'a>>,
+    pub op_tkn: Option<&'a Token<'a>>,
     pub right: Option<Node<'a>>,
 }
 
@@ -1510,7 +1510,7 @@ pub struct ExprBinaryCoalesce<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
-    pub op_tkn: Option<Token<'a>>,
+    pub op_tkn: Option<&'a Token<'a>>,
     pub right: Option<Node<'a>>,
 }
 
@@ -1520,7 +1520,7 @@ pub struct ExprBinaryPipe<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
-    pub op_tkn: Option<Token<'a>>,
+    pub op_tkn: Option<&'a Token<'a>>,
     pub right: Option<Node<'a>>,
 }
 
@@ -1530,7 +1530,7 @@ pub struct ExprBinaryConcat<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
-    pub op_tkn: Option<Token<'a>>,
+    pub op_tkn: Option<&'a Token<'a>>,
     pub right: Option<Node<'a>>,
 }
 
@@ -1540,7 +1540,7 @@ pub struct ExprBinaryDiv<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
-    pub op_tkn: Option<Token<'a>>,
+    pub op_tkn: Option<&'a Token<'a>>,
     pub right: Option<Node<'a>>,
 }
 
@@ -1550,7 +1550,7 @@ pub struct ExprBinaryEqual<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
-    pub op_tkn: Option<Token<'a>>,
+    pub op_tkn: Option<&'a Token<'a>>,
     pub right: Option<Node<'a>>,
 }
 
@@ -1560,7 +1560,7 @@ pub struct ExprBinaryGreater<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
-    pub op_tkn: Option<Token<'a>>,
+    pub op_tkn: Option<&'a Token<'a>>,
     pub right: Option<Node<'a>>,
 }
 
@@ -1570,7 +1570,7 @@ pub struct ExprBinaryGreaterOrEqual<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
-    pub op_tkn: Option<Token<'a>>,
+    pub op_tkn: Option<&'a Token<'a>>,
     pub right: Option<Node<'a>>,
 }
 
@@ -1580,7 +1580,7 @@ pub struct ExprBinaryIdentical<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
-    pub op_tkn: Option<Token<'a>>,
+    pub op_tkn: Option<&'a Token<'a>>,
     pub right: Option<Node<'a>>,
 }
 
@@ -1590,7 +1590,7 @@ pub struct ExprBinaryLogicalAnd<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
-    pub op_tkn: Option<Token<'a>>,
+    pub op_tkn: Option<&'a Token<'a>>,
     pub right: Option<Node<'a>>,
 }
 
@@ -1600,7 +1600,7 @@ pub struct ExprBinaryLogicalOr<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
-    pub op_tkn: Option<Token<'a>>,
+    pub op_tkn: Option<&'a Token<'a>>,
     pub right: Option<Node<'a>>,
 }
 
@@ -1610,7 +1610,7 @@ pub struct ExprBinaryLogicalXor<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
-    pub op_tkn: Option<Token<'a>>,
+    pub op_tkn: Option<&'a Token<'a>>,
     pub right: Option<Node<'a>>,
 }
 
@@ -1620,7 +1620,7 @@ pub struct ExprBinaryMinus<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
-    pub op_tkn: Option<Token<'a>>,
+    pub op_tkn: Option<&'a Token<'a>>,
     pub right: Option<Node<'a>>,
 }
 
@@ -1630,7 +1630,7 @@ pub struct ExprBinaryMod<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
-    pub op_tkn: Option<Token<'a>>,
+    pub op_tkn: Option<&'a Token<'a>>,
     pub right: Option<Node<'a>>,
 }
 
@@ -1640,7 +1640,7 @@ pub struct ExprBinaryMul<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
-    pub op_tkn: Option<Token<'a>>,
+    pub op_tkn: Option<&'a Token<'a>>,
     pub right: Option<Node<'a>>,
 }
 
@@ -1650,7 +1650,7 @@ pub struct ExprBinaryNotEqual<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
-    pub op_tkn: Option<Token<'a>>,
+    pub op_tkn: Option<&'a Token<'a>>,
     pub right: Option<Node<'a>>,
 }
 
@@ -1660,7 +1660,7 @@ pub struct ExprBinaryNotIdentical<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
-    pub op_tkn: Option<Token<'a>>,
+    pub op_tkn: Option<&'a Token<'a>>,
     pub right: Option<Node<'a>>,
 }
 
@@ -1670,7 +1670,7 @@ pub struct ExprBinaryPlus<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
-    pub op_tkn: Option<Token<'a>>,
+    pub op_tkn: Option<&'a Token<'a>>,
     pub right: Option<Node<'a>>,
 }
 
@@ -1680,7 +1680,7 @@ pub struct ExprBinaryPow<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
-    pub op_tkn: Option<Token<'a>>,
+    pub op_tkn: Option<&'a Token<'a>>,
     pub right: Option<Node<'a>>,
 }
 
@@ -1690,7 +1690,7 @@ pub struct ExprBinaryShiftLeft<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
-    pub op_tkn: Option<Token<'a>>,
+    pub op_tkn: Option<&'a Token<'a>>,
     pub right: Option<Node<'a>>,
 }
 
@@ -1700,7 +1700,7 @@ pub struct ExprBinaryShiftRight<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
-    pub op_tkn: Option<Token<'a>>,
+    pub op_tkn: Option<&'a Token<'a>>,
     pub right: Option<Node<'a>>,
 }
 
@@ -1710,7 +1710,7 @@ pub struct ExprBinarySmaller<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
-    pub op_tkn: Option<Token<'a>>,
+    pub op_tkn: Option<&'a Token<'a>>,
     pub right: Option<Node<'a>>,
 }
 
@@ -1720,7 +1720,7 @@ pub struct ExprBinarySmallerOrEqual<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
-    pub op_tkn: Option<Token<'a>>,
+    pub op_tkn: Option<&'a Token<'a>>,
     pub right: Option<Node<'a>>,
 }
 
@@ -1730,7 +1730,7 @@ pub struct ExprBinarySpaceship<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub left: Option<Node<'a>>,
-    pub op_tkn: Option<Token<'a>>,
+    pub op_tkn: Option<&'a Token<'a>>,
     pub right: Option<Node<'a>>,
 }
 
@@ -1739,7 +1739,7 @@ pub struct ExprBinarySpaceship<'a> {
 pub struct ExprCastArray<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub cast_tkn: Option<Token<'a>>,
+    pub cast_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -1748,7 +1748,7 @@ pub struct ExprCastArray<'a> {
 pub struct ExprCastBool<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub cast_tkn: Option<Token<'a>>,
+    pub cast_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -1757,7 +1757,7 @@ pub struct ExprCastBool<'a> {
 pub struct ExprCastDouble<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub cast_tkn: Option<Token<'a>>,
+    pub cast_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -1766,7 +1766,7 @@ pub struct ExprCastDouble<'a> {
 pub struct ExprCastInt<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub cast_tkn: Option<Token<'a>>,
+    pub cast_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -1775,7 +1775,7 @@ pub struct ExprCastInt<'a> {
 pub struct ExprCastObject<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub cast_tkn: Option<Token<'a>>,
+    pub cast_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -1784,7 +1784,7 @@ pub struct ExprCastObject<'a> {
 pub struct ExprCastString<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub cast_tkn: Option<Token<'a>>,
+    pub cast_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -1793,7 +1793,7 @@ pub struct ExprCastString<'a> {
 pub struct ExprCastUnset<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub cast_tkn: Option<Token<'a>>,
+    pub cast_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -1803,7 +1803,7 @@ pub struct ExprCastUnset<'a> {
 pub struct ExprCastVoid<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub cast_tkn: Option<Token<'a>>,
+    pub cast_tkn: Option<&'a Token<'a>>,
     pub expr: Option<Node<'a>>,
 }
 
@@ -1812,7 +1812,7 @@ pub struct ExprCastVoid<'a> {
 pub struct ScalarDnumber<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub number_tkn: Option<Token<'a>>,
+    pub number_tkn: Option<&'a Token<'a>>,
     pub value: Option<Bytes<'a>>,
 }
 
@@ -1821,9 +1821,9 @@ pub struct ScalarDnumber<'a> {
 pub struct ScalarEncapsed<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub open_quote_tkn: Option<Token<'a>>,
+    pub open_quote_tkn: Option<&'a Token<'a>>,
     pub parts: Option<Vec<'a, Node<'a>>>,
-    pub close_quote_tkn: Option<Token<'a>>,
+    pub close_quote_tkn: Option<&'a Token<'a>>,
 }
 
 /// ScalarEncapsedStringPart node
@@ -1831,7 +1831,7 @@ pub struct ScalarEncapsed<'a> {
 pub struct ScalarEncapsedStringPart<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub encapsed_str_tkn: Option<Token<'a>>,
+    pub encapsed_str_tkn: Option<&'a Token<'a>>,
     pub value: Option<Bytes<'a>>,
 }
 
@@ -1840,12 +1840,12 @@ pub struct ScalarEncapsedStringPart<'a> {
 pub struct ScalarEncapsedStringVar<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub dollar_open_curly_bracket_tkn: Option<Token<'a>>,
+    pub dollar_open_curly_bracket_tkn: Option<&'a Token<'a>>,
     pub name: Option<Node<'a>>,
-    pub open_square_bracket_tkn: Option<Token<'a>>,
+    pub open_square_bracket_tkn: Option<&'a Token<'a>>,
     pub dim: Option<Node<'a>>,
-    pub close_square_bracket_tkn: Option<Token<'a>>,
-    pub close_curly_bracket_tkn: Option<Token<'a>>,
+    pub close_square_bracket_tkn: Option<&'a Token<'a>>,
+    pub close_curly_bracket_tkn: Option<&'a Token<'a>>,
 }
 
 /// ScalarEncapsedStringVar node
@@ -1853,9 +1853,9 @@ pub struct ScalarEncapsedStringVar<'a> {
 pub struct ScalarEncapsedStringBrackets<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub open_curly_bracket_tkn: Option<Token<'a>>,
+    pub open_curly_bracket_tkn: Option<&'a Token<'a>>,
     pub var: Option<Node<'a>>,
-    pub close_curly_bracket_tkn: Option<Token<'a>>,
+    pub close_curly_bracket_tkn: Option<&'a Token<'a>>,
 }
 
 /// ScalarHeredoc node
@@ -1863,9 +1863,9 @@ pub struct ScalarEncapsedStringBrackets<'a> {
 pub struct ScalarHeredoc<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub open_heredoc_tkn: Option<Token<'a>>,
+    pub open_heredoc_tkn: Option<&'a Token<'a>>,
     pub parts: Option<Vec<'a, Node<'a>>>,
-    pub close_heredoc_tkn: Option<Token<'a>>,
+    pub close_heredoc_tkn: Option<&'a Token<'a>>,
 }
 
 /// ScalarLnumber node
@@ -1873,7 +1873,7 @@ pub struct ScalarHeredoc<'a> {
 pub struct ScalarLnumber<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub number_tkn: Option<Token<'a>>,
+    pub number_tkn: Option<&'a Token<'a>>,
     pub value: Option<Bytes<'a>>,
 }
 
@@ -1882,7 +1882,7 @@ pub struct ScalarLnumber<'a> {
 pub struct ScalarMagicConstant<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub magic_const_tkn: Option<Token<'a>>,
+    pub magic_const_tkn: Option<&'a Token<'a>>,
     pub value: Option<Bytes<'a>>,
 }
 
@@ -1891,8 +1891,8 @@ pub struct ScalarMagicConstant<'a> {
 pub struct ScalarString<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub minus_tkn: Option<Token<'a>>,
-    pub string_tkn: Option<Token<'a>>,
+    pub minus_tkn: Option<&'a Token<'a>>,
+    pub string_tkn: Option<&'a Token<'a>>,
     pub value: Option<Bytes<'a>>,
 }
 
@@ -1901,33 +1901,33 @@ pub struct Name<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
     pub parts: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
 }
 
 #[derive(Debug, Default)]
 pub struct NameFullyQualified<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub ns_separator_tkn: Option<Token<'a>>,
+    pub ns_separator_tkn: Option<&'a Token<'a>>,
     pub parts: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
 }
 
 #[derive(Debug, Default)]
 pub struct NameRelative<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub ns_tkn: Option<Token<'a>>,
-    pub ns_separator_tkn: Option<Token<'a>>,
+    pub ns_tkn: Option<&'a Token<'a>>,
+    pub ns_separator_tkn: Option<&'a Token<'a>>,
     pub parts: Option<Vec<'a, Node<'a>>>,
-    pub separator_tkns: Option<Vec<'a, Token<'a>>>,
+    pub separator_tkns: Option<Vec<'a, &'a Token<'a>>>,
 }
 
 #[derive(Debug, Default)]
 pub struct NamePart<'a> {
     pub attributes: Attributes<'a>,
     pub position: Option<Position>,
-    pub string_tkn: Option<Token<'a>>,
+    pub string_tkn: Option<&'a Token<'a>>,
     pub value: Option<Bytes<'a>>,
 }
 

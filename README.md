@@ -8,9 +8,9 @@ Parsing the full Laravel framework (`src/` + Composer `vendor/`, 18157 files) on
 
 | Parser | Avg | Peak mem |
 |:-------|----:|---------:|
-| php-parser-in-rust | 300 ms | 96 MB |
-| [php-parser-in-go](https://github.com/rectorphp/php-parser-in-go) | 1616 ms | 4429 MB |
-| [mago-syntax](https://crates.io/crates/mago-syntax) | 341 ms | 145 MB |
+| php-parser-in-rust | 251 ms | 85 MB |
+| [php-parser-in-go](https://github.com/rectorphp/php-parser-in-go) | 1508 ms | 4429 MB |
+| [mago-syntax](https://crates.io/crates/mago-syntax) | 340 ms | 138 MB |
 
 - The Go benchmark runs with the GC disabled, which explains most of its memory.
 - php-parser-in-rust and mago-syntax allocate each tree in an arena.

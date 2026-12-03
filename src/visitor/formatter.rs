@@ -29,7 +29,7 @@ pub struct Formatter<'a> {
 }
 
 type Nodes<'a> = Option<ArenaVec<'a, Node<'a>>>;
-type Tkn<'a> = Option<Token<'a>>;
+type Tkn<'a> = Option<&'a Token<'a>>;
 
 const SPACES: &[u8] = b"                                                                                                                                ";
 
@@ -252,12 +252,13 @@ impl<'a> Formatter<'a> {
             }
         }
 
-        Some(Token {
+        let free_floating = self.get_free_floating();
+        Some(self.arena.alloc(Token {
             id,
             value,
             position: None,
-            free_floating: self.get_free_floating(),
-        })
+            free_floating,
+        }))
     }
 
     fn tk(&mut self, id: TokenId, value: &'static [u8]) -> Tkn<'a> {
@@ -272,7 +273,14 @@ impl<'a> Formatter<'a> {
     fn value_token(&mut self, token: &mut Tkn<'a>, value: &Option<Bytes<'a>>) {
         match token {
             None => *token = self.new_token(TokenId::T_STRING, *value),
-            Some(token) => token.free_floating = self.get_free_floating(),
+            Some(old) => {
+                // Tokens are shared: store a modified copy.
+                let free_floating = self.get_free_floating();
+                *token = Some(self.arena.alloc(Token {
+                    free_floating,
+                    ..**old
+                }));
+            }
         }
     }
 
@@ -299,7 +307,7 @@ impl<'a> Formatter<'a> {
         &mut self,
         nodes: &mut Nodes<'a>,
         separator: &'static [u8],
-    ) -> Option<ArenaVec<'a, Token<'a>>> {
+    ) -> Option<ArenaVec<'a, &'a Token<'a>>> {
         let nodes = nodes.as_mut().filter(|nodes| !nodes.is_empty())?;
         let last = nodes.len() - 1;
         let mut separators = ArenaVec::with_capacity_in(last, self.arena);
@@ -318,7 +326,7 @@ impl<'a> Formatter<'a> {
         &mut self,
         nodes: &mut Nodes<'a>,
         separator: &'static [u8],
-    ) -> Option<ArenaVec<'a, Token<'a>>> {
+    ) -> Option<ArenaVec<'a, &'a Token<'a>>> {
         if nodes.as_ref().is_some_and(|nodes| !nodes.is_empty()) {
             self.format_list(nodes, separator)
         } else {
@@ -334,10 +342,10 @@ impl<'a> Formatter<'a> {
                 // Only open PHP code needs closing: not the start of a file, nor more HTML.
                 if self.state != FormatterState::Html {
                     let close = StmtNop {
-                        semi_colon_tkn: Some(Token {
+                        semi_colon_tkn: Some(self.arena.alloc(Token {
                             value: bytes(b"?>"),
                             ..Default::default()
-                        }),
+                        })),
                         ..Default::default()
                     };
                     list.insert(i, close.node(self.arena));
@@ -395,10 +403,10 @@ impl<'a> Formatter<'a> {
     /// holds what it prints, comments alone: the formatter's open tag and a
     /// newline, then the rest without the whitespace before it.
     fn format_open_tag(&mut self, node: &mut Root<'a>) {
-        let Some(end) = node.end_tkn.as_mut() else {
+        let Some(end) = node.end_tkn else {
             return;
         };
-        let Some(free_floating) = end.free_floating.take_if(|list| !list.is_empty()) else {
+        let Some(free_floating) = end.free_floating.filter(|list| !list.is_empty()) else {
             return;
         };
         let mut rest = Vec::with_capacity(free_floating.len() + 1);
@@ -415,13 +423,17 @@ impl<'a> Formatter<'a> {
             }
             rest.push(token);
         }
-        end.free_floating = Some(self.arena.alloc_slice_copy(&rest));
+        // Tokens are shared: store a modified copy.
+        node.end_tkn = Some(self.arena.alloc(Token {
+            free_floating: Some(self.arena.alloc_slice_copy(&rest)),
+            ..*end
+        }));
     }
 
     /// Drops open tags left on the end token: the formatter turned the
     /// preceding `?>` into `;`, so an open tag there would print inside PHP code.
     fn drop_trailing_open_tag(&mut self, node: &mut Root<'a>) {
-        let Some(end) = node.end_tkn.as_mut() else {
+        let Some(end) = node.end_tkn else {
             return;
         };
         if let Some(Node::StmtInlineHtml(_)) = node.stmts.as_ref().and_then(|stmts| stmts.last()) {
@@ -435,11 +447,15 @@ impl<'a> Formatter<'a> {
             .copied()
             .filter(|token| token.id != TokenId::T_OPEN_TAG)
             .collect();
-        end.free_floating = if kept.is_empty() {
+        let free_floating = if kept.is_empty() {
             None
         } else {
-            Some(self.arena.alloc_slice_copy(&kept))
+            Some(&*self.arena.alloc_slice_copy(&kept))
         };
+        node.end_tkn = Some(self.arena.alloc(Token {
+            free_floating,
+            ..*end
+        }));
     }
 
     /// Braces a variable name a dimension follows: PHP 5 reads `$$a['b']` as
@@ -538,7 +554,7 @@ impl<'a> Formatter<'a> {
         types: &mut Nodes<'a>,
         id: TokenId,
         value: &'static [u8],
-    ) -> Option<ArenaVec<'a, Token<'a>>> {
+    ) -> Option<ArenaVec<'a, &'a Token<'a>>> {
         let len = types.as_ref().map_or(0, |list| list.len());
         let mut separators = ArenaVec::with_capacity_in(len.saturating_sub(1), self.arena);
         for (i, node) in types.iter_mut().flatten().enumerate() {
@@ -1087,12 +1103,12 @@ impl<'a> Visitor<'a> for Formatter<'a> {
             Some(&*self.arena.alloc_slice_copy(&self.free_floating))
         };
         self.free_floating.clear();
-        node.inline_html_tkn = Some(Token {
+        node.inline_html_tkn = Some(self.arena.alloc(Token {
             id: TokenId::T_INLINE_HTML,
             value: node.value,
             position: None,
             free_floating,
-        });
+        }));
         self.state = FormatterState::Html;
     }
 
@@ -2482,7 +2498,7 @@ impl<'a> Visitor<'a> for Formatter<'a> {
     /// whose body is not interpolated; a label the body holds at the start of
     /// a line would end it there.
     fn scalar_heredoc(&mut self, node: &mut ScalarHeredoc<'a>) {
-        let (label, nowdoc) = heredoc_label(node.open_heredoc_tkn.as_ref());
+        let (label, nowdoc) = heredoc_label(node.open_heredoc_tkn);
         let label = free_label(label, &node.parts);
         let mut open = Vec::with_capacity(label.len() + 6);
         open.extend_from_slice(b"<<<");

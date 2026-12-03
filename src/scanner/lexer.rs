@@ -269,7 +269,7 @@ impl<'a, const PHP8: bool> GenericLexer<'a, PHP8> {
 
     /// Next token with the whitespace, comments and open tags before it as free-floating
     /// tokens. At the end it returns a token with id 0 and no position, like Go.
-    pub(crate) fn lex(&mut self) -> Token<'a> {
+    pub(crate) fn lex(&mut self) -> &'a Token<'a> {
         let mut tkn = Token::default();
         loop {
             match self.state {
@@ -305,7 +305,7 @@ impl<'a, const PHP8: bool> GenericLexer<'a, PHP8> {
                     tkn.value = Some(&self.data[self.ts..self.te]);
                     tkn.position = Some(self.position());
                     tkn.free_floating = self.take_skipped();
-                    return tkn;
+                    return self.arena.alloc(tkn);
                 }
                 Step::Continue => {
                     self.ts = 0;
@@ -318,7 +318,7 @@ impl<'a, const PHP8: bool> GenericLexer<'a, PHP8> {
         }
         tkn.value = Some(&self.data[self.ts..self.te]);
         tkn.free_floating = self.take_skipped();
-        tkn
+        self.arena.alloc(tkn)
     }
 
     /// Moves the collected free-floating tokens into the arena.

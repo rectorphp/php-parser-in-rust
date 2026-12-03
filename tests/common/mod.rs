@@ -38,7 +38,7 @@ macro_rules! list {
 /// Free-floating tokens: `ff![a, b]`.
 macro_rules! ff {
     ($($item:expr),* $(,)?) => {
-        &*$crate::common::arena().alloc_slice_copy(&[$($item),*])
+        &*$crate::common::arena().alloc_slice_copy(&[$(*$item),*])
     };
 }
 
@@ -48,20 +48,20 @@ pub fn b(value: &'static str) -> Option<Bytes<'static>> {
 }
 
 /// Token with a value and no id.
-pub fn t(value: &'static str) -> Token<'static> {
-    Token {
+pub fn t(value: &'static str) -> &'static Token<'static> {
+    arena().alloc(Token {
         value: b(value),
         ..Default::default()
-    }
+    })
 }
 
 /// Token with an id and a value.
-pub fn tid(id: TokenId, value: &'static str) -> Token<'static> {
-    Token {
+pub fn tid(id: TokenId, value: &'static str) -> &'static Token<'static> {
+    arena().alloc(Token {
         id,
         value: b(value),
         ..Default::default()
-    }
+    })
 }
 
 /// Print `node` starting in `state`.

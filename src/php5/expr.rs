@@ -65,7 +65,7 @@ macro_rules! bin {
 pub(super) fn binary<'a>(
     arena: &'a Arena,
     left: Node<'a>,
-    op: Token<'a>,
+    op: &'a Token<'a>,
     right: Node<'a>,
 ) -> Node<'a> {
     match op.id {
@@ -761,7 +761,7 @@ impl<'a> Parser<'a> {
     }
 
     /// `parenthesis_expr`: `'(' expr ')'` or `'(' yield_expr ')'`.
-    pub fn parenthesis_expr(&mut self) -> PResult<(Token<'a>, Node<'a>, Token<'a>)> {
+    pub fn parenthesis_expr(&mut self) -> PResult<(&'a Token<'a>, Node<'a>, &'a Token<'a>)> {
         let open = self.expect(LPAREN)?;
         let expr = self.paren_inner()?;
         let close = self.expect(RPAREN)?;
@@ -781,7 +781,7 @@ impl<'a> Parser<'a> {
     }
 
     /// `yield_expr` after its `T_YIELD`.
-    pub fn yield_expr(&mut self, tkn: Token<'a>) -> PResult<Node<'a>> {
+    pub fn yield_expr(&mut self, tkn: &'a Token<'a>) -> PResult<Node<'a>> {
         let first = self.expr()?;
         if self.cur == TokenId::T_DOUBLE_ARROW {
             let arrow = self.bump();
@@ -968,13 +968,13 @@ impl<'a> Parser<'a> {
         }
     }
 
-    pub fn primary_from_namespace(&mut self, ns: Token<'a>) -> PResult<Operand<'a>> {
+    pub fn primary_from_namespace(&mut self, ns: &'a Token<'a>) -> PResult<Operand<'a>> {
         let sep = self.expect(TokenId::T_NS_SEPARATOR)?;
         let first = self.expect(TokenId::T_STRING)?;
         self.primary_from_name(Some((ns, sep)), None, first)
     }
 
-    pub fn primary_from_static(&mut self, tkn: Token<'a>) -> PResult<Operand<'a>> {
+    pub fn primary_from_static(&mut self, tkn: &'a Token<'a>) -> PResult<Operand<'a>> {
         match self.cur {
             TokenId::T_FUNCTION => {
                 let function = self.bump();
@@ -989,9 +989,9 @@ impl<'a> Parser<'a> {
     /// Operand starting with a name: a function call, a static access or a constant.
     pub fn primary_from_name(
         &mut self,
-        relative: Option<(Token<'a>, Token<'a>)>,
-        fully_qualified: Option<Token<'a>>,
-        first: Token<'a>,
+        relative: Option<(&'a Token<'a>, &'a Token<'a>)>,
+        fully_qualified: Option<&'a Token<'a>>,
+        first: &'a Token<'a>,
     ) -> PResult<Operand<'a>> {
         let parts = self.namespace_name(first)?;
         let name = match (relative, fully_qualified) {
@@ -1612,9 +1612,9 @@ impl<'a> Parser<'a> {
     /// Closure after `T_FUNCTION` and its optional `&`.
     pub fn closure(
         &mut self,
-        static_tkn: Option<Token<'a>>,
-        function: Token<'a>,
-        amp: Option<Token<'a>>,
+        static_tkn: Option<&'a Token<'a>>,
+        function: &'a Token<'a>,
+        amp: Option<&'a Token<'a>>,
     ) -> PResult<Node<'a>> {
         let open = self.expect(LPAREN)?;
         let params = self.parameter_list()?;
@@ -1879,7 +1879,7 @@ fn set_var<'a>(item: &mut Node<'a>, var: Node<'a>) {
     }
 }
 
-fn set_object_operator<'a>(item: &mut Node<'a>, op: Token<'a>) {
+fn set_object_operator<'a>(item: &mut Node<'a>, op: &'a Token<'a>) {
     if let Node::ExprPropertyFetch(n) = item {
         n.object_operator_tkn = Some(op);
     }
@@ -1888,9 +1888,9 @@ fn set_object_operator<'a>(item: &mut Node<'a>, op: Token<'a>) {
 fn dim_fetch<'a>(
     arena: &'a Arena,
     var: Option<Node<'a>>,
-    open: Token<'a>,
+    open: &'a Token<'a>,
     dim: Option<Node<'a>>,
-    close: Token<'a>,
+    close: &'a Token<'a>,
 ) -> Node<'a> {
     ExprArrayDimFetch {
         position: span(open.position, close.position),
@@ -1916,7 +1916,7 @@ pub(super) fn plain_name<'a>(arena: &'a Arena, parts: SepList<'a>) -> Node<'a> {
     .node(arena)
 }
 
-pub(super) fn scalar_string<'a>(arena: &'a Arena, tkn: Token<'a>) -> Node<'a> {
+pub(super) fn scalar_string<'a>(arena: &'a Arena, tkn: &'a Token<'a>) -> Node<'a> {
     ScalarString {
         position: span(tkn.position, tkn.position),
         value: tkn.value,
@@ -1926,7 +1926,7 @@ pub(super) fn scalar_string<'a>(arena: &'a Arena, tkn: Token<'a>) -> Node<'a> {
     .node(arena)
 }
 
-fn encaps_part<'a>(arena: &'a Arena, tkn: Token<'a>) -> Node<'a> {
+fn encaps_part<'a>(arena: &'a Arena, tkn: &'a Token<'a>) -> Node<'a> {
     ScalarEncapsedStringPart {
         position: span(tkn.position, tkn.position),
         value: tkn.value,
@@ -1937,7 +1937,7 @@ fn encaps_part<'a>(arena: &'a Arena, tkn: Token<'a>) -> Node<'a> {
 }
 
 /// Number, string or magic constant node.
-pub(super) fn common_scalar<'a>(arena: &'a Arena, tkn: Token<'a>) -> Node<'a> {
+pub(super) fn common_scalar<'a>(arena: &'a Arena, tkn: &'a Token<'a>) -> Node<'a> {
     let position = span(tkn.position, tkn.position);
     match tkn.id {
         TokenId::T_LNUMBER => ScalarLnumber {

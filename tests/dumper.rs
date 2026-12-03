@@ -9,7 +9,7 @@ fn dumper_root() {
     let node: Node<'_> = Root {
         position: Some(Position::new(1, 2, 3, 4)),
         stmts: Some(Vec::from_iter_in([StmtNop::default().node(&arena)], &arena)),
-        end_tkn: Some(Token {
+        end_tkn: Some(arena.alloc(Token {
             free_floating: Some(arena.alloc_slice_copy(&[Token {
                 id: TokenId::T_WHITESPACE,
                 value: Some(b" "),
@@ -17,7 +17,7 @@ fn dumper_root() {
                 ..Default::default()
             }])),
             ..Default::default()
-        }),
+        })),
         ..Default::default()
     }
     .node(&arena);

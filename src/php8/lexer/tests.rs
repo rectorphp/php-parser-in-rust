@@ -13,7 +13,11 @@ fn text(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
 }
 
-fn ids_and_eof<'a>(arena: &'a Arena, src: &'a [u8], version: Version) -> (Vec<TokenId>, Token<'a>) {
+fn ids_and_eof<'a>(
+    arena: &'a Arena,
+    src: &'a [u8],
+    version: Version,
+) -> (Vec<TokenId>, &'a Token<'a>) {
     let mut lexer = Lexer::new(arena, src, version);
     let mut ids = Vec::new();
     loop {
@@ -25,7 +29,7 @@ fn ids_and_eof<'a>(arena: &'a Arena, src: &'a [u8], version: Version) -> (Vec<To
     }
 }
 
-fn lex_all<'a>(arena: &'a Arena, src: &'a [u8], version: Version) -> Vec<Token<'a>> {
+fn lex_all<'a>(arena: &'a Arena, src: &'a [u8], version: Version) -> Vec<&'a Token<'a>> {
     let mut lexer = Lexer::new(arena, src, version);
     let mut tokens = Vec::new();
     loop {
@@ -58,7 +62,7 @@ fn ff_values(tkn: &Token) -> Vec<String> {
         .collect()
 }
 
-fn free_floating(tkn: Token<'_>) -> Vec<Token<'_>> {
+fn free_floating<'a>(tkn: &Token<'a>) -> Vec<Token<'a>> {
     let mut tokens = tkn.free_floating.unwrap_or_default().to_vec();
     for t in &mut tokens {
         t.position = None;
@@ -428,7 +432,7 @@ fn shebang() {
     )
     .lex();
     assert_eq!(tkn.id, TokenId::T_DNUMBER);
-    assert_eq!(ff_values(&tkn), ["#!/usr/bin/env php\n", "<?php", "\n"]);
+    assert_eq!(ff_values(tkn), ["#!/usr/bin/env php\n", "<?php", "\n"]);
 }
 
 #[test]
@@ -1395,7 +1399,7 @@ fn lone_carriage_return() {
     let mut actual = Vec::new();
     loop {
         let tkn = lexer.lex();
-        let ff = ff_values(&tkn).concat();
+        let ff = ff_values(tkn).concat();
         if tkn.id.0 == 0 {
             actual.push((TokenId(0), String::new(), 0, ff));
             break;
@@ -1432,7 +1436,7 @@ fn halt_compiler_comments() {
         ids,
         [TokenId::T_HALT_COMPILER, ch(b'('), ch(b')'), ch(b';')]
     );
-    assert_eq!(ff_values(&last).last().unwrap(), "\x00/*data");
+    assert_eq!(ff_values(last).last().unwrap(), "\x00/*data");
 }
 
 #[test]
@@ -1476,7 +1480,7 @@ fn halt_compiler_line_comment_stops_at_close_tag() {
     let tkn = lexer.lex();
     assert_eq!(tkn.id, ch(b';'));
     assert_eq!(tkn.bytes(), b"?>");
-    assert_eq!(ff_values(&tkn).last().unwrap(), "// a ");
+    assert_eq!(ff_values(tkn).last().unwrap(), "// a ");
 }
 
 #[test]
@@ -1504,7 +1508,7 @@ fn reprint(src: &[u8]) -> Vec<u8> {
             }
             return out;
         }
-        push(&mut out, &tkn);
+        push(&mut out, tkn);
     }
 }
 
@@ -1549,5 +1553,5 @@ fn hash_comment_inside_code_prints_back_unchanged() {
     assert_eq!(text(&reprint(src)), text(src));
     let echo = Lexer::new(&arena, src, Version::new(8, 2)).lex();
     assert_eq!(echo.id, TokenId::T_ECHO);
-    assert_eq!(ff_values(&echo), ["<?php", "\n", "# a hash comment\n"]);
+    assert_eq!(ff_values(echo), ["<?php", "\n", "# a hash comment\n"]);
 }

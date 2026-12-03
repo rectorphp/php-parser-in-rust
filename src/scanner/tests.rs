@@ -24,7 +24,7 @@ fn ids_and_eof(src: &[u8], version: Version) -> (Vec<TokenId>, Token<'_>) {
     loop {
         let tkn = lexer.lex();
         if tkn.id.0 == 0 {
-            return (ids, tkn);
+            return (ids, *tkn);
         }
         ids.push(tkn.id);
     }
@@ -38,7 +38,7 @@ fn lex_all(src: &[u8], version: Version) -> Vec<Token<'_>> {
         if tkn.id.0 == 0 {
             return tokens;
         }
-        tokens.push(tkn);
+        tokens.push(*tkn);
     }
 }
 
@@ -61,7 +61,7 @@ fn ff_values(tkn: &Token) -> Vec<String> {
         .collect()
 }
 
-fn free_floating(tkn: Token<'_>) -> Vec<Token<'_>> {
+fn free_floating<'a>(tkn: &Token<'a>) -> Vec<Token<'a>> {
     let mut tokens = tkn.free_floating.unwrap_or_default().to_vec();
     for t in &mut tokens {
         t.position = None;
@@ -432,7 +432,7 @@ fn shebang() {
     )
     .lex();
     assert_eq!(tkn.id, TokenId::T_DNUMBER);
-    assert_eq!(ff_values(&tkn), ["#!/usr/bin/env php\n", "<?php", "\n"]);
+    assert_eq!(ff_values(tkn), ["#!/usr/bin/env php\n", "<?php", "\n"]);
 }
 
 #[test]
@@ -1297,7 +1297,7 @@ fn lone_carriage_return() {
     let mut actual = Vec::new();
     loop {
         let tkn = lexer.lex();
-        let ff = ff_values(&tkn).concat();
+        let ff = ff_values(tkn).concat();
         if tkn.id.0 == 0 {
             actual.push((TokenId(0), String::new(), 0, ff));
             break;

@@ -76,11 +76,11 @@ pub(super) struct Parser<'a> {
     pub(super) arena: &'a Arena,
     pub(super) lexer: Lexer<'a>,
     /// Current token.
-    pub(super) tok: Token<'a>,
+    pub(super) tok: &'a Token<'a>,
     /// Grammar symbol of the current token, after the Go `Lex` rewrites of `&` and `enum`.
     pub(super) kind: TokenId,
     /// Raw tokens lexed after the current one.
-    ahead: VecDeque<Token<'a>>,
+    ahead: VecDeque<&'a Token<'a>>,
     /// Number of tokens consumed so far.
     pub(super) index: u32,
     pub(super) syntax_error: bool,
@@ -111,8 +111,10 @@ impl<'a> Parser<'a> {
         if self.stmt_list(&mut stmts, TERM_EOF, true, false).is_err() {
             return None;
         }
-        let mut end = std::mem::take(&mut self.tok);
-        end.value = None;
+        let end = self.arena.alloc(Token {
+            value: None,
+            ..*self.tok
+        });
         Some(
             Root {
                 position: pos::node_list(Some(&stmts)),
@@ -127,12 +129,12 @@ impl<'a> Parser<'a> {
     // ---- tokens ----
 
     #[inline]
-    fn raw_ahead(&mut self, n: usize) -> &Token<'a> {
+    fn raw_ahead(&mut self, n: usize) -> &'a Token<'a> {
         while self.ahead.len() <= n {
             let tok = self.lexer.lex();
             self.ahead.push_back(tok);
         }
-        &self.ahead[n]
+        self.ahead[n]
     }
 
     /// The Go `Lex` rewrite of a token, given the raw token after it.
@@ -160,7 +162,7 @@ impl<'a> Parser<'a> {
             return id;
         }
         let next = self.raw_ahead(0).id;
-        Self::rewrite(&self.tok, || next)
+        Self::rewrite(self.tok, || next)
     }
 
     /// Grammar symbol of the `n`th token after the current one.
@@ -170,12 +172,12 @@ impl<'a> Parser<'a> {
             return id;
         }
         let next = self.raw_ahead(n + 1).id;
-        Self::rewrite(&self.ahead[n], || next)
+        Self::rewrite(self.ahead[n], || next)
     }
 
     /// Consume the current token.
     #[inline]
-    pub(super) fn bump(&mut self) -> Token<'a> {
+    pub(super) fn bump(&mut self) -> &'a Token<'a> {
         let next = match self.ahead.pop_front() {
             Some(tok) => tok,
             None => self.lexer.lex(),
@@ -192,7 +194,7 @@ impl<'a> Parser<'a> {
     }
 
     #[inline]
-    pub(super) fn eat(&mut self, kind: TokenId) -> Option<Token<'a>> {
+    pub(super) fn eat(&mut self, kind: TokenId) -> Option<&'a Token<'a>> {
         if self.kind == kind {
             Some(self.bump())
         } else {
@@ -201,7 +203,7 @@ impl<'a> Parser<'a> {
     }
 
     #[inline]
-    pub(super) fn expect(&mut self, kind: TokenId) -> PResult<Token<'a>> {
+    pub(super) fn expect(&mut self, kind: TokenId) -> PResult<&'a Token<'a>> {
         if self.kind == kind {
             Ok(self.bump())
         } else {
@@ -280,9 +282,9 @@ impl<'a> Parser<'a> {
     // ---- helpers ----
 
     #[inline]
-    pub(super) fn ident(arena: &'a Arena, tok: Token<'a>) -> Node<'a> {
+    pub(super) fn ident(arena: &'a Arena, tok: &'a Token<'a>) -> Node<'a> {
         Identifier {
-            position: pos::token(&tok),
+            position: pos::token(tok),
             value: tok.value,
             identifier_tkn: Some(tok),
             ..Default::default()

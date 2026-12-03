@@ -1,6 +1,7 @@
 use crate::ast::Node;
 use crate::position::Position;
 use crate::token::{Bytes, Token};
+use std::borrow::Borrow;
 
 /// Dumps a tree as Go-literal text, byte-identical to the Go dumper, so dumps
 /// of both parsers can be diffed.
@@ -89,7 +90,12 @@ impl Dumper {
         self.print(self.indent, "},\n");
     }
 
-    pub(crate) fn dump_token_list(&mut self, key: &str, list: Option<&[Token<'_>]>) {
+    /// Takes inline tokens (free-floating) as well as token references.
+    pub(crate) fn dump_token_list<'t, T: Borrow<Token<'t>>>(
+        &mut self,
+        key: &str,
+        list: Option<&[T]>,
+    ) {
         if !self.with_tokens {
             return;
         }
@@ -101,7 +107,7 @@ impl Dumper {
         self.print(self.indent, &format!("{key}: []*token.Token{{\n"));
         self.indent += 1;
         for token in list {
-            self.dump_token("", Some(token));
+            self.dump_token("", Some(token.borrow()));
         }
         self.indent -= 1;
         self.print(self.indent, "},\n");

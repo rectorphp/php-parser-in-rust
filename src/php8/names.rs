@@ -16,7 +16,7 @@ fn split<'a>(
     mut offset: usize,
     mut free_floating: Option<&'a [Token<'a>]>,
     parts: &mut Vec<'a, Node<'a>>,
-    separators: &mut Option<Vec<'a, Token<'a>>>,
+    separators: &mut Option<Vec<'a, &'a Token<'a>>>,
 ) {
     let bytes = name.bytes();
     let name_pos = name.position.unwrap_or_default();
@@ -38,12 +38,12 @@ fn split<'a>(
         parts.push(
             NamePart {
                 position: Some(at(offset, end)),
-                string_tkn: Some(Token {
+                string_tkn: Some(arena.alloc(Token {
                     id: TokenId::T_STRING,
                     value: Some(part_value),
                     position: Some(at(offset, end)),
                     free_floating: free_floating.take(),
-                }),
+                })),
                 value: Some(part_value),
                 ..Default::default()
             }
@@ -54,20 +54,20 @@ fn split<'a>(
         }
         separators
             .get_or_insert_with(|| Vec::new_in(arena))
-            .push(Token {
+            .push(arena.alloc(Token {
                 id: TokenId::T_NS_SEPARATOR,
                 value: Some(&bytes[end..end + 1]),
                 position: Some(at(end, end + 1)),
                 free_floating: None,
-            });
+            }));
         offset = end + 1;
     }
 }
 
 impl<'a> Parser<'a> {
     /// `Name` of a single T_STRING.
-    pub(super) fn name_from_string(arena: &'a Arena, tok: Token<'a>) -> Node<'a> {
-        let position = pos::token(&tok);
+    pub(super) fn name_from_string(arena: &'a Arena, tok: &'a Token<'a>) -> Node<'a> {
+        let position = pos::token(tok);
         Name {
             position,
             parts: Some(bumpalo::vec![in arena; Self::name_part(arena, tok)]),
@@ -76,9 +76,9 @@ impl<'a> Parser<'a> {
         .node(arena)
     }
 
-    pub(super) fn name_part(arena: &'a Arena, tok: Token<'a>) -> Node<'a> {
+    pub(super) fn name_part(arena: &'a Arena, tok: &'a Token<'a>) -> Node<'a> {
         NamePart {
-            position: pos::token(&tok),
+            position: pos::token(tok),
             value: tok.value,
             string_tkn: Some(tok),
             ..Default::default()
@@ -87,13 +87,13 @@ impl<'a> Parser<'a> {
     }
 
     /// Go `parseNameToken` of a T_NAME_QUALIFIED.
-    pub(super) fn name_qualified(arena: &'a Arena, mut tok: Token<'a>) -> Name<'a> {
+    pub(super) fn name_qualified(arena: &'a Arena, tok: &'a Token<'a>) -> Name<'a> {
         let mut parts = Vec::with_capacity_in(2, arena);
         let mut separators = None;
-        let free_floating = tok.free_floating.take();
-        split(arena, &tok, 0, free_floating, &mut parts, &mut separators);
+        let free_floating = tok.free_floating;
+        split(arena, tok, 0, free_floating, &mut parts, &mut separators);
         Name {
-            position: pos::token(&tok),
+            position: pos::token(tok),
             parts: Some(parts),
             separator_tkns: separators,
             ..Default::default()
@@ -102,7 +102,7 @@ impl<'a> Parser<'a> {
 
     pub(super) fn name_fully_qualified(
         arena: &'a Arena,
-        mut tok: Token<'a>,
+        tok: &'a Token<'a>,
     ) -> NameFullyQualified<'a> {
         let name_pos = tok.position.unwrap_or_default();
         let value = tok.bytes();
@@ -115,21 +115,21 @@ impl<'a> Parser<'a> {
                 name_pos.start_pos,
                 name_pos.start_pos + 1,
             )),
-            free_floating: tok.free_floating.take(),
+            free_floating: tok.free_floating,
         };
         let mut parts = Vec::with_capacity_in(2, arena);
         let mut separators = None;
-        split(arena, &tok, 1, None, &mut parts, &mut separators);
+        split(arena, tok, 1, None, &mut parts, &mut separators);
         NameFullyQualified {
-            position: pos::token(&tok),
-            ns_separator_tkn: Some(ns_separator),
+            position: pos::token(tok),
+            ns_separator_tkn: Some(arena.alloc(ns_separator)),
             parts: Some(parts),
             separator_tkns: separators,
             ..Default::default()
         }
     }
 
-    pub(super) fn name_relative(arena: &'a Arena, mut tok: Token<'a>) -> NameRelative<'a> {
+    pub(super) fn name_relative(arena: &'a Arena, tok: &'a Token<'a>) -> NameRelative<'a> {
         let name_pos = tok.position.unwrap_or_default();
         let value = tok.bytes();
         let at = |start: i32, end: i32| {
@@ -144,7 +144,7 @@ impl<'a> Parser<'a> {
             id: TokenId::T_NAMESPACE,
             value: Some(&value[0..9]),
             position: at(0, 9),
-            free_floating: tok.free_floating.take(),
+            free_floating: tok.free_floating,
         };
         let ns_separator = Token {
             id: TokenId::T_NS_SEPARATOR,
@@ -154,11 +154,11 @@ impl<'a> Parser<'a> {
         };
         let mut parts = Vec::with_capacity_in(2, arena);
         let mut separators = None;
-        split(arena, &tok, 10, None, &mut parts, &mut separators);
+        split(arena, tok, 10, None, &mut parts, &mut separators);
         NameRelative {
-            position: pos::token(&tok),
-            ns_tkn: Some(ns),
-            ns_separator_tkn: Some(ns_separator),
+            position: pos::token(tok),
+            ns_tkn: Some(arena.alloc(ns)),
+            ns_separator_tkn: Some(arena.alloc(ns_separator)),
             parts: Some(parts),
             separator_tkns: separators,
             ..Default::default()
