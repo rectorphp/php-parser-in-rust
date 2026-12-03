@@ -8,12 +8,13 @@ Parsing the full Laravel framework (`src/` + Composer `vendor/`, 18157 files) on
 
 | Parser | Avg | Peak mem |
 |:-------|----:|---------:|
-| php-parser-in-rust | 1186 ms | 153 MB |
-| [php-parser-in-go](https://github.com/rectorphp/php-parser-in-go) | 2557 ms | 4428 MB |
-| [mago-syntax](https://crates.io/crates/mago-syntax) | 536 ms | 151 MB |
+| php-parser-in-rust | 300 ms | 96 MB |
+| [php-parser-in-go](https://github.com/rectorphp/php-parser-in-go) | 1616 ms | 4429 MB |
+| [mago-syntax](https://crates.io/crates/mago-syntax) | 341 ms | 145 MB |
 
 - The Go benchmark runs with the GC disabled, which explains most of its memory.
-- mago-syntax allocates each tree in an arena and builds its own CST; it has no PHP version setting. The others parse as PHP 8.3 into the Go AST.
+- php-parser-in-rust and mago-syntax allocate each tree in an arena.
+- mago-syntax builds its own CST and has no PHP version setting. The others parse as PHP 8.3 into the Go AST.
 
 CI reruns this on every push and every 12 hours, see the **Summary** of the Benchmark workflow. Run it locally on any corpus:
 
