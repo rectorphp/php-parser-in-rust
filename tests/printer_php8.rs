@@ -1278,3 +1278,29 @@ fn test_parse_and_print_php8_match_arm_trailing_comma() {
     assert!(result.errors.is_empty(), "{:?}", result.errors);
     assert_eq!(parse_and_print(src, Version::new(8, 0)), src);
 }
+
+#[test]
+fn test_parse_and_print_php85_clone_with() {
+    let src = r#"<?php
+	return clone ( $this , $properties ) ;
+	clone ( $this , [ 'name' => $name ] ) ;
+	CLONE ( $a , withProperties : [ ] , ) ;
+	clone ( object : $a ) ;
+	clone ( ... $arguments ) ;
+	clone ( $a , ) ;
+	clone ( ... ) ;
+	clone ( ) ;
+	clone ( $a ) -> b ;
+	clone $a ;
+	"#;
+    let result = php_parser::parse(
+        arena(),
+        src.as_bytes(),
+        php_parser::Config {
+            version: Some(Version::new(8, 5)),
+        },
+    )
+    .unwrap();
+    assert!(result.errors.is_empty(), "{:?}", result.errors);
+    assert_eq!(parse_and_print(src, Version::new(8, 5)), src);
+}

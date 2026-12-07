@@ -402,11 +402,7 @@ impl<'a> Parser<'a> {
                 let expr = self.expr_bp(PREC_UNARY)?;
                 Ok(prefix!(self.arena, ExprCastUnset, cast_tkn, tok, expr))
             }
-            TokenId::T_CLONE => {
-                let tok = self.bump();
-                let expr = self.expr_bp(PREC_CLONE)?;
-                Ok(prefix!(self.arena, ExprClone, clone_tkn, tok, expr))
-            }
+            TokenId::T_CLONE => self.clone_expr(),
             TokenId::T_PRINT => {
                 let tok = self.bump();
                 let expr = self.expr_bp(PREC_PRINT)?;
@@ -654,6 +650,78 @@ impl<'a> Parser<'a> {
             }
             _ => Ok(var),
         }
+    }
+
+    /// `clone expr`, or since PHP 8.5 a call of the function `clone()` ("clone with").
+    /// A single argument without a trailing comma stays the clone expression.
+    fn clone_expr(&mut self) -> PResult<Node<'a>> {
+        let tok = self.bump();
+        if !self.at(LPAREN) {
+            let expr = self.expr_bp(PREC_CLONE)?;
+            return Ok(prefix!(self.arena, ExprClone, clone_tkn, tok, expr));
+        }
+        let open = self.bump();
+        let mut list = SepList::default();
+        let kind = self.kind;
+        let next = self.peek(0);
+        // `argument_no_expr`, or `...` alone
+        let lone_argument = match kind {
+            TokenId::T_ELLIPSIS => next == RPAREN || is_expr_start(next),
+            kind => is_identifier(kind) && next == COLON && self.peek(1) != QUESTION,
+        };
+        match kind {
+            RPAREN => {}
+            _ if lone_argument => list.push(self.arena, self.argument()?),
+            _ => {
+                let expr = self.expr()?;
+                if !self.at(COMMA) {
+                    // `clone (expr)`: continue as `expr_bp(PREC_CLONE)` would after `(expr)`
+                    let close = self.expect(RPAREN)?;
+                    let (node, k) =
+                        self.postfix(Self::brackets(self.arena, open, expr, close), K::Deref)?;
+                    let node = if k.is_variable() {
+                        self.after_variable(node)?
+                    } else {
+                        node
+                    };
+                    let expr = self.infix(node, PREC_CLONE)?;
+                    return Ok(prefix!(self.arena, ExprClone, clone_tkn, tok, expr));
+                }
+                list.push(
+                    self.arena,
+                    Argument {
+                        position: expr.position(),
+                        expr: Some(expr),
+                        ..Default::default()
+                    }
+                    .node(self.arena),
+                );
+                list.push_sep(self.arena, self.bump());
+                if !self.at(RPAREN) {
+                    list.push(self.arena, self.argument()?);
+                }
+            }
+        }
+        if !self.at(RPAREN) {
+            while let Some(comma) = self.eat(COMMA) {
+                list.push_sep(self.arena, comma);
+                if self.at(RPAREN) {
+                    break;
+                }
+                list.push(self.arena, self.argument()?);
+            }
+        }
+        let close = self.expect(RPAREN)?;
+        Ok(ExprFunctionCall {
+            position: pos::tokens(tok, close),
+            function: Some(Self::name_from_string(self.arena, tok)),
+            open_parenthesis_tkn: Some(open),
+            args: list.items,
+            separator_tkns: list.seps,
+            close_parenthesis_tkn: Some(close),
+            ..Default::default()
+        }
+        .node(self.arena))
     }
 
     fn yield_expr(&mut self) -> PResult<Node<'a>> {
