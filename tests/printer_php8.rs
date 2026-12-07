@@ -1256,3 +1256,25 @@ fn test_parse_and_print_php8_dereferenceable_scalars() {
 	"#;
     assert_eq!(parse_and_print(src, Version::new(8, 0)), src);
 }
+
+#[test]
+fn test_parse_and_print_php8_match_arm_trailing_comma() {
+    let src = r#"<?php
+	match ( $icon ) {
+		'thumb-left' ,
+		'thumb-right' ,
+		=> 1 ,
+		default => 2 ,
+	} ;
+	"#;
+    let result = php_parser::parse(
+        arena(),
+        src.as_bytes(),
+        php_parser::Config {
+            version: Some(Version::new(8, 0)),
+        },
+    )
+    .unwrap();
+    assert!(result.errors.is_empty(), "{:?}", result.errors);
+    assert_eq!(parse_and_print(src, Version::new(8, 0)), src);
+}
