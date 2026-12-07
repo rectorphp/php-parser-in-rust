@@ -1245,3 +1245,14 @@ abstract class Bar extends Baz
     let actual = print(&root, php_parser::visitor::printer::PrinterState::Html);
     assert_eq!(actual.trim(), expected);
 }
+
+#[test]
+fn test_parse_and_print_php8_dereferenceable_scalars() {
+    let src = r#"<?php
+	"$str"[0];
+	"foo"[1];
+	__DIR__[0];
+	__FILE__[0][1];
+	"#;
+    assert_eq!(parse_and_print(src, Version::new(8, 0)), src);
+}

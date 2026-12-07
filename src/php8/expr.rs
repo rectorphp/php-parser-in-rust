@@ -548,37 +548,7 @@ impl<'a> Parser<'a> {
                 }
                 .node(self.arena))
             }
-            TokenId::T_LINE
-            | TokenId::T_FILE
-            | TokenId::T_DIR
-            | TokenId::T_TRAIT_C
-            | TokenId::T_METHOD_C
-            | TokenId::T_FUNC_C
-            | TokenId::T_NS_C
-            | TokenId::T_CLASS_C => {
-                let tok = self.bump();
-                Ok(ScalarMagicConstant {
-                    position: pos::token(tok),
-                    value: tok.value,
-                    magic_const_tkn: Some(tok),
-                    ..Default::default()
-                }
-                .node(self.arena))
-            }
             TokenId::T_START_HEREDOC => self.heredoc(),
-            DQUOTE => {
-                let open = self.bump();
-                let parts = self.encaps_list(DQUOTE)?;
-                let close = self.bump();
-                Ok(ScalarEncapsed {
-                    position: pos::tokens(open, close),
-                    open_quote_tkn: Some(open),
-                    parts: Some(parts),
-                    close_quote_tkn: Some(close),
-                    ..Default::default()
-                }
-                .node(self.arena))
-            }
             BACKTICK => {
                 let open = self.bump();
                 let parts = self.encaps_list(BACKTICK)?;
@@ -1063,6 +1033,36 @@ impl<'a> Parser<'a> {
                     ..Default::default()
                 };
                 (node.node(self.arena), K::Deref)
+            }
+            DQUOTE => {
+                let open = self.bump();
+                let parts = self.encaps_list(DQUOTE)?;
+                let close = self.bump();
+                let node = ScalarEncapsed {
+                    position: pos::tokens(open, close),
+                    open_quote_tkn: Some(open),
+                    parts: Some(parts),
+                    close_quote_tkn: Some(close),
+                    ..Default::default()
+                };
+                (node.node(self.arena), K::Deref)
+            }
+            TokenId::T_LINE
+            | TokenId::T_FILE
+            | TokenId::T_DIR
+            | TokenId::T_TRAIT_C
+            | TokenId::T_METHOD_C
+            | TokenId::T_FUNC_C
+            | TokenId::T_NS_C
+            | TokenId::T_CLASS_C => {
+                let tok = self.bump();
+                let node = ScalarMagicConstant {
+                    position: pos::token(tok),
+                    value: tok.value,
+                    magic_const_tkn: Some(tok),
+                    ..Default::default()
+                };
+                (node.node(self.arena), K::Const)
             }
             TokenId::T_NEW => self.new_expr()?,
             _ => return self.error(),
