@@ -783,6 +783,9 @@ impl<'a> Parser<'a> {
         let mut conds = SepList::one(self.arena, self.expr()?);
         while let Some(comma) = self.eat(COMMA) {
             conds.push_sep(self.arena, comma);
+            if self.at(TokenId::T_DOUBLE_ARROW) {
+                break;
+            }
             conds.push(self.arena, self.expr()?);
         }
         let arrow = self.expect(TokenId::T_DOUBLE_ARROW)?;
