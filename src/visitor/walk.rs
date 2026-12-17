@@ -377,6 +377,9 @@ pub fn for_each_child<'t, 'a>(node: &'t Node<'a>, f: &mut dyn FnMut(&'t Node<'a>
             for child in n.props.iter().flatten() {
                 f(child);
             }
+            for child in n.hooks.iter().flatten() {
+                f(child);
+            }
         }
         Node::StmtReturn(n) => {
             if let Some(child) = &n.expr {
