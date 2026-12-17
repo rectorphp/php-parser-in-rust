@@ -101,3 +101,26 @@ fn leading_token_mut_swaps_the_first_token() {
 
     assert_eq!(print(&root), "<?php\nfoo($first);\n");
 }
+
+#[test]
+fn walk_visits_the_hooks_of_a_property() {
+    let arena = Arena::new();
+    let config = Config {
+        version: Some(Version::new(8, 4)),
+    };
+    let source =
+        "<?php\nclass Some {\n    public array $items {\n        get => $this->map;\n    }\n}\n";
+    let mut root = parse(&arena, source.as_bytes(), config)
+        .expect("supported version")
+        .root
+        .expect("root node");
+
+    let mut read_only = Vec::new();
+    walk(&root, &mut |node| read_only.push(node.kind()));
+    let mut mutable = Vec::new();
+    walk_mut(&mut root, &mut |node| mutable.push(node.kind()));
+
+    assert!(read_only.contains(&"PropertyHook"));
+    assert!(read_only.contains(&"ExprPropertyFetch"));
+    assert_eq!(read_only, mutable);
+}
