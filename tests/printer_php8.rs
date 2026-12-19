@@ -1304,3 +1304,28 @@ fn test_parse_and_print_php85_clone_with() {
     assert!(result.errors.is_empty(), "{:?}", result.errors);
     assert_eq!(parse_and_print(src, Version::new(8, 5)), src);
 }
+
+#[test]
+fn test_parse_and_print_php8_nullsafe_property_fetch_in_string() {
+    let src = r#"<?php
+	"$user?->name?->first $user->name" ;
+	`ls $user?->dir` ;
+	<<<TEXT
+	a $user?->name
+	TEXT ;
+	"$user?-> $user? $user?->1" ;
+	"#;
+    let result = php_parser::parse(
+        arena(),
+        src.as_bytes(),
+        php_parser::Config {
+            version: Some(Version::new(8, 0)),
+        },
+    )
+    .unwrap();
+    assert!(result.errors.is_empty(), "{:?}", result.errors);
+    let root = result.root.as_ref().unwrap();
+    let dump = php_parser::visitor::dumper::Dumper::new().dump(root);
+    assert_eq!(dump.matches("ExprNullsafePropertyFetch").count(), 3);
+    assert_eq!(parse_and_print(src, Version::new(8, 0)), src);
+}
