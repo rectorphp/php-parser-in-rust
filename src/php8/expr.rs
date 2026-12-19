@@ -1924,6 +1924,18 @@ impl<'a> Parser<'a> {
                         }
                         .node(self.arena))
                     }
+                    TokenId::T_NULLSAFE_OBJECT_OPERATOR => {
+                        let op = self.bump();
+                        let prop = self.expect(TokenId::T_STRING)?;
+                        Ok(ExprNullsafePropertyFetch {
+                            position: pos::tokens(var, prop),
+                            var: Some(Self::variable_node(self.arena, var)),
+                            object_operator_tkn: Some(op),
+                            prop: Some(Self::ident(self.arena, prop)),
+                            ..Default::default()
+                        }
+                        .node(self.arena))
+                    }
                     _ => Ok(Self::variable_node(self.arena, var)),
                 }
             }
