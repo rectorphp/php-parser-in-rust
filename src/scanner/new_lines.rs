@@ -26,11 +26,17 @@ impl NewLines {
             0
         } else {
             let position = position as usize;
-            // usually asked about the last line, so try that before searching
-            match self.data.last() {
-                Some(&last) if last <= position => self.data.len(),
-                _ => self.data.partition_point(|&line_end| line_end <= position),
+            // usually asked about one of the last few lines, e.g. the start of
+            // a whitespace token that ends with line breaks, so walk back first
+            let data = &self.data;
+            let mut count = data.len();
+            for _ in 0..8 {
+                if count == 0 || data[count - 1] <= position {
+                    return count as i32 + 1;
+                }
+                count -= 1;
             }
+            data[..count].partition_point(|&line_end| line_end <= position)
         };
         count as i32 + 1
     }
