@@ -212,8 +212,7 @@ fn cast<const PHP8: bool>(word: &[u8]) -> Option<TokenId> {
     let id = match &buf[..len] {
         b"array" => TokenId::T_ARRAY_CAST,
         b"bool" | b"boolean" => TokenId::T_BOOL_CAST,
-        b"double" | b"float" => TokenId::T_DOUBLE_CAST,
-        b"real" if !PHP8 => TokenId::T_DOUBLE_CAST,
+        b"double" | b"float" | b"real" => TokenId::T_DOUBLE_CAST,
         b"int" | b"integer" => TokenId::T_INT_CAST,
         b"object" => TokenId::T_OBJECT_CAST,
         b"string" | b"binary" => TokenId::T_STRING_CAST,
