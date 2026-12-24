@@ -1329,3 +1329,52 @@ fn test_parse_and_print_php8_nullsafe_property_fetch_in_string() {
     assert_eq!(dump.matches("ExprNullsafePropertyFetch").count(), 3);
     assert_eq!(parse_and_print(src, Version::new(8, 0)), src);
 }
+
+#[test]
+fn test_parse_and_print_php84_exit_arguments() {
+    let src = r#"<?php
+	exit ( status : 1 ) ;
+	die ( status : 'failure' ) ;
+	\exit ( status : foo ( ) ) ;
+	exit ( ... $a ) ;
+	exit ( 1 , ) ;
+	exit ( 1 ) ;
+	exit ( ) ;
+	exit ;
+	"#;
+    let result = php_parser::parse(
+        arena(),
+        src.as_bytes(),
+        php_parser::Config {
+            version: Some(Version::new(8, 4)),
+        },
+    )
+    .unwrap();
+    assert!(result.errors.is_empty(), "{:?}", result.errors);
+    let root = result.root.as_ref().unwrap();
+    let dump = php_parser::visitor::dumper::Dumper::new().dump(root);
+    assert_eq!(dump.matches("ExprFunctionCall").count(), 6);
+    assert_eq!(dump.matches("ExprExit").count(), 3);
+    assert_eq!(parse_and_print(src, Version::new(8, 4)), src);
+}
+
+#[test]
+fn test_parse_and_print_php8_real_cast() {
+    let src = r#"<?php
+	(  real  ) $a ;
+	( REAL ) $a ;
+	"#;
+    let result = php_parser::parse(
+        arena(),
+        src.as_bytes(),
+        php_parser::Config {
+            version: Some(Version::new(8, 0)),
+        },
+    )
+    .unwrap();
+    assert!(result.errors.is_empty(), "{:?}", result.errors);
+    let root = result.root.as_ref().unwrap();
+    let dump = php_parser::visitor::dumper::Dumper::new().dump(root);
+    assert_eq!(dump.matches("ExprCastDouble").count(), 2);
+    assert_eq!(parse_and_print(src, Version::new(8, 0)), src);
+}

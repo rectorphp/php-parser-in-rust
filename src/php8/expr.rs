@@ -178,6 +178,22 @@ macro_rules! prefix {
     };
 }
 
+/// Go `isSimpleExit`: `exit`, `exit()` or `exit(expr)`, the ExprExit forms.
+fn is_simple_exit(list: &ArgList<'_>) -> bool {
+    let arguments = list.args.as_deref().unwrap_or_default();
+    if arguments.is_empty() {
+        return true;
+    }
+    if arguments.len() != 1 || list.seps.as_ref().is_some_and(|seps| !seps.is_empty()) {
+        return false;
+    }
+    matches!(&arguments[0], Node::Argument(argument) if argument.name.is_none()
+        && argument.variadic_tkn.is_none()
+        && argument.placeholder_tkn.is_none()
+        && argument.ampersand_tkn.is_none()
+        && argument.expr.is_some())
+}
+
 /// Go `strconv.Atoi` succeeds.
 fn atoi(bytes: &[u8]) -> bool {
     let digits = match bytes.first() {
@@ -756,25 +772,42 @@ impl<'a> Parser<'a> {
         .node(self.arena))
     }
 
+    /// Go `T_EXIT ctor_arguments`.
     fn exit_expr(&mut self) -> PResult<Node<'a>> {
         let tok = self.bump();
-        if self.at(LPAREN) {
-            let open = self.bump();
-            let expr = self.optional_expr()?;
-            let close = self.expect(RPAREN)?;
+        if !self.at(LPAREN) {
             return Ok(ExprExit {
-                position: pos::tokens(tok, close),
+                position: pos::token(tok),
                 exit_tkn: Some(tok),
-                open_parenthesis_tkn: Some(open),
-                expr,
-                close_parenthesis_tkn: Some(close),
                 ..Default::default()
             }
             .node(self.arena));
         }
+        let mut args = self.argument_list()?;
+        let position = join(tok.position, args.position);
+        if !is_simple_exit(&args) {
+            // exit() and die() take named, spread and placeholder arguments as a function since PHP 8.4
+            return Ok(ExprFunctionCall {
+                position,
+                function: Some(Self::name_from_string(self.arena, tok)),
+                open_parenthesis_tkn: args.open,
+                args: args.args,
+                separator_tkns: args.seps,
+                close_parenthesis_tkn: args.close,
+                ..Default::default()
+            }
+            .node(self.arena));
+        }
+        let expr = match args.args.as_mut().and_then(|list| list.pop()) {
+            Some(Node::Argument(argument)) => argument.expr.take(),
+            _ => None,
+        };
         Ok(ExprExit {
-            position: pos::token(tok),
+            position,
             exit_tkn: Some(tok),
+            open_parenthesis_tkn: args.open,
+            expr,
+            close_parenthesis_tkn: args.close,
             ..Default::default()
         }
         .node(self.arena))
