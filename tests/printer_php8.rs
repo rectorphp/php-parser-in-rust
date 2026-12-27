@@ -1378,3 +1378,21 @@ fn test_parse_and_print_php8_real_cast() {
     assert_eq!(dump.matches("ExprCastDouble").count(), 2);
     assert_eq!(parse_and_print(src, Version::new(8, 0)), src);
 }
+
+/// PHP 8.4 dereferences a new anonymous class without parentheses around it.
+#[test]
+fn test_parse_and_print_php8_new_anonymous_class_dereferenced() {
+    for suffix in [
+        "->run()", "?->run()", "->name", "::NAME", "::$name", "::run()", "[0]", "()",
+    ] {
+        for class in [
+            "class {}",
+            "class (1) extends Foo {}",
+            "#[Bar] class {}",
+            "readonly class {}",
+        ] {
+            let src = format!("<?php $a = new {class} {suffix} ;");
+            assert_eq!(parse_and_print(&src, Version::new(8, 4)), src);
+        }
+    }
+}
