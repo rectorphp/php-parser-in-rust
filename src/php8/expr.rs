@@ -1477,13 +1477,13 @@ impl<'a> Parser<'a> {
         match self.kind {
             TokenId::T_CLASS | TokenId::T_ABSTRACT | TokenId::T_FINAL | TokenId::T_READONLY => {
                 let class = self.anonymous_class()?;
-                Ok((Self::new_anonymous(self.arena, new_tkn, class), K::Other))
+                Ok((Self::new_anonymous(self.arena, new_tkn, class), K::Deref))
             }
             TokenId::T_ATTRIBUTE => {
                 let attrs = self.attributes()?;
                 let mut class = self.anonymous_class()?;
                 class.attr_groups = Some(attrs);
-                Ok((Self::new_anonymous(self.arena, new_tkn, class), K::Other))
+                Ok((Self::new_anonymous(self.arena, new_tkn, class), K::Deref))
             }
             _ => {
                 let class = self.class_name_reference()?;

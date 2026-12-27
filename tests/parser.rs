@@ -23,3 +23,24 @@ fn parse_unmatched_closing_brace() {
         }
     }
 }
+
+/// Only a `new` with arguments or of an anonymous class can be dereferenced.
+#[test]
+fn parse_dereferenced_new() {
+    for (source, valid) in [
+        ("<?php new class {}->run();", true),
+        ("<?php new Foo()->run();", true),
+        ("<?php new Foo->run();", false),
+    ] {
+        let arena = Arena::new();
+        let result = parse(
+            &arena,
+            source.as_bytes(),
+            Config {
+                version: Some(Version::new(8, 4)),
+            },
+        )
+        .expect("supported version");
+        assert_eq!(result.errors.is_empty(), valid, "{source:?}");
+    }
+}
