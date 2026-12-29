@@ -155,6 +155,12 @@ EAP;
 }
 
 #[test]
+fn test_parse_and_print_php8_empty_heredoc() {
+    let src = "<?php\n$a = <<<E\nE;\n$b = <<<\"EOT\"\n  EOT;\n$c = <<<'EOT'\n\t\tEOT;\n";
+    assert_eq!(parse_and_print(src, Version::new(8, 4)), src);
+}
+
+#[test]
 fn test_parse_and_print_php8_inline_heredoc() {
     let src = "<?php\nfoo(<<<EOT\n  x\n  EOT, 1);\nfoo(<<<EOT\n  x\n  EOT)->bar();\n";
     assert_eq!(parse_and_print(src, Version::new(7, 4)), src);
