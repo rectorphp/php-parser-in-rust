@@ -286,7 +286,7 @@ impl<'a, const PHP8: bool> GenericLexer<'a, PHP8> {
                 State::Heredoc => self.lex_heredoc(),
                 State::Backquote => self.lex_template(b'`', State::Backquote),
                 State::Template => self.lex_template(b'"', State::Template),
-                State::HeredocEnd => self.lex_heredoc_end(),
+                State::HeredocEnd => self.lex_heredoc_end(&mut tkn),
                 State::StringVar => self.lex_string_var(),
                 State::StringVarIndex => self.lex_string_var_index(),
                 State::StringVarName => self.lex_string_var_name(),
@@ -1105,12 +1105,8 @@ impl<'a, const PHP8: bool> GenericLexer<'a, PHP8> {
         self.heredoc_label = &data[label_start..label_end];
         self.te = end;
         self.p = end;
-        if let Some(cursor) = self.heredoc_end_at(end) {
+        if self.heredoc_end_at(end).is_some() {
             self.state = State::HeredocEnd;
-            if self.flexible_heredoc {
-                // the Go check moves the cursor to the label, then steps past its first byte
-                self.p = cursor + 1;
-            }
         } else if data[label_start - 1] == b'\'' {
             self.state = State::Nowdoc;
         } else {
@@ -1314,8 +1310,16 @@ impl<'a, const PHP8: bool> GenericLexer<'a, PHP8> {
         }
     }
 
-    fn lex_heredoc_end(&mut self) -> Step {
+    fn lex_heredoc_end(&mut self, tkn: &mut Token<'a>) -> Step {
         let p0 = self.p;
+        // the indentation of the closing label of an empty heredoc
+        let mut indent_end = p0;
+        while matches!(self.peek(indent_end), Some(b' ' | b'\t')) {
+            indent_end += 1;
+        }
+        if indent_end > p0 {
+            return self.skip(tkn, indent_end, TokenId::T_WHITESPACE);
+        }
         if !is_varname_first(self.data[p0]) {
             return Step::Fail;
         }
